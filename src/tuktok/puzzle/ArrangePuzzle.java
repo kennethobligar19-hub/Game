@@ -86,7 +86,7 @@ public class ArrangePuzzle extends Puzzle {
             if (p.detail != null) for (String line : Fx.wrap(g, p.detail, cw - 8)) { if (maxLines-- <= 0) break; Fx.text(g, line, cx + 4, ty, new Color(0xb8aed0)); ty += 9; }
             if (good) { g.setColor(new Color(0x60ff90)); g.fillRect(cx + cw - 7, cy + 3, 4, 4); }
         }
-        if (assist() && !won()) Fx.textC(g, "Green marks show pieces already in the right place.", 160, 140, new Color(0x80c898));
-        else if (!won()) Fx.textC(g, "Swaps: " + swaps, 160, 140, new Color(0x8a7ea0));
+        if (assist() && !won()) Fx.textC(g, tuktok.core.Text.get("puz.arrange.assist"), 160, 140, new Color(0x80c898));
+        else if (!won()) Fx.textC(g, tuktok.core.Text.get("puz.arrange.swaps", swaps), 160, 140, new Color(0x8a7ea0));
     }
 }

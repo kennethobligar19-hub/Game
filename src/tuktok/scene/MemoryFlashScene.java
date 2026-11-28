@@ -40,7 +40,7 @@ public class MemoryFlashScene extends Scene {
             }
         }
         g.setFont(Fx.SMALL);
-        Fx.textC(g, "MEMORY FRAGMENT " + count + " / 6   -   " + frag.timeHint().toUpperCase(), 160, 10, Fx.PINK);
+        Fx.textC(g, tuktok.core.Text.get("flash.header", count), 160, 10, Fx.PINK);
         g.setFont(Fx.MID);
         Fx.textC(g, frag.title(), 160, 128, Fx.GOLD);
         g.setFont(Fx.SMALL);

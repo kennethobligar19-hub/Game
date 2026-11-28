@@ -13,7 +13,7 @@ public class CodePuzzle extends Puzzle {
     private int cursor;
 
     public CodePuzzle(String title, String prompt, String answer) {
-        super(title, "Up/Down: digit   Left/Right: move   E: enter   Esc: close");
+        super(title, tuktok.core.Text.get("puz.code.help"));
         this.prompt = prompt; this.answer = answer; this.digits = new int[answer.length()];
     }
     @Override protected void step(double dt, Input in) {
@@ -24,7 +24,7 @@ public class CodePuzzle extends Puzzle {
         if (in.tapAct()) {
             StringBuilder sb = new StringBuilder();
             for (int d : digits) sb.append(d);
-            if (sb.toString().equals(answer)) win(); else fail("ACCESS DENIED.");
+            if (sb.toString().equals(answer)) win(); else fail(tuktok.core.Text.get("puz.code.wrong"));
         }
     }
     @Override protected void body(Graphics2D g) {

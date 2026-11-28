@@ -59,6 +59,7 @@ public class Game extends JPanel {
         input.poll();
         if (input.tapped(KeyEvent.VK_M)) audio.toggleMute();
         audio.update(dt);
+        Captions.update(dt);
         if (input.tapped(KeyEvent.VK_F11)) { Settings.fullscreen = !Settings.fullscreen; Settings.save(); applyFullscreen(Settings.fullscreen); }
         shakeT = Math.max(0, shakeT - dt);
         flashT = Math.max(0, flashT - dt);
@@ -97,6 +98,7 @@ public class Game extends JPanel {
         Collections.reverse(list);
         for (Scene s : list) { sg.setFont(Fx.SMALL); s.render(sg, W, H); }
         sg.dispose();
+        Captions.render(g);
         if (flashT > 0) {
             g.setColor(new Color(flashColor.getRed(), flashColor.getGreen(), flashColor.getBlue(), (int) (200 * flashScale * flashT / flashDur)));
             g.fillRect(0, 0, W, H);

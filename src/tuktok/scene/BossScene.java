@@ -8,6 +8,7 @@ import tuktok.boss.RingHazard;
 import tuktok.core.Fx;
 import tuktok.core.Input;
 import tuktok.core.Scene;
+import tuktok.core.Text;
 import tuktok.gfx.Assets;
 import tuktok.model.GameState;
 import tuktok.model.SaveManager;
@@ -47,7 +48,7 @@ public class BossScene extends Scene {
     public static final double AX0 = 30, AY0 = 34, AW = 260, AH = 118;
 
     private final GameState state;
-    private final Room arena = new Room("arena", "Memory space", 20, 11, "floor_dark").carve(1, 1, 18, 9, '.').darkness(0.2);
+    private final Room arena = new Room("arena", Text.get("room.arena"), 20, 11, "floor_dark").carve(1, 1, 18, 9, '.').darkness(0.2);
     private final Player player = new Player();
     private final Trauma trauma = new Trauma(0, 0);
     private final DialogueBox dialogue = new DialogueBox();
@@ -63,6 +64,10 @@ public class BossScene extends Scene {
     private boolean carrying, leaving;
     private String hint = "";
     private double hintT;
+    // what Trauma says during the fight, by phase: denial, then bargaining, then pleading (it never pauses the fight)
+    private String bark;
+    private double barkT = 3, barkShow;
+    private int barkIdx;
 
     public BossScene(GameState state) { this.state = state; this.rnd = new Random(state.seed() * 7919L + 3); }
 
@@ -128,30 +133,26 @@ public class BossScene extends Scene {
         player.placeOnTile(9, 8); arena.add(player);
         trauma.scale = 1.4; trauma.reset(150, 40, 0); arena.add(trauma);
         reshape(Phase.SURVIVE);
-        dialogue.add(() -> begin(Phase.SURVIVE),
-            "The memory lets go of me. I stand up straight. I am not that small child any more.",
-            "Trauma|You came all this way for nothing.",
-            "Trauma|Every door you opened, I held shut. Every memory you found, I buried first.",
-            "Trauma|Go back. Forget. It is kinder.",
-            "I cannot fight it. I can only endure, and remember. Pink light means move. A dark line means a shot is coming along it. A ring has one way through.");
+        dialogue.add(() -> begin(Phase.SURVIVE), Text.lines("boss.intro"));
     }
 
     private void begin(Phase p) {
+        barkIdx = 0; barkT = 3;
         phase = p; phaseT = 0; hazards.clear(); spawnT = 1.0; beamT = 4; aimT = 3; ringT = 2; tpT = 4; knockT = 3; burst = 0;
         if (composure < 5 && p != Phase.SURVIVE) { composure = 5; invuln = 1.5; }          // a breath between phases: mistakes in one never doom the next
         switch (p) {
-            case SURVIVE: hint = "Survive. Leave the pink rings, sidestep dark lines, and run through the gap in each ring."; trauma.speed = 0; break;
+            case SURVIVE: hint = Text.get("boss.hint.survive"); trauma.speed = 0; break;
             case ANCHOR:
                 tasks.clear();
                 double[][] pts = scatter(rnd, 3, new double[][]{{148, 136}}, 44);
                 String[][] kinds = {{"frame_torn", "frame_done"}, {"clock_broken", "clock_done"}, {"desk_pc_off", "desk_pc_on"}};
                 for (int i = 0; i < 3; i++) tasks.add(new Task(pts[i][0], pts[i][1], kinds[i][0], kinds[i][1]));
                 reshape(Phase.ANCHOR);
-                hint = "Anchor three memories: stand beside each and HOLD E (you may sidestep while holding). Trauma recoils when it touches you."; trauma.speed = 54; break;
+                hint = Text.get("boss.hint.anchor"); trauma.speed = 54; break;
             case RECOLLECT:
                 pieces = scatter(rnd, 3, new double[][]{{160, 92}, {148, 136}}, 50);
                 reshape(Phase.RECOLLECT);
-                hint = "Carry each glowing memory piece to the slot in the centre. E to pick up and to place."; trauma.speed = 60; break;
+                hint = Text.get("boss.hint.recollect"); trauma.speed = 60; break;
             default: break;
         }
         hintT = 6;
@@ -165,6 +166,7 @@ public class BossScene extends Scene {
 
     @Override public void update(double dt, Input in) {
         time += dt; hintT = Math.max(0, hintT - dt);
+        state.addTime(dt);
         updateMusic();
         if (in.tapBack() && phase != Phase.WON) {
             game.push(new PauseScene(() -> { SaveManager.save(state); game.transition(() -> game.replace(new TitleScene())); }));
@@ -175,26 +177,46 @@ public class BossScene extends Scene {
         player.control(in, arena, dt, game.audio);
         arena.update(dt, state);
         invuln = Math.max(0, invuln - dt); phaseT += dt;
+        // assist (Options > Boss speed): attacks come less often, warn for longer and rings expand more slowly, and
+        // Trauma moves more slowly; how long an attack stays dangerous is never stretched. At 1.0 nothing changes.
+        double bdt = dt * tuktok.core.Settings.bossSpeed;
         for (Iterator<Hazard> it = hazards.iterator(); it.hasNext(); ) {
             Hazard h = it.next(); h.update(dt);
             if (h.hits(player.bounds())) hurt();
             if (h.done()) it.remove();
         }
+        updateBark(dt);
         switch (phase) {
-            case SURVIVE: survive(dt); break;
-            case ANCHOR: anchor(dt, in); break;
-            case RECOLLECT: recollect(dt, in); break;
+            case SURVIVE: survive(bdt); break;
+            case ANCHOR: anchor(dt, bdt, in); break;
+            case RECOLLECT: recollect(bdt, in); break;
             default: break;
         }
         if (phase == Phase.ANCHOR || phase == Phase.RECOLLECT) {
-            trauma.chase(player, arena, dt);
+            trauma.chase(player, arena, bdt);
             if (trauma.distanceTo(player) < 10 && invuln <= 0) { hurt(); trauma.stun = 1.2; }     // it recoils after touching you
         } else trauma.drift(dt);
     }
 
+    /** Every few seconds Trauma says something that fits the phase. Lines take turns in a fixed order (no randomness). */
+    private void updateBark(double dt) {
+        barkShow = Math.max(0, barkShow - dt);
+        if ((barkT -= dt) > 0) return;
+        String key = phase == Phase.SURVIVE ? "boss.bark.denial" : (phase == Phase.ANCHOR ? "boss.bark.bargain" : (phase == Phase.RECOLLECT ? "boss.bark.plead" : null));
+        if (key == null) return;
+        String[] lines = Text.lines(key);
+        bark = lines[barkIdx % lines.length];
+        barkIdx++;
+        barkShow = 3.2; barkT = 7.5;
+    }
+    /** Which phase-line is showing (for tests): null when none. */
+    public String bark() { return barkShow > 0 ? bark : null; }
+
     // ---- attacks ----
+    /** A warning time, lengthened by the boss-speed assist (unchanged at 100%). */
+    private static double warn(double seconds) { return seconds / tuktok.core.Settings.bossSpeed; }
     private void spawnCircleAt(double x, double y, double r, double warn) {
-        hazards.add(new CircleHazard(Fx.clamp(x, 28, 292), Fx.clamp(y, 28, 150), r, warn));
+        hazards.add(new CircleHazard(Fx.clamp(x, 28, 292), Fx.clamp(y, 28, 150), r, warn(warn)));
     }
     private void spawnCircle(double r, double warn) {
         spawnCircleAt(player.cx() + rnd.nextInt(41) - 20, player.cy() + rnd.nextInt(41) - 20, r, warn);
@@ -202,17 +224,17 @@ public class BossScene extends Scene {
     }
     private void spawnBeam(double warn) {
         boolean horiz = rnd.nextBoolean();
-        hazards.add(new BeamHazard(horiz ? new Rectangle2D.Double(16, Fx.clamp(player.cy() - 8, 16, 144), 288, 16) : new Rectangle2D.Double(Fx.clamp(player.cx() - 8, 16, 288), 16, 16, 144), warn));
+        hazards.add(new BeamHazard(horiz ? new Rectangle2D.Double(16, Fx.clamp(player.cy() - 8, 16, 144), 288, 16) : new Rectangle2D.Double(Fx.clamp(player.cx() - 8, 16, 288), 16, 16, 144), warn(warn)));
     }
     /** A narrow shot from Trauma towards where the player is standing right now. The warning line shows where it lands. */
     private void spawnAimed(double warn) {
         double ox = trauma.cx(), oy = trauma.cy() - 10;
-        hazards.add(new AimedBeamHazard(ox, oy, Math.atan2(player.cy() - oy, player.cx() - ox), 460, 14, warn));
+        hazards.add(new AimedBeamHazard(ox, oy, Math.atan2(player.cy() - oy, player.cx() - ox), 460, 14, warn(warn)));
     }
     /** The gap points roughly at the player (off by up to about 45 degrees), so there is always a way through: you just have to take it. */
     private void spawnRing(double cx, double cy, double speed, double gapWidth, double warn) {
         double toPlayer = Math.atan2(player.cy() - cy, player.cx() - cx);
-        hazards.add(new RingHazard(cx, cy, speed, 10, toPlayer + (rnd.nextDouble() * 1.6 - 0.8), gapWidth, warn));
+        hazards.add(new RingHazard(cx, cy, speed * tuktok.core.Settings.bossSpeed, 10, toPlayer + (rnd.nextDouble() * 1.6 - 0.8), gapWidth, warn(warn)));
     }
 
     private void survive(double dt) {
@@ -225,17 +247,18 @@ public class BossScene extends Scene {
         if ((aimT -= dt) <= 0) { aimT = 5.0; spawnAimed(1.0); }
         if (phaseT > 9 && (ringT -= dt) <= 0) { ringT = 8; spawnRing(trauma.cx(), trauma.cy(), 56, 1.5, 1.0); }
         if ((tpT -= dt) <= 0) { tpT = 3.6; trauma.reset(AX0 + rnd.nextInt((int) AW), AY0 + rnd.nextInt((int) AH), 0); game.audio.glitch(); }
-        if (phaseT >= 28) { phase = Phase.TALK1; hazards.clear(); dialogue.add(() -> begin(Phase.ANCHOR), "Trauma|Stop. You are only making it worse.", "The shadow flickers. It is angry, and for a moment, it is afraid. The room reshapes itself into three places I know."); }
+        if (phaseT >= 28) { phase = Phase.TALK1; hazards.clear(); dialogue.add(() -> begin(Phase.ANCHOR), Text.lines("boss.talk1")); }
     }
-    private void anchor(double dt, Input in) {
+    /** dt is real time (holding E at a memory); bdt is the boss's own clock (slower with the assist). */
+    private void anchor(double dt, double bdt, Input in) {
         int done = 0;
         for (Task t : tasks) if (t.complete) done++;
-        if ((spawnT -= dt) <= 0) {
+        if ((spawnT -= bdt) <= 0) {
             spawnT = done == 0 ? 1.9 : (done == 1 ? 1.6 : 1.3);
             spawnCircle(18, 0.95);
             if (done >= 2) spawnCircleAt(player.cx() + (rnd.nextBoolean() ? 52 : -52), player.cy() + rnd.nextInt(60) - 30, 16, 0.9);
         }
-        if ((aimT -= dt) <= 0) { aimT = done >= 2 ? 4.9 : 5.5; spawnAimed(1.0); }
+        if ((aimT -= bdt) <= 0) { aimT = done >= 2 ? 4.9 : 5.5; spawnAimed(1.0); }
         for (Task t : tasks) {
             if (t.complete) continue;
             boolean near = Math.hypot(player.cx() - t.cx(), player.cy() - t.cy()) < 30;
@@ -243,7 +266,7 @@ public class BossScene extends Scene {
             if (t.prog >= 1) { t.complete = true; trauma.speed = 54 * Math.pow(0.88, done + 1); game.audio.solve(); game.shake(2, 0.3); thrownBack(); }
         }
         done = 0; for (Task t : tasks) if (t.complete) done++;
-        if (done == 3) { phase = Phase.TALK2; hazards.clear(); dialogue.add(() -> begin(Phase.RECOLLECT), "Trauma|No... not that one. Not the door.", "The room folds into the front hallway. A door stands at the end. Three glowing pieces float in the dark. Somewhere, three knocks."); }
+        if (done == 3) { phase = Phase.TALK2; hazards.clear(); dialogue.add(() -> begin(Phase.RECOLLECT), Text.lines("boss.talk2")); }
     }
     /** A finished memory drives Trauma away to the far side of the arena for a moment. */
     private void thrownBack() {
@@ -269,11 +292,7 @@ public class BossScene extends Scene {
                 carrying = false; placed++; game.audio.solve(); trauma.speed = 60 * Math.pow(0.88, placed);
                 if (placed == 3) {
                     phase = Phase.WON; hazards.clear(); game.flash(Color.WHITE, 0.8);
-                    dialogue.add(null,
-                        "Trauma|I only wanted you to forget. If you forget, it cannot hurt.",
-                        "Forgetting did not make it hurt less. It only left me alone with it.",
-                        "Trauma|...",
-                        "The shadow loosens. It does not scream. It simply lets go, and the knocking fades like rain finally ending.");
+                    dialogue.add(null, Text.lines("boss.won"));
                 }
             }
         }
@@ -303,7 +322,7 @@ public class BossScene extends Scene {
             if (phase == Phase.SURVIVE) phaseT = 0;
             if (phase == Phase.RECOLLECT) placed = 0;
             player.placeOnTile(9, 8); trauma.reset(150, 40, 2);
-            hint = "Breathe. Try again."; hintT = 4;
+            hint = Text.get("boss.hint.retry"); hintT = 4;
         });
     }
 
@@ -318,6 +337,18 @@ public class BossScene extends Scene {
         wg.dispose();
         Fx.light(g, player.cx(), player.cy(), 150, 0.4);
         g.setColor(new Color(255, 60, 150, phase == Phase.RECOLLECT ? 14 : 30)); g.fillRect(0, 0, w, h);
+        if (barkShow > 0 && bark != null && !dialogue.active() && phase != Phase.WON) {     // Trauma's words, above its head
+            int a = (int) (255 * Math.min(1, barkShow / 0.6));
+            java.util.List<String> lines = Fx.wrap(g, bark, 150);
+            int bx = (int) Fx.clamp(trauma.cx(), 80, 240), by = (int) Fx.clamp(trauma.y() - 30, 34, 150) - lines.size() * 9;
+            for (String l : lines) {
+                int lw = (int) Fx.width(g, l) + 6;
+                g.setColor(new Color(0, 0, 0, Math.min(170, a))); g.fillRect(bx - lw / 2, by - 8, lw, 10);
+                Fx.textC(g, l, bx, by, new Color(255, 120, 190, a));
+                by += 10;
+            }
+        }
+        if (tuktok.core.Settings.showTimer) { String tm = GameState.clock(state.playTime()); Fx.text(g, tm, 314 - Fx.width(g, tm), 32, new Color(0xe8e0f0)); }
         hud(g);
         dialogue.render(g);
     }
@@ -349,12 +380,12 @@ public class BossScene extends Scene {
         g.setColor(new Color(0, 0, 0, 150)); g.fillRect(58, 4, 204, 12);
         g.setColor(new Color(0x2a2036)); g.fillRect(62, 8, 196, 4);
         g.setColor(Fx.PINK); g.fillRect(62, 8, (int) (196 * prog), 4);
-        Fx.textC(g, "ACCEPTANCE", 160, 22, new Color(0xe8e0f0));
+        Fx.textC(g, Text.get("boss.acceptance"), 160, 22, new Color(0xe8e0f0));
         for (int i = 0; i < 5; i++) {
             g.setColor(i < composure ? (invuln > 0 && (int) (time * 12) % 2 == 0 ? Color.WHITE : new Color(0x80d8ff)) : new Color(0x2a3a4a));
             g.fillRect(6 + i * 9, 6, 7, 7);
         }
-        Fx.text(g, "COMPOSURE", 6, 22, new Color(0x9ab8d0));
+        Fx.text(g, Text.get("boss.composure"), 6, 22, new Color(0x9ab8d0));
         if (hintT > 0 && !dialogue.active()) {
             java.util.List<String> lines = Fx.wrap(g, hint, 280);
             int y = 42;

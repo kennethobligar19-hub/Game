@@ -11,7 +11,7 @@ public class ClockPuzzle extends Puzzle {
     private int hour = 6, min = 0;
 
     public ClockPuzzle(int targetH, int targetM) {
-        super("The Grandfather Clock", "Up/Down: hour   Left/Right: minute   E: set   Esc: close");
+        super(tuktok.core.Text.get("puz.clock.title"), tuktok.core.Text.get("puz.clock.help"));
         this.targetH = targetH; this.targetM = targetM;
     }
     @Override protected void step(double dt, Input in) {
@@ -21,7 +21,7 @@ public class ClockPuzzle extends Puzzle {
         if (in.tapLeft()) min = (min + 55) % 60;
         if (in.tapAct()) {
             if (hour == targetH && min == targetM) win();
-            else fail("The ticking falters. That is not the time I remember.");
+            else fail(tuktok.core.Text.get("puz.clock.wrong"));
         }
     }
     @Override protected void body(Graphics2D g) {

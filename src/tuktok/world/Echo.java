@@ -20,6 +20,7 @@ public class Echo extends Actor implements Interactive {
     private final String[] lines;
     private final double[][] route;          // tile waypoints, or null to stand still
     private Predicate<GameState> showIf;
+    private String tag;
     private int wp, lineIdx;
     private double wait, t;
 
@@ -30,6 +31,8 @@ public class Echo extends Actor implements Interactive {
         if (route != null) t = Math.random() * 6;
     }
     public Echo showWhen(Predicate<GameState> p) { showIf = p; return this; }
+    /** Listening to this Echo sets the flag "echo_" + tag (the ending remembers who you listened to). */
+    public Echo tag(String t) { tag = t; return this; }
 
     @Override public void refresh(GameState s) { if (showIf != null) hidden = !showIf.test(s); }
     @Override public Rectangle2D.Double touchBox() { return new Rectangle2D.Double(x - 8, y - 18, w + 16, h + 26); }
@@ -47,11 +50,12 @@ public class Echo extends Actor implements Interactive {
         }
     }
 
-    @Override public String prompt() { return "Listen"; }
+    @Override public String prompt() { return tuktok.core.Text.get("prompt.listen"); }
     @Override public boolean canInteract(GameState s) { return !hidden; }
     @Override public void interact(Context ctx) {
         ctx.say(name + "|" + lines[lineIdx]);
         lineIdx = (lineIdx + 1) % lines.length;
+        if (tag != null && !ctx.state().has("echo_" + tag)) ctx.flag("echo_" + tag);
     }
 
     @Override public void render(Graphics2D g) {

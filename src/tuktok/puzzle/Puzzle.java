@@ -33,7 +33,7 @@ public abstract class Puzzle {
     protected abstract void step(double dt, Input in);
     protected abstract void body(Graphics2D g);
 
-    protected final void win() { if (winTimer < 0) { winTimer = 0; message = "Correct."; msgTimer = 5; if (audio != null) audio.solve(); } }
+    protected final void win() { if (winTimer < 0) { winTimer = 0; message = tuktok.core.Text.get("puz.correct"); msgTimer = 5; if (audio != null) audio.solve(); } }
     protected final void fail(String msg) { message = msg; msgTimer = 2.2; if (audio != null) audio.glitch(); }
     protected final boolean won() { return winTimer >= 0; }
 

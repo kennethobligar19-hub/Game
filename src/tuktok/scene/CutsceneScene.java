@@ -14,6 +14,8 @@ public class CutsceneScene extends Scene {
     public static final class Beat {
         final String backdrop, text, sfx;
         public Beat(String backdrop, String text, String sfx) { this.backdrop = backdrop; this.text = text; this.sfx = sfx; }
+        public String text() { return text; }
+        public String backdrop() { return backdrop; }
     }
     private final List<Beat> beats;
     private final Runnable onFinish;
@@ -33,6 +35,7 @@ public class CutsceneScene extends Scene {
             case "dust": game.audio.setMood(tuktok.core.Mood.DREAD, 0.3); break;
             case "glow": game.audio.setMood(tuktok.core.Mood.PAST, 0.1); break;
             case "warm": game.audio.setMood(tuktok.core.Mood.HOPE, 0.5); break;
+            case "dawn": game.audio.setMood(tuktok.core.Mood.HOPE, 0.7); break;
             default: game.audio.setMood(tuktok.core.Mood.SILENT, 0); break;
         }
         String s = beats.get(i).sfx;

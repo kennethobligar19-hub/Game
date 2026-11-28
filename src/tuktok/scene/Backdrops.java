@@ -19,6 +19,7 @@ public final class Backdrops {
             case "knock": knockDoor(g, t); break;
             case "dust": dust(g, t); break;
             case "glow": glow(g, t); break;
+            case "dawn": dawn(g, t); break;
             default: g.setColor(Color.BLACK); g.fillRect(0, 0, 320, 180);
         }
     }
@@ -73,6 +74,30 @@ public final class Backdrops {
             double x = (i * 53 + t * (4 + i % 5)) % 320, y = (i * 37 - t * (6 + i % 7) + 400) % 180;
             g.setColor(new Color(255, 225, 170, 60 + (i % 4) * 25)); g.fillRect((int) x, (int) y, 2, 2);
         }
+    }
+    /** Morning after the rain: the house at sunrise, and two small figures walking out together. */
+    private static void dawn(Graphics2D g, double t) {
+        g.setPaint(new GradientPaint(0, 0, new Color(0x2a3a6a), 0, 138, new Color(0xf0a070)));
+        g.fillRect(0, 0, 320, 180);
+        double rise = Math.min(1, t / 8.0);
+        int sy = (int) (130 - 40 * rise);
+        g.setPaint(new RadialGradientPaint(250, sy, 70, new float[]{0f, 1f}, new Color[]{new Color(255, 230, 160, 150), new Color(255, 200, 120, 0)}));
+        g.fillRect(0, 0, 320, 180);
+        g.setColor(new Color(0xffe8b0)); g.fillOval(240, sy - 10, 20, 20);
+        // the ground sits higher than in the rain picture, so the two walkers stay above the caption box
+        g.setColor(new Color(0x2a1c24)); g.fillRect(0, 118, 320, 62);
+        int[] hx = {96, 96, 160, 224, 224, 210, 210, 110, 110};
+        int[] hy = {118, 72, 38, 72, 118, 118, 80, 80, 118};
+        g.setColor(new Color(0x3a2a34)); g.fillPolygon(hx, hy, hx.length);
+        g.setColor(new Color(0x4a3440)); g.fillRect(110, 80, 100, 38);                 // the front wall, in the morning light
+        g.setColor(new Color(0x2a1c24)); g.fillRect(151, 94, 18, 24);                  // the open front door
+        g.setColor(new Color(0xf0c060)); g.fillRect(124, 86, 14, 14); g.fillRect(182, 86, 14, 14);
+        g.setColor(new Color(0x3a2a34)); g.fillRect(130, 86, 2, 14); g.fillRect(188, 86, 2, 14);
+        // Mama and me, walking out of the door together
+        double walk = Math.min(70, t * 6);
+        BufferedImage a = Assets.set("player").get(2, 1 + (int) (t * 4) % 3), b = Assets.set("mother").get(2, 1 + (int) (t * 4 + 1) % 3);
+        g.drawImage(b, (int) (150 + walk), 120 - b.getHeight() * 2, b.getWidth() * 2, b.getHeight() * 2, null);
+        g.drawImage(a, (int) (166 + walk), 120 - a.getHeight() * 2, a.getWidth() * 2, a.getHeight() * 2, null);
     }
     private static void dust(Graphics2D g, double t) {
         g.setColor(Color.BLACK); g.fillRect(0, 0, 320, 180);

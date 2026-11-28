@@ -1,52 +1,82 @@
 package tuktok.story;
 
+import tuktok.core.Text;
+import tuktok.model.GameState;
 import tuktok.scene.CutsceneScene.Beat;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Scripts for the opening and the two endings. */
+/** Scripts for the opening and the endings. The words are in en.properties under "cut.". */
 public final class Cutscenes {
     private Cutscenes() {}
 
+    private static Beat beat(String backdrop, String key, String sfx) { return new Beat(backdrop, Text.get(key), sfx); }
+
     public static List<Beat> opening() {
         List<Beat> b = new ArrayList<>();
-        b.add(new Beat("rain", "For years, I believed what everyone told me.", "thunder"));
-        b.add(new Beat("rain", "My father was a drug dealer. He died during a buy-bust operation. That was the story.", null));
-        b.add(new Beat("strobe", "I remember lights. Red, blue, red, blue. Men at the door. Three knocks.", "knock"));
-        b.add(new Beat("black", "A shout. Mama's voice. Then a sound that ended everything.", "bang"));
-        b.add(new Beat("black", "Then nothing. Then silence.", null));
-        b.add(new Beat("rain", "Fifteen years later, a message from Mama: \"Come home. Take some of your father's things. Please.\"", "thunder"));
-        b.add(new Beat("rain", "I never questioned the story. I never asked what really happened that night.", null));
-        b.add(new Beat("rain", "But lately I have been remembering things. Things I thought I had forgotten.", "glitch"));
+        b.add(beat("rain", "cut.opening.1", "thunder"));
+        b.add(beat("rain", "cut.opening.2", null));
+        b.add(beat("strobe", "cut.opening.3", "knock"));
+        b.add(beat("black", "cut.opening.4", "bang"));
+        b.add(beat("black", "cut.opening.5", null));
+        b.add(beat("rain", "cut.opening.6", "thunder"));
+        b.add(beat("rain", "cut.opening.7", null));
+        b.add(beat("rain", "cut.opening.8", "glitch"));
         return b;
     }
 
     /** The present-day house dissolves into the remembered one. */
     public static List<Beat> memoryEntry() {
         List<Beat> b = new ArrayList<>();
-        b.add(new Beat("dust", "The rain stops. All at once. The whole house holds its breath.", null));
-        b.add(new Beat("knock", "Tuktok. Tuktok. Tuktok.", "knock"));
-        b.add(new Beat("dust", "The dust lifts from the furniture like smoke. The sheets slide away. The wallpaper un-peels itself, strip by strip.", "glitch"));
-        b.add(new Beat("glow", "Warm light. The smell of rice and rain. Mama laughing somewhere in the house. I look down at my hands. They are small.", "heart"));
-        b.add(new Beat("glow", "I am home. Fifteen years ago. And the house remembers everything I tried to forget.", null));
+        b.add(beat("dust", "cut.entry.1", null));
+        b.add(beat("knock", "cut.entry.2", "knock"));
+        b.add(beat("dust", "cut.entry.3", "glitch"));
+        b.add(beat("glow", "cut.entry.4", "heart"));
+        b.add(beat("glow", "cut.entry.5", null));
         return b;
     }
 
-    public static List<Beat> ending(int choice) {
+    /**
+     * One of the three endings (see Endings). The decision comes first, then lines that depend on how you played
+     * (did you listen to the Echoes, did you hide or run in the chase, which truths did you find), then an epilogue.
+     */
+    public static List<Beat> ending(int choice, GameState s) {
         List<Beat> b = new ArrayList<>();
-        if (choice == 0) {
-            b.add(new Beat("warm", "I gathered the documents, the photographs and the recordings. Mama watched in silence, then sat down beside me.", null));
-            b.add(new Beat("warm", "\"He deserves to be remembered for who he really was,\" I said. She took my hand. For the first time in fifteen years, neither of us was afraid of the knock.", null));
-            b.add(new Beat("warm", "The truth cannot undo what happened. But silence should never be the only thing a family is left with.", null));
+        String back;
+        if (choice == Endings.REVEAL) {
+            back = "warm";
+            b.add(beat(back, "cut.reveal.1", null));
+            b.add(beat(back, "cut.reveal.2", null));
+            b.add(beat(back, "cut.reveal.3", null));
+        } else if (choice == Endings.KEEP) {
+            back = "knock";
+            b.add(beat(back, "cut.keep.1", null));
+            b.add(beat(back, "cut.keep.2", null));
+            b.add(beat(back, "cut.keep.3", "knock"));
+            b.add(beat(back, "cut.keep.4", null));
         } else {
-            b.add(new Beat("knock", "I closed the folder and put it back beneath the floorboard. Mama let out a breath she had been holding for fifteen years.", null));
-            b.add(new Beat("knock", "We locked the office. The house was quiet.", null));
-            b.add(new Beat("knock", "Then, faintly, from somewhere far away: three knocks.", "knock"));
-            b.add(new Beat("knock", "Some truths stay buried, not because they are forgotten, but because people are afraid to remember.", null));
+            back = "dawn";
+            b.add(beat(back, "cut.together.1", null));
+            b.add(beat(back, "cut.together.2", null));
+            b.add(beat(back, "cut.together.3", null));
+            b.add(beat(back, "cut.together.4", null));
         }
-        b.add(new Beat("dust", "TUKTOK (KNOCKKNOCK)\nA work of fiction, inspired by families who lost someone and were left to carry the story alone.", null));
-        b.add(new Beat("dust", "Thank you for playing.", null));
+        // how you played
+        b.add(beat(back, Endings.echoes(s) >= Endings.NEED_ECHOES ? "cut.var.listened" : "cut.var.not_listened", null));
+        b.add(beat(back, s.has("chase_hid") ? "cut.var.hid" : "cut.var.ran", null));
+        if (choice != Endings.KEEP) {
+            if (s.has("read_clipping") && s.has("read_effects")) b.add(beat(back, "cut.var.rosary", null));
+            if (s.has("got_payslip")) b.add(beat(back, "cut.var.payslip", null));
+        } else if (Endings.truths(s) >= Endings.NEED_TRUTHS) {
+            b.add(beat(back, "cut.var.kept_knowing", null));
+        }
+        String epilogue = choice == Endings.REVEAL ? "cut.reveal.epilogue" : (choice == Endings.KEEP ? "cut.keep.epilogue" : "cut.together.epilogue");
+        b.add(beat(back, epilogue, null));
+        b.add(beat("dust", "cut.credits", null));
+        String thanks = Text.get("cut.thanks");
+        if (tuktok.core.Settings.showTimer) thanks += "\n" + Text.get("cut.time", GameState.clock(s.playTime()));   // the speedrun time
+        b.add(new Beat("dust", thanks, null));
         return b;
     }
 }

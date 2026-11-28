@@ -23,6 +23,8 @@ public class Trauma extends Actor {
 
     public void reset(double nx, double ny, double stunSeconds) { x = nx; y = ny; stun = stunSeconds; path.clear(); repath = 0; }
     public double distanceTo(Entity e) { return Math.hypot(e.cx() - cx(), e.cy() - cy()); }
+    /** The tiles of the A* path it is following right now (read-only; for the F3 debug overlay). */
+    public List<int[]> path() { return java.util.Collections.unmodifiableList(path); }
 
     /** Pursue the target: A* over the room's ghost grid, falling back to a straight line when adjacent. */
     public void chase(Entity target, Room room, double dt) {

@@ -3,6 +3,7 @@ package tuktok.scene;
 import tuktok.core.Fx;
 import tuktok.core.Input;
 import tuktok.core.Scene;
+import tuktok.core.Text;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -29,8 +30,8 @@ public class PauseScene extends Scene {
     @Override public void render(Graphics2D g, int w, int h) {
         g.setColor(new Color(0, 0, 0, 170)); g.fillRect(0, 0, w, h);
         Fx.panel(g, 80, 40, 160, 96);
-        Fx.textC(g, "PAUSED", 160, 58, Fx.GOLD);
-        String[] o = {"Resume", "Options", game.audio.isMuted() ? "Sound: OFF (M)" : "Sound: ON (M)", "Save & quit to title"};
+        Fx.textC(g, Text.get("pause.title"), 160, 58, Fx.GOLD);
+        String[] o = {Text.get("pause.resume"), Text.get("pause.options"), game.audio.isMuted() ? Text.get("pause.sound_off") : Text.get("pause.sound_on"), Text.get("pause.quit")};
         for (int i = 0; i < 4; i++) Fx.textC(g, (i == sel ? "> " : "") + o[i], 160, 80 + i * 14, i == sel ? Fx.GOLD : Color.WHITE);
     }
 }

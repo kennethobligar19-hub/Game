@@ -7,7 +7,7 @@ public class HideSpot extends Prop implements Interactive {
     public boolean used;
 
     public HideSpot(String sprite, double x, double y, double solidH) { super(sprite, x, y, solidH); }
-    @Override public String prompt() { return "Hide"; }
+    @Override public String prompt() { return tuktok.core.Text.get("prompt.hide"); }
     @Override public boolean canInteract(GameState s) { return !hidden && !used; }
     @Override public void interact(Context ctx) { ctx.hideIn(this); }
 }

@@ -16,8 +16,78 @@ final class SpriteFactory {
         sets.put("father", CharacterFactory.buildSet(CharacterFactory.FATHER));
         sets.put("child", CharacterFactory.buildSet(CharacterFactory.PLAYER, true));
         tiles(m); furniture(m); office(m); misc(m); items(m);
-        decay(m);
         m.put("photo_full", photoFull());
+        home(m);
+        decay(m);
+        presentExtras(m);
+    }
+
+    // ------------------------------------------------------------------ a Filipino family home: altar, radio, phone, storeroom
+    private static void home(Map<String, BufferedImage> m) {
+        // the rebuilt family photograph, framed and hung on the wall
+        Pix pf = new Pix(16, 16).r(1, 2, 14, 12, 0xc8a24a).r(2, 3, 12, 10, 0x8a6a2a);
+        pf.g.drawImage(m.get("photo_full"), 3, 4, 10, 7, null);
+        pf.p(8, 0, 0x403030).line(8, 0, 3, 2, 0x403030).line(8, 0, 12, 2, 0x403030);
+        m.put("pic_family", pf.done());
+        // a home altar: the Santo Nino in a red robe and gold crown, two candles, and a wooden rosary
+        m.put("altar", altar(true));
+        m.put("altar_unlit", altar(false));
+        // a wooden radio; its dial glows when it is on
+        m.put("radio", radio(false));
+        m.put("radio_on", radio(true));
+        // an answering machine; the message light blinks
+        m.put("phone", phone(false));
+        m.put("phone_lit", phone(true));
+        // a yellowed newspaper clipping pinned to the wall
+        Pix cl = new Pix(14, 16).r(1, 1, 12, 14, 0xd8cca0).box(1, 1, 12, 14, 0xa89870).r(2, 2, 10, 3, 0x3a3428);
+        for (int y = 7; y < 14; y += 2) cl.r(2, y, y == 9 ? 6 : 10, 1, 0x7a7060);
+        cl.r(8, 9, 4, 3, 0x9a9080).p(6, 0, 0xc83030);
+        m.put("clipping", cl.done());
+        // storeroom: rice sacks and wooden crates
+        Pix sk = new Pix(24, 16);
+        for (int i = 0; i < 3; i++) {
+            int x = i * 8;
+            sk.r(x, 4, 8, 12, 0xd8ccb0).r(x, 4, 8, 1, 0xb8ac90).r(x + 1, 3, 6, 2, 0xc8bc9c).r(x + 2, 8, 4, 3, 0x6a8a4a).r(x, 15, 8, 1, 0x8a7e66);
+        }
+        m.put("sacks", sk.done());
+        Pix cr = new Pix(16, 16).r(0, 2, 16, 14, 0x8a6a42).box(0, 2, 16, 14, 0x5a4428).line(0, 2, 15, 15, 0x6a5232).line(15, 2, 0, 15, 0x6a5232).r(0, 8, 16, 1, 0x5a4428);
+        m.put("crates", cr.done());
+        Pix mb = new Pix(16, 12).r(0, 2, 16, 10, 0x5a6470).r(0, 2, 16, 2, 0x7a8490).r(6, 6, 4, 3, 0xc8b060).p(7, 7, 0x2a2a30);
+        m.put("metal_box", mb.done());
+        m.put("i_payslip", new Pix(12, 12).r(2, 1, 8, 10, 0xeef0e8).r(2, 1, 8, 2, 0x4a8a5a).r(3, 4, 6, 1, 0x605a50).r(3, 6, 6, 1, 0x605a50).r(3, 8, 4, 1, 0x605a50).p(8, 9, 0xc83030).done());
+    }
+    private static BufferedImage altar(boolean lit) {
+        Pix p = new Pix(16, 24);
+        p.r(1, 14, 14, 10, 0x6b4630).r(0, 13, 16, 2, 0x8a5d3f).r(3, 17, 10, 5, 0x5a3a27);    // small table
+        p.r(6, 4, 4, 10, 0xb02a2a).r(5, 9, 6, 5, 0xc83a3a).r(7, 2, 2, 3, 0xd9a77a).r(6, 1, 4, 1, 0xe8c050).p(7, 0, 0xe8c050).p(8, 0, 0xe8c050);
+        p.line(5, 6, 4, 12, 0x8a5a2a).p(4, 12, 0x6a3a1a).line(4, 12, 6, 13, 0x8a5a2a);          // the rosary, hanging from its hand
+        p.r(1, 9, 2, 4, 0xf0ece0).r(13, 9, 2, 4, 0xf0ece0);                                     // candles
+        if (lit) { p.p(1, 8, 0xffd060).p(2, 7, 0xfff0a0).p(13, 8, 0xffd060).p(14, 7, 0xfff0a0).a(0, 4, 4, 6, 0xffd080, 60).a(12, 4, 4, 6, 0xffd080, 60); }
+        return p.done();
+    }
+    private static BufferedImage radio(boolean on) {
+        Pix p = new Pix(16, 12).r(0, 2, 16, 10, 0x7a4a2a).r(0, 2, 16, 1, 0x9a6a42).r(2, 4, 7, 6, 0x3a2418);
+        for (int y = 5; y < 10; y += 2) p.r(2, y, 7, 1, 0x5a3a24);
+        p.r(10, 4, 4, 3, on ? 0xffd070 : 0xb8a070).p(11, 8, 0xd8c070).p(13, 8, 0xd8c070).line(12, 2, 15, 0, 0x404040);
+        if (on) p.a(9, 3, 6, 5, 0xffd070, 70);
+        return p.done();
+    }
+    private static BufferedImage phone(boolean lit) {
+        Pix p = new Pix(16, 12).r(0, 3, 16, 9, 0x3a3a42).r(0, 3, 16, 1, 0x55555f).r(2, 1, 9, 3, 0x2a2a30).r(1, 2, 2, 2, 0x2a2a30).r(9, 2, 2, 2, 0x2a2a30);
+        p.r(3, 6, 6, 4, 0x24242a).r(11, 6, 3, 1, 0x6a6a74).r(11, 8, 3, 1, 0x6a6a74).p(14, 4, lit ? 0xff3030 : 0x5a2020);
+        if (lit) p.a(12, 3, 4, 3, 0xff3030, 80);
+        return p.done();
+    }
+    /** Present-day versions that need a light the ageing would dull (the blinking phone, a warm sunlit shaft). */
+    private static void presentExtras(Map<String, BufferedImage> m) {
+        BufferedImage lit = m.get("old_phone");
+        Pix p = new Pix(16, 12); p.g.drawImage(lit, 0, 0, null);
+        p.p(14, 4, 0xff3030).a(12, 3, 4, 3, 0xff3030, 90);
+        m.put("old_phone_lit", p.done());
+        Pix sh = new Pix(30, 60);
+        sh.g.setPaint(new GradientPaint(0, 0, new Color(255, 220, 150, 95), 0, 60, new Color(255, 210, 140, 0)));
+        sh.g.fillPolygon(new int[]{6, 24, 30, 0}, new int[]{0, 0, 60, 60}, 4);
+        m.put("light_shaft_sun", sh.done());
     }
 
     // ------------------------------------------------------------------ tiles
@@ -224,7 +294,8 @@ final class SpriteFactory {
     }
     private static void decay(Map<String, BufferedImage> m) {
         String[] keys = {"bed", "dresser", "bookshelf", "bookshelf_open", "desk", "sofa", "table_low", "counter", "fridge", "dining", "chair", "clock_done", "cabinet",
-                         "desk_pc_off", "desk_pc_on", "door", "lamp_off", "lamp_on", "pic_straight", "pic_tilt", "frame_torn", "board_done", "wastebin", "closet"};
+                         "desk_pc_off", "desk_pc_on", "door", "lamp_off", "lamp_on", "pic_straight", "pic_tilt", "frame_torn", "board_done", "wastebin", "closet",
+                         "frame_done", "phone", "altar_unlit", "altar", "clipping", "pic_family"};
         long seed = 1;
         for (String k : keys) m.put("old_" + k, age(m.get(k), seed++));
         // cracked, moonlit window

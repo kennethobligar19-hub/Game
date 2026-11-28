@@ -18,16 +18,17 @@ public class Barrier extends Prop implements Interactive {
         this.w = 16 * tiles;
     }
     @Override public boolean ghostPass() { return true; }
-    @Override public String prompt() { return "Unlock (hold E)"; }
+    @Override public String prompt() { return tuktok.core.Text.get("w.barrier.prompt"); }
     @Override public boolean canInteract(GameState s) { return true; }
+    @Override public boolean isGoal(GameState s) { return s.hasItem(keyId); }
     @Override public void interact(Context ctx) {
-        if (!ctx.state().hasItem(keyId)) { ctx.say("It is locked tight. I need a key."); return; }
-        ctx.hold("Forcing the rusted lock...", 1.8, () -> {
+        if (!ctx.state().hasItem(keyId)) { ctx.say(tuktok.core.Text.get("w.barrier.locked")); return; }
+        ctx.hold(tuktok.core.Text.get("w.barrier.hold"), 1.8, () -> {
             ctx.state().removeItem(keyId);
             ctx.state().set("chase_door_open");
             removed = true;
             ctx.audio().door();
-            ctx.say("The rusted lock breaks. Something behind me is getting closer.");
+            ctx.say(tuktok.core.Text.get("w.barrier.open"));
             if (onOpen != null) onOpen.accept(ctx);
         });
     }

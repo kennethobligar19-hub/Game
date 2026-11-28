@@ -41,6 +41,12 @@ public class RingHazard extends Hazard {
             g.setStroke(new BasicStroke(2f));
             g.drawLine((int) cx, (int) cy, (int) (cx + Math.cos(gapCenter) * 44), (int) (cy + Math.sin(gapCenter) * 44));
             g.setStroke(new BasicStroke(1f));
+            if (Settings.attackCues) {                                              // an arrow head on the way out, not just a green line
+                double ex = cx + Math.cos(gapCenter) * 44, ey = cy + Math.sin(gapCenter) * 44, a1 = gapCenter + 2.6, a2 = gapCenter - 2.6;
+                g.setColor(Color.WHITE);
+                g.fillPolygon(new int[]{(int) ex, (int) (ex + Math.cos(a1) * 7), (int) (ex + Math.cos(a2) * 7)}, new int[]{(int) ey, (int) (ey + Math.sin(a1) * 7), (int) (ey + Math.sin(a2) * 7)}, 3);
+                warnMark(g, cx, cy);
+            }
         } else if (live()) {
             double r = radius();
             Arc2D.Double arc = new Arc2D.Double(cx - r, cy - r, 2 * r, 2 * r, Math.toDegrees(-gapCenter + gapHalf), Math.toDegrees(2 * Math.PI - 2 * gapHalf), Arc2D.OPEN);
@@ -49,6 +55,12 @@ public class RingHazard extends Hazard {
             g.setStroke(new BasicStroke((float) Math.max(1, thick / 3)));
             g.setColor(new Color(255, 235, 248, 230)); g.draw(arc);
             g.setStroke(new BasicStroke(1f));
+            if (Settings.attackCues) {                                              // white posts mark both edges of the gap
+                g.setColor(Color.WHITE); g.setStroke(new BasicStroke(2f));
+                for (double edge : new double[]{gapCenter - gapHalf, gapCenter + gapHalf})
+                    g.drawLine((int) (cx + Math.cos(edge) * (r - thick)), (int) (cy + Math.sin(edge) * (r - thick)), (int) (cx + Math.cos(edge) * (r + thick)), (int) (cy + Math.sin(edge) * (r + thick)));
+                g.setStroke(new BasicStroke(1f));
+            }
         }
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa == null ? RenderingHints.VALUE_ANTIALIAS_DEFAULT : aa);
     }

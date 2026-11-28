@@ -20,6 +20,8 @@ public class Station extends Prop implements Interactive {
         this.doneText = doneText; this.factory = factory; this.onSolved = onSolved;
     }
     @Override public String prompt() { return prompt; }
+    /** A puzzle that is not solved yet still matters. */
+    @Override public boolean isGoal(GameState s) { return !s.has(doneFlag); }
     @Override public boolean canInteract(GameState s) { return !hidden; }
     @Override public void interact(Context ctx) {
         GameState s = ctx.state();

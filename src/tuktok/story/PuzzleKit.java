@@ -1,5 +1,6 @@
 package tuktok.story;
 
+import tuktok.core.Text;
 import tuktok.model.GameState;
 import tuktok.puzzle.ArrangePuzzle.Piece;
 
@@ -9,32 +10,14 @@ import java.util.*;
  * Builds this game's randomised puzzle details from the game seed: where things are hidden, which events appear
  * in the three text puzzles, and the clue documents that explain how to solve them. The puzzle screens themselves
  * only show the situation; the way to solve them is written in documents found around the house.
+ * The event texts are in en.properties as pz.journal.N, pz.tape.N and pz.log.N (listed in the order they happened).
  */
 public final class PuzzleKit {
     private PuzzleKit() {}
 
-    // ---- event pools, each listed in the order the events really happened -------------------------
-    private static final String[][] JOURNAL = {
-        {"The first note slid under our door. No name.", "the note"},
-        {"A stranger took pictures of the house from a car.", "the stranger"},
-        {"Two men now watch the house from the corner.", "the watchers"},
-        {"They offered money to keep quiet. I said no.", "the offer"},
-        {"A phone call: they know which school the child attends.", "the call"},
-        {"I moved the papers under the office floor.", "the floorboard"}};
-    private static final String[][] TAPE = {
-        {"\"...another note by the door tonight. No name.\"", "the note by the door"},
-        {"\"...I cannot sleep. What if they come inside?\"", "her fear of them coming inside"},
-        {"\"...Papa says it will pass. He hums to calm me.\"", "Papa humming"},
-        {"\"...he keeps every paper safe, just in case.\"", "the papers"},
-        {"\"...whatever happens, tell the child we were happy.\"", "the promise to the child"}};
-    private static final String[][] LOG = {
-        {"A note under the door. No signature.", "the note"},
-        {"Two men outside the house again, until dawn.", "the men outside"},
-        {"A phone call. They know the school.", "the call about the school"},
-        {"A man followed me to the market.", "the man at the market"},
-        {"Copied the papers. Copies hidden in three places.", "the copies"}};
-    private static final String[][] HALL = {   // id, adjective
-        {"pic", "crooked"}, {"lamp", "dark"}, {"door", "scratched"}, {"clock", "stopped"}, {"chair", "overturned"}};
+    // ---- event pools: how many events each has, in the order they really happened ------------------
+    private static final int JOURNAL = 6, TAPE = 5, LOG = 5;
+    private static final String[] HALL = {"pic", "lamp", "door", "clock", "chair"};
 
     /** Everything random about one game, derived from its seed. Build it once and read from it. */
     public static final class Plan {
@@ -44,6 +27,8 @@ public final class PuzzleKit {
         public final int handhSpot;
         private final int[] journal, tape, log;
         private final String[] hall;
+        /** The relative statements written in each clue document (see Facts). */
+        private final List<Facts.Fact> journalFacts, tapeFacts, logFacts, timelineFacts;
 
         public Plan(GameState s) {
             Random r = s.rng("spots");
@@ -53,8 +38,10 @@ public final class PuzzleKit {
             fill(docSpots, r, new String[]{"bin", "dresser", "chair"}, new String[]{"doc2", "doc3"});
             handhSpot = r.nextInt(4);
             Random t = s.rng("text");
-            journal = pick(t, JOURNAL.length, 4); tape = pick(t, TAPE.length, 3); log = pick(t, LOG.length, 3);
-            List<String> ids = new ArrayList<>(); for (String[] h : HALL) ids.add(h[0]);
+            journal = pick(t, JOURNAL, 4); tape = pick(t, TAPE, 3); log = pick(t, LOG, 3);
+            journalFacts = Facts.generate(4, t); tapeFacts = Facts.generate(3, t); logFacts = Facts.generate(3, t);
+            timelineFacts = Facts.generate(6, s.rng("timeline"));
+            List<String> ids = new ArrayList<>(Arrays.asList(HALL));
             Collections.shuffle(ids, s.rng("hall"));
             hall = new String[]{ids.get(0), ids.get(1), ids.get(2)};
         }
@@ -72,37 +59,43 @@ public final class PuzzleKit {
         }
 
         // ---- the three text puzzles: the cards say what happened, the document says in which order ----
-        public List<Piece> journalPieces() { return pieces(JOURNAL, journal); }
-        public List<Piece> tapePieces() { return pieces(TAPE, tape); }
-        public List<Piece> logPieces() { return pieces(LOG, log); }
-        private static List<Piece> pieces(String[][] pool, int[] idx) {
+        public List<Piece> journalPieces() { return pieces("journal", journal); }
+        public List<Piece> tapePieces() { return pieces("tape", tape); }
+        public List<Piece> logPieces() { return pieces("log", log); }
+        private static List<Piece> pieces(String pool, int[] idx) {
             List<Piece> ps = new ArrayList<>();
-            for (int i : idx) ps.add(new Piece(pool[i][0], null, null, i));
+            for (int i : idx) ps.add(new Piece(Text.get("pz." + pool + "." + i + ".card"), null, null, i));
             return ps;
         }
-        public String journalClue() { return "Read my journals the way the fear grew: " + sentence(JOURNAL, journal) + "."; }
-        public String tapeClue() { return "Mama's label on the tape: 'So it makes sense when I play it: " + sentence(TAPE, tape) + ".'"; }
-        public String logClue() { return "Papa's calendar, with a mark on each day: " + sentence(LOG, log) + "."; }
-        public List<String> journalKeys() { return keys(JOURNAL, journal); }
-        public List<String> tapeKeys() { return keys(TAPE, tape); }
-        public List<String> logKeys() { return keys(LOG, log); }
-        private static List<String> keys(String[][] pool, int[] idx) { List<String> k = new ArrayList<>(); for (int i : idx) k.add(pool[i][1]); return k; }
-        private static String sentence(String[][] pool, int[] idx) {
-            String[] lead = {"first ", ", then ", ", then ", ", and last "};
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < idx.length; i++) {
-                String l = idx.length == 3 && i == 2 ? ", and last " : lead[i];
-                sb.append(l).append(pool[idx[i]][1]);
-            }
-            return sb.toString();
+        public String journalClue() { return Text.get("pz.journal.lead", Facts.render(journalFacts, names("journal", journal))); }
+        public String tapeClue() { return Text.get("pz.tape.lead", Facts.render(tapeFacts, names("tape", tape))); }
+        public String logClue() { return Text.get("pz.log.lead", Facts.render(logFacts, names("log", log))); }
+        public List<String> journalKeys() { return Arrays.asList(names("journal", journal)); }
+        public List<String> tapeKeys() { return Arrays.asList(names("tape", tape)); }
+        public List<String> logKeys() { return Arrays.asList(names("log", log)); }
+        /** Short names of the chosen events, earliest first. */
+        private static String[] names(String pool, int[] idx) {
+            String[] k = new String[idx.length];
+            for (int i = 0; i < idx.length; i++) k[i] = Text.get("pz." + pool + "." + idx[i] + ".key");
+            return k;
         }
+        public List<Facts.Fact> journalFacts() { return journalFacts; }
+        public List<Facts.Fact> tapeFacts() { return tapeFacts; }
+        public List<Facts.Fact> logFacts() { return logFacts; }
+
+        // ---- the memory reconstruction: Mama's page in Papa's jacket says what came before what ----
+        public List<Facts.Fact> timelineFacts() { return timelineFacts; }
+        /** Short names of the six memories, earliest first (fragment ids sorted by when they happened). */
+        public static String[] memoryNames() {
+            String[] k = new String[6];
+            for (tuktok.model.MemoryFragment f : tuktok.model.Fragments.ALL) k[f.chrono() - 1] = Text.get("frag." + f.id() + ".key");
+            return k;
+        }
+        public String timelineClue() { return Text.get("clue.timeline.text", Facts.render(timelineFacts, memoryNames())); }
 
         // ---- the looping hallway ----
         public String[] hallOrder() { return hall; }
-        public String adjective(String id) { for (String[] h : HALL) if (h[0].equals(id)) return h[1]; return "?"; }
-        public String hallSaying() {
-            return "Papa used to say: 'When the house lies to you, look at what is " + adjective(hall[0]) + ", then what is "
-                    + adjective(hall[1]) + ", then what is " + adjective(hall[2]) + ".'";
-        }
+        public String adjective(String id) { return Text.has("pz.hall." + id) ? Text.get("pz.hall." + id) : "?"; }
+        public String hallSaying() { return Text.get("pz.hall.saying", adjective(hall[0]), adjective(hall[1]), adjective(hall[2])); }
     }
 }

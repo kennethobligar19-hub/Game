@@ -16,11 +16,14 @@ public class BeamHazard extends Hazard {
             g.setColor(new Color(255, 90, 168, 30 + (int) (40 * Math.abs(Math.sin(time() * (tuktok.core.Settings.calm() ? 3 : 12))))));
             g.fill(rect);
             g.setColor(new Color(255, 90, 168, 170)); g.draw(rect);
+            stripes(g, rect, false);
+            warnMark(g, rect.getCenterX(), rect.getCenterY());
         } else {
             g.setColor(new Color(255, 90, 168, 210)); g.fill(rect);
             g.setColor(new Color(255, 235, 248, 230));
             g.fillRect((int) rect.x + (rect.width > rect.height ? 0 : (int) rect.width / 3), (int) rect.y + (rect.width > rect.height ? (int) rect.height / 3 : 0),
                     rect.width > rect.height ? (int) rect.width : (int) rect.width / 3, rect.width > rect.height ? (int) rect.height / 3 : (int) rect.height);
+            stripes(g, rect, true);
         }
     }
 }

@@ -12,6 +12,7 @@ public class GameState {
     private int chapter = 0;                    // 0 = present-day prologue, 1..7 = the remembered house and beyond
     private String room = "p_entry";
     private double px = 3 * 16 + 4, py = 2 * 16 + 8;
+    private double playTime;                    // seconds played (the speedrun timer)
 
     // ---- per-game randomness -------------------------------------------------------------------
     public long seed() { return seed; }
@@ -29,7 +30,7 @@ public class GameState {
     /** The computer's password is either the family date or the time of the knock. */
     public boolean pcByTime() { return rng("pc").nextBoolean(); }
     public String pcCode() { return pcByTime() ? String.format("%02d%02d", knockHour(), knockMinute()) : dateCode(); }
-    public String pcHint() { return pcByTime() ? "Password hint: the minute everything changed (HHMM)" : "Password hint: our first Sunday as a family (MMDD)"; }
+    public String pcHint() { return pcByTime() ? tuktok.core.Text.get("pc.hint.time") : tuktok.core.Text.get("pc.hint.date"); }
 
     // flags
     public boolean has(String f) { return flags.contains(f); }
@@ -57,6 +58,15 @@ public class GameState {
     public double py() { return py; }
     public void place(String room, double px, double py) { this.room = room; this.px = px; this.py = py; }
 
+    // play time
+    public double playTime() { return playTime; }
+    public void addTime(double dt) { playTime += dt; }
+    /** "12:34.5", or "1:02:03.4" after an hour. */
+    public static String clock(double seconds) {
+        int tenths = (int) (seconds * 10), h = tenths / 36000, m = tenths / 600 % 60, sec = tenths / 10 % 60, t = tenths % 10;
+        return h > 0 ? String.format("%d:%02d:%02d.%d", h, m, sec, t) : String.format("%d:%02d.%d", m, sec, t);
+    }
+
     // persistence helpers
     public Properties toProperties() {
         Properties p = new Properties();
@@ -71,6 +81,7 @@ public class GameState {
         for (MemoryFragment f : fragments) fr.append(fr.length() > 0 ? "," : "").append(f.id());
         p.setProperty("fragments", fr.toString());
         p.setProperty("clues", String.join("|", clues));
+        p.setProperty("time", String.valueOf(playTime));
         return p;
     }
     public static GameState fromProperties(Properties p) {
@@ -84,6 +95,7 @@ public class GameState {
         for (String i : p.getProperty("items", "").split(",")) if (!i.isEmpty()) s.addItem(Items.get(i));
         for (String f : p.getProperty("fragments", "").split(",")) if (!f.isEmpty()) s.addFragment(Fragments.get(Integer.parseInt(f)));
         for (String c : p.getProperty("clues", "").split("\\|")) if (!c.isEmpty()) s.clues.add(c);
+        s.playTime = Double.parseDouble(p.getProperty("time", "0"));       // older saves have no time: start at zero
         return s;
     }
 }

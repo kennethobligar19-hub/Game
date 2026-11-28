@@ -27,7 +27,7 @@ public class Pickup extends Entity implements Interactive {
     public Pickup hold(double seconds, String label) { holdSecs = seconds; holdLabel = label; return this; }
     @Override public void refresh(GameState s) { if (showIf != null) hidden = !showIf.test(s); }
     @Override public void update(double dt, Room room) { t += dt; }
-    @Override public String prompt() { return holdSecs > 0 ? "Pry loose (hold E)" : "Take"; }
+    @Override public String prompt() { return holdSecs > 0 ? tuktok.core.Text.get("prompt.pry") : tuktok.core.Text.get("prompt.take"); }
     @Override public boolean canInteract(GameState s) { return !hidden; }
     @Override public void interact(Context ctx) {
         if (holdSecs > 0) { ctx.hold(holdLabel, holdSecs, () -> collect(ctx)); return; }

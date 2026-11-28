@@ -12,7 +12,9 @@ public class Searchable extends Prop implements Interactive {
         super(sprite, x, y, solidH);
         this.itemId = itemId; this.requires = requires; this.foundText = foundText; this.emptyText = emptyText; this.lockedText = lockedText;
     }
-    @Override public String prompt() { return "Search"; }
+    @Override public String prompt() { return tuktok.core.Text.get("prompt.search"); }
+    /** A hiding place still matters while it holds something you have not found. */
+    @Override public boolean isGoal(GameState s) { return itemId != null && !s.hasItem(itemId) && !s.has("used_" + itemId) && (requires == null || s.hasItem(requires)); }
     @Override public boolean canInteract(GameState s) { return !hidden; }
     @Override public void interact(Context ctx) {
         GameState s = ctx.state();

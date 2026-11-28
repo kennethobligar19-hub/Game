@@ -28,9 +28,12 @@ public class AimedBeamHazard extends Hazard {
             int a = 30 + (int) (45 * Math.abs(Math.sin(time() * (Settings.calm() ? 3 : 12))));
             g.setColor(new Color(255, 90, 168, a)); g.fillPolygon(shape(width / 2));
             g.setColor(new Color(255, 90, 168, 190)); g.drawPolygon(shape(width / 2));
+            stripes(g, shape(width / 2), false);
+            warnMark(g, x + Math.cos(angle) * 40, y + Math.sin(angle) * 40);
         } else {
             g.setColor(new Color(255, 90, 168, 215)); g.fillPolygon(shape(width / 2));
             g.setColor(new Color(255, 235, 248, 235)); g.fillPolygon(shape(width / 6));
+            stripes(g, shape(width / 2), true);
         }
     }
 }

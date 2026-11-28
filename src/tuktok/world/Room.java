@@ -16,7 +16,14 @@ public class Room {
     private final String floorKey;
     private final List<Entity> ents = new ArrayList<>();
     private final List<double[]> crumble = new ArrayList<>();   // {tx, ty, secondsLeft}
-    private double darkness = 0.3;
+    private double darkness = 0.3, baseDarkness = 0.3;
+    /** Once the flag is set the room is lit differently (a solved room looks cared for again). */
+    private static final class LightRule {
+        final String flag; final double darkness;
+        LightRule(String flag, double darkness) { this.flag = flag; this.darkness = darkness; }
+    }
+    private final List<LightRule> lightRules = new ArrayList<>();
+    private java.util.function.Consumer<Context> enterAction;
     private boolean present;
     private String wallFace = "wall_face";
     private double wrapEndPx = -1, wrapShiftPx;
@@ -32,7 +39,12 @@ public class Room {
         for (int y = y1; y <= y2; y++) for (int x = x1; x <= x2; x++) tiles[y][x] = c;
         return this;
     }
-    public Room darkness(double d) { darkness = d; return this; }
+    public Room darkness(double d) { darkness = d; baseDarkness = d; return this; }
+    /** When the story flag is set, the room's darkness becomes d (the last matching rule wins). */
+    public Room lightWhen(String flag, double d) { lightRules.add(new LightRule(flag, d)); return this; }
+    /** Something that happens each time the player walks into this room. */
+    public Room onEnter(java.util.function.Consumer<Context> action) { enterAction = action; return this; }
+    public void entered(Context ctx) { if (enterAction != null) enterAction.accept(ctx); }
     /** Marks this as the present-day, abandoned house (as opposed to the remembered one). */
     public Room present() { present = true; wallFace = "wall_old"; return this; }
     public boolean isPresent() { return present; }
@@ -99,6 +111,8 @@ public class Room {
 
     // ---- frame ------------------------------------------------------------------------------
     public void update(double dt, GameState s) {
+        darkness = baseDarkness;
+        for (LightRule rule : lightRules) if (s.has(rule.flag)) darkness = rule.darkness;
         for (Entity e : new ArrayList<>(ents)) { e.refresh(s); e.update(dt, this); }
         ents.removeIf(e -> e.removed);
         for (Iterator<double[]> it = crumble.iterator(); it.hasNext(); ) {

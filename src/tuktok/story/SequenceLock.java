@@ -1,5 +1,6 @@
 package tuktok.story;
 
+import tuktok.core.Text;
 import tuktok.ds.CircularQueue;
 import tuktok.world.Context;
 
@@ -17,17 +18,17 @@ public class SequenceLock {
             expected.dequeue();
             ctx.audio().tick();
             if (expected.isEmpty()) {
-                ctx.say(text, "The knocking stops. Silence. Far down the hall, a door that was not there before.");
+                ctx.say(text, Text.get("w.loop.solved"));
                 ctx.shake(2, 0.6);
                 ctx.flag("loop_solved");
             } else {
                 ctx.say(text);
-                ctx.toast("Something shifts...  (" + (order.length - expected.size()) + "/" + order.length + ")");
+                ctx.toast(Text.get("w.loop.progress", order.length - expected.size(), order.length));
             }
         } else {
             reset();
             ctx.audio().glitch(); ctx.shake(3, 0.5);
-            ctx.say(text, "The hallway shudders. That was the wrong order. Whatever I set right has undone itself.");
+            ctx.say(text, Text.get("w.loop.wrong"));
         }
     }
 }

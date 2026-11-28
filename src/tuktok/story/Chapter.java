@@ -8,8 +8,13 @@ public abstract class Chapter {
     public abstract int number();
     public abstract String title();
     public abstract String objective(GameState s);
-    /** A gentle nudge for when the player is stuck (key H). Defaults to the objective. */
-    public String hint(GameState s) { return objective(s); }
+    /**
+     * The hint ladder for the current goal (key H): where to go, then what to look at, then what to do.
+     * Each press of H shows the next one; it starts again when the goal changes.
+     */
+    public String[] hints(GameState s) { return new String[]{objective(s)}; }
+    /** The first, gentlest hint. */
+    public String hint(GameState s) { return hints(s)[0]; }
     /** Room id the HUD route hint should lead to (null = none). */
     public String targetRoom(GameState s) { return null; }
     /** Called when the play scene starts (e.g. after loading a save). */

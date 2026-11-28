@@ -18,7 +18,9 @@ public class DoorWay extends Prop implements Interactive {
     }
     /** The weathered, present-day door. */
     public DoorWay old() { sprite(s -> locked != null && locked.test(s) ? "door_locked" : "old_door"); return this; }
-    @Override public String prompt() { return "Open door"; }
+    @Override public String prompt() { return tuktok.core.Text.get("prompt.door"); }
+    /** The room this door leads to. */
+    public String target() { return target; }
     @Override public boolean canInteract(GameState s) { return !hidden; }
     @Override public void interact(Context ctx) {
         if (locked != null && locked.test(ctx.state())) { ctx.say(lockedMsg); return; }

@@ -140,6 +140,7 @@ public class BossSim {
         System.setProperty("java.awt.headless", "true");
         SwingUtilities.invokeAndWait(() -> game = new Game());
         int n = a.length > 0 ? Integer.parseInt(a[0]) : 20;
+        if (System.getProperty("bossSpeed") != null) tuktok.core.Settings.bossSpeed = Double.parseDouble(System.getProperty("bossSpeed"));   // try the assist
         if (System.getenv("SIMDEBUG") != null) { Result rr = run(Long.parseLong(System.getenv("SEED")), "good"); System.out.println("result won=" + rr.won + " phaseAtEnd=" + rr.phaseAtEnd + " t=" + rr.time); System.exit(0); }
         for (String skill : new String[]{"good", "walk", "naive"}) {
             int wins = 0, hits = 0; double time = 0; int[] minHist = new int[6]; Map<String, Integer> ends = new TreeMap<>();

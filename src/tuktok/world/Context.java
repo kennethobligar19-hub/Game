@@ -21,7 +21,8 @@ public interface Context {
     void say(String... lines);                       // "Name|text" or plain narration
     void sayThen(Runnable done, String... lines);
     void toast(String msg);
-    void choose(String prompt, String a, String b, IntConsumer callback);
+    /** Ask the player to pick one of the options; the callback gets the index picked. */
+    void choose(String prompt, String[] options, IntConsumer callback);
     void openPuzzle(Puzzle p, Runnable onSolved);
 
     void give(Item item);
@@ -39,6 +40,10 @@ public interface Context {
     void startMemory();
     void hideIn(Entity spot);
     void startChase();
+    /** The storeroom encounter: Trauma walks the given route (tiles) in the current room until it notices the player. */
+    void startStalk(int[][] patrolTiles);
+    /** A loud noise: a patrolling Trauma notices the player at once. */
+    void alertStalker();
     void endChase();
     void checkpoint(String room, int tx, int ty, int traumaTx, int traumaTy);
     void startReconstruction();

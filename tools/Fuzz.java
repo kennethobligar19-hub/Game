@@ -16,7 +16,7 @@ public class Fuzz {
     static final List<String> errors = new CopyOnWriteArrayList<>();
     static void edt(Runnable r) throws Exception { SwingUtilities.invokeAndWait(r); }
     static final int[] KEYS = {KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT, KeyEvent.VK_W, KeyEvent.VK_A, KeyEvent.VK_S, KeyEvent.VK_D,
-            KeyEvent.VK_E, KeyEvent.VK_E, KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_SHIFT, KeyEvent.VK_TAB, KeyEvent.VK_ESCAPE, KeyEvent.VK_H, KeyEvent.VK_J, KeyEvent.VK_M};
+            KeyEvent.VK_E, KeyEvent.VK_E, KeyEvent.VK_E, KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_SHIFT, KeyEvent.VK_TAB, KeyEvent.VK_ESCAPE, KeyEvent.VK_H, KeyEvent.VK_J, KeyEvent.VK_M, KeyEvent.VK_L, KeyEvent.VK_F3};
     static void press(int k, int ms) throws Exception {
         g.input.keyPressed(new KeyEvent(g, KeyEvent.KEY_PRESSED, 0, 0, k, ' ')); Thread.sleep(ms);
         g.input.keyReleased(new KeyEvent(g, KeyEvent.KEY_RELEASED, 0, 0, k, ' ')); Thread.sleep(15);
@@ -30,12 +30,13 @@ public class Fuzz {
         System.setProperty("java.awt.headless", "true");
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> { java.io.StringWriter sw = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(sw)); errors.add(sw.toString().split("\n")[0] + " @ " + (sw.toString().split("\n").length > 1 ? sw.toString().split("\n")[1].trim() : "")); });
         edt(() -> { g = new Game(); g.setSize(960, 540); });
-        String[][] scenarios = {{"p_entry", "0"}, {"p_hall", "0"}, {"p_bedroom", "0"}, {"bedroom", "1"}, {"hallway", "2"}, {"living", "2"}, {"office", "3"}, {"loop_hall", "4"}, {"hiding", "4"}, {"chase", "5"}, {"office_final", "7"}};
+        String[][] scenarios = {{"p_entry", "0"}, {"p_hall", "0"}, {"p_bedroom", "0"}, {"bedroom", "1"}, {"hallway", "2"}, {"living", "2"}, {"office", "3"}, {"loop_hall", "4"}, {"hiding", "4"}, {"chase", "5"}, {"office_final", "7"}, {"storeroom", "3"}, {"p_entry", "7"}};
         Random r = new Random(5);
         int secs = a.length > 0 ? Integer.parseInt(a[0]) : 7;
         for (String[] sc : scenarios) for (long seed = 1; seed <= 2; seed++) {
             GameState s = st(sc[0], Integer.parseInt(sc[1]), seed * 17);
             if (sc[0].equals("chase")) s.set("c5_cp2");
+            if (sc[1].equals("7")) s.set("boss_done");                       // the present-day house at the end
             // give the player a rich inventory so stations open their puzzles
             for (String i : new String[]{"photo1", "photo2", "photo3", "tape1", "tape2", "tape3", "handh", "handm", "key", "note", "cabkey", "doc1", "doc2", "doc3", "toy", "jacket", "brokenphoto", "letter"}) s.addItem(Items.get(i));
             for (int f = 1; f <= 6; f++) if (r.nextBoolean()) s.addFragment(Fragments.get(f));

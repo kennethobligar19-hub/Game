@@ -22,9 +22,12 @@ public class CircleHazard extends Hazard {
             g.setColor(new Color(255, 90, 168, a + 80)); g.drawOval(x, y, d, d);
             int rr = (int) (r * warnProgress());
             g.drawOval((int) cx - rr, (int) cy - rr, 2 * rr, 2 * rr);
+            stripes(g, new java.awt.geom.Ellipse2D.Double(x, y, d, d), false);
+            warnMark(g, cx, cy);
         } else {
             g.setColor(new Color(255, 90, 168, 200)); g.fillOval(x, y, d, d);
             g.setColor(new Color(255, 230, 245, 230)); g.fillOval(x + d / 4, y + d / 4, d / 2, d / 2);
+            stripes(g, new java.awt.geom.Ellipse2D.Double(x, y, d, d), true);
         }
     }
 }

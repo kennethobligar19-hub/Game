@@ -10,6 +10,10 @@ public class RoomGraph {
         adj.computeIfAbsent(a, k -> new ArrayList<>()).add(b);
         adj.computeIfAbsent(b, k -> new ArrayList<>()).add(a);
     }
+    /** Every room in the graph. */
+    public Set<String> rooms() { return Collections.unmodifiableSet(adj.keySet()); }
+    /** The rooms one door away. */
+    public List<String> neighbours(String room) { return adj.containsKey(room) ? Collections.unmodifiableList(adj.get(room)) : new ArrayList<>(); }
     /** Shortest route including both ends, or an empty list if unreachable. */
     public List<String> route(String from, String to) {
         List<String> path = new ArrayList<>();

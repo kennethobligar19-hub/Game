@@ -13,6 +13,7 @@ public final class Main {
 
     public static void main(String[] args) {
         tuktok.core.Settings.load();
+        tuktok.model.Progress.load();
         Assets.img("floor_wood");   // force sprite generation before the window opens
         SwingUtilities.invokeLater(() -> {
             JFrame f = new JFrame("Tuktok (KnockKnock)");
