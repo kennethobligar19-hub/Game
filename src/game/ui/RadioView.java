@@ -107,6 +107,6 @@ public final class RadioView implements View {
         Fx.text(g, "Pick a stop, then lock it in (E or the knob).", 6, 12, Pal.c(0xc8c0d4));
         Fx.text(g, radio.isSolved() ? "The static has cleared." : "Locked in: " + radio.progress() + " of " + Radio.SECRET.length, 6, 24, Pal.c(0xc8c0d4));
         Fx.text(g, "Esc: back", W - 6 - Fx.width(g, "Esc: back"), 172, Pal.c(0xc8c0d4));
-        if (msgT > 0 && msg != null) Fx.textC(g, msg, W / 2.0, 177, Pal.LIGHT);
+        if (msgT > 0 && msg != null) Fx.textWrapC(g, msg, W / 2.0, 177, W - 16, true, Pal.LIGHT);
     }
 }

@@ -60,7 +60,7 @@ public final class SafeView implements View {
         Backdrop.draw(g, Backdrop.OFFICE);
         g.setFont(Fx.SMALL);
         if (safe.isOpen()) renderCase(g); else renderDoor(g);
-        if (msgT > 0 && msg != null) Fx.textC(g, msg, W / 2.0, 177, Pal.LIGHT);
+        if (msgT > 0 && msg != null) Fx.textWrapC(g, msg, W / 2.0, 177, W - 16, true, Pal.LIGHT);
         Fx.text(g, "Esc: back", W - 6 - Fx.width(g, "Esc: back"), 12, INK);
     }
 

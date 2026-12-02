@@ -378,14 +378,18 @@ public final class Session {
             vg.translate(-Screen.PAGE_X, -Screen.PAGE_Y);
         } else {
             String p = prompt();
-            if (p != null) Fx.textC(vg, p, Screen.VIEW_W / 2.0, Screen.VIEW_H - 8, Fx.PALE);
+            if (p != null) Fx.textWrapC(vg, p, Screen.VIEW_W / 2.0, Screen.VIEW_H - 8, Screen.VIEW_W - 16, true, Fx.PALE);
         }
         if (toastT > 0 && toast != null) {
             vg.setFont(Fx.SMALL);
-            double wd = Fx.width(vg, toast);
+            int maxW = Screen.VIEW_W - 24;                          // the text stays 12 px away from both edges
+            java.util.List<String> lines = Fx.wrap(vg, toast, maxW);
+            double wd = 0;
+            for (String l : lines) wd = Math.max(wd, Fx.width(vg, l));
+            int lastY = Screen.VIEW_H - 24, boxH = lines.size() * Fx.LINE + 4;
             vg.setColor(new Color(0, 0, 0, (int) (190 * Math.min(1, toastT * 2))));
-            vg.fillRect((int) (Screen.VIEW_W / 2.0 - wd / 2 - 5), Screen.VIEW_H - 34, (int) wd + 10, 13);
-            Fx.textC(vg, toast, Screen.VIEW_W / 2.0, Screen.VIEW_H - 24, Color.WHITE);
+            vg.fillRect((int) (Screen.VIEW_W / 2.0 - wd / 2 - 5), lastY + 3 - boxH, (int) wd + 10, boxH);
+            Fx.textWrapC(vg, toast, Screen.VIEW_W / 2.0, lastY, maxW, true, Color.WHITE);
         }
         boss.drawHud(vg);
         if (boss.ended()) Fx.textC(vg, "To be continued...", Screen.VIEW_W / 2.0, Screen.VIEW_H / 2.0, Fx.PALE);   // STORY: the end

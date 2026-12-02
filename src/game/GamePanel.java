@@ -1,5 +1,6 @@
 package game;
 
+import game.ui.Fx;
 import game.ui.Input;
 import game.ui.Screen;
 
@@ -87,10 +88,12 @@ public class GamePanel extends JPanel {
         g2.scale(1.0 / SCALE, 1.0 / SCALE);
 
         if (!session.viewOpen() && !session.scenePlaying()) {
+            java.util.List<String> lines = Fx.wrap(g2, room.getName() + " - " + room.describe(), VIEW_W * SCALE - 16);
+            int lineH = g2.getFontMetrics().getHeight();
             g2.setColor(new Color(0x0b, 0x07, 0x10, 170));
-            g2.fillRect(0, 0, VIEW_W * SCALE, 26);          // readable strip behind the text
+            g2.fillRect(0, 0, VIEW_W * SCALE, 10 + lines.size() * lineH);   // readable strip behind the text
             g2.setColor(new Color(0xe6, 0xdc, 0xcb));
-            g2.drawString(room.getName() + " - " + room.describe(), 8, 16);
+            for (int i = 0; i < lines.size(); i++) g2.drawString(lines.get(i), 8, 16 + i * lineH);
         }
     }
 }

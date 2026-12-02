@@ -108,7 +108,7 @@ public final class WaterPuzzleView implements View {
         }
         Fx.text(g, "Click a vessel, then another to pour", 6, 12, Pal.LIGHT);
         Fx.text(g, "Esc: back", W - 6 - Fx.width(g, "Esc: back"), 25, Pal.LIGHT);
-        if (msgT > 0 && msg != null) Fx.textC(g, msg, W / 2.0, 177, Pal.LIGHT);
+        if (msgT > 0 && msg != null) Fx.textWrapC(g, msg, W / 2.0, 177, W - 16, true, Pal.LIGHT);
     }
 
     private void drawVessel(Graphics2D g, int i) {

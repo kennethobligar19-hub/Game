@@ -89,7 +89,7 @@ public final class PegPuzzleView implements View {
         Fx.text(g, "R: start over", W - 70, 26, INK);
         Fx.text(g, "Esc: back", W - 70, 38, INK);
         if (puzzle.solved()) Fx.textC(g, "SOLVED", W / 2.0 + 90, 100 + (int) (Math.sin(t * 4) * 2), Fx.GOLD);
-        if (msgT > 0 && msg != null) Fx.textC(g, msg, W / 2.0, 177, Pal.LIGHT);
+        if (msgT > 0 && msg != null) Fx.textWrapC(g, msg, W / 2.0, 177, W - 16, true, Pal.LIGHT);
     }
 
     private void arrow(Graphics2D g, Rectangle r, boolean left) {

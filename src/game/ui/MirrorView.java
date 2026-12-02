@@ -11,8 +11,6 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * A close-up of the fogged bathroom mirror. Move the mouse (or use the arrow keys) to wipe the glass: the steam gives way and shows
@@ -205,17 +203,8 @@ public final class MirrorView implements View {
         else if (carryingAny()) { text = "Drag a thing from your bag onto its place in the reflection: head, body or legs. (Keys: 1-5 select, arrows move, E places.)"; tc = Pal.c(0xd5b9aa); }
         else { text = "Wipe the glass with the mouse. A shadow with red eyes stands where you should be. Find your hair tie, ID and shoes in the house, then drag them from your bag onto the glass."; tc = Pal.c(0xc0a69a); }
         int y = GY + GH + 24;
-        for (String line : wrap(g, text, W - 16)) { Fx.textC(g, line, W / 2.0, y, tc); y += 9; }
+        Fx.textWrapC(g, text, W / 2.0, y, W - 16, false, tc);
         Fx.text(g, "Esc: back", W - 6 - Fx.width(g, "Esc: back"), H - 4, Pal.c(0xc8c0d4));
     }
 
-    private static List<String> wrap(Graphics2D g, String s, int maxW) {
-        List<String> out = new ArrayList<>(); StringBuilder cur = new StringBuilder();
-        for (String w : s.split(" ")) {
-            String t = cur.length() == 0 ? w : cur + " " + w;
-            if (Fx.width(g, t) > maxW && cur.length() > 0) { out.add(cur.toString()); cur = new StringBuilder(w); } else { cur = new StringBuilder(t); }
-        }
-        if (cur.length() > 0) out.add(cur.toString());
-        return out;
-    }
 }

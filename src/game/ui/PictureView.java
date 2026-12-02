@@ -8,8 +8,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import javax.imageio.ImageIO;
 
 /**
@@ -92,8 +90,7 @@ public final class PictureView implements View {
         String text = msgT > 0 && msg != null ? msg
                 : puzzle.solved() ? PicturePuzzle.DONE_TEXT
                 : "The glass is missing. Drag the pieces from your bag into the frame.";
-        int y = FY + S + 22;
-        for (String line : wrap(g, text, W - 70)) { Fx.textC(g, line, W / 2.0, y, Fx.PALE); y += 9; }
+        Fx.textWrapC(g, text, W / 2.0, FY + S + 22, W - 70, false, Fx.PALE);
         Fx.text(g, "Esc: back", W - 6 - Fx.width(g, "Esc: back"), H - 4, Pal.c(0xc8c0d4));
     }
 
@@ -123,18 +120,6 @@ public final class PictureView implements View {
                 g.fillRect(FX + x, FY + y, 1, 1);
             }
         }
-    }
-
-    /** Splits a line into lines that fit in maxW pixels (whole words). */
-    private static List<String> wrap(Graphics2D g, String s, int maxW) {
-        List<String> out = new ArrayList<>();
-        String cur = "";
-        for (String w : s.split(" ")) {
-            String t = cur.isEmpty() ? w : cur + " " + w;
-            if (Fx.width(g, t) > maxW && !cur.isEmpty()) { out.add(cur); cur = w; } else cur = t;
-        }
-        if (!cur.isEmpty()) out.add(cur);
-        return out;
     }
 
     private static BufferedImage load(String file) {

@@ -118,7 +118,7 @@ public final class InventoryPanel {
         g.setColor(PARCH); g.fillRect(X + 30, TOP + (trackH - thumb) * inv.scroll() / (Inventory.CAPACITY - Inventory.VISIBLE), 2, thumb);
         // the selected item's name, top right of the play area
         Item sel = inv.selected();
-        if (sel != null && showName) { g.setFont(Fx.SMALL); Fx.text(g, sel.name, X - 6 - Fx.width(g, sel.name), 12, Pal.LIGHT); }
+        if (sel != null && showName) { g.setFont(Fx.SMALL); Fx.text(g, sel.name, Math.max(4, X - 6 - Fx.width(g, sel.name)), 12, Pal.LIGHT); }
         // the item being dragged follows the mouse (16x16 at 1:1), on top of everything
         Item held = dragItem(inv);
         if (held != null) { java.awt.image.BufferedImage ic = Icons.img(held.icon); g.drawImage(ic, m.x - ic.getWidth() / 2, m.y - ic.getHeight() / 2, null); }
