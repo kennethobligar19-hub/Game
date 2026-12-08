@@ -31,7 +31,7 @@ Always run from this folder: the art is loaded from `res/`. `out/` is made by th
 
 **Art tools** (also Java, `src/tools/`): `javac -d out src/tools/*.java`, then `java -cp out tools.MakeStoryArt` (or another `Make*Art`; `MakeLivedInArt <ref_dir>` needs the original art pack, whose folder you pass in). `java -Djava.awt.headless=true -cp out tools.ToolsCheck` checks they still build the shipped art. `java -cp out tools.MakeSounds` makes the missing sounds (`--dry` lists them and their cost; see `docs/SOUNDS.md`).
 
-**Controls:** arrows / WASD move (**Shift** sprints in the chase), **E / Space / Enter** use, **1-5** or click a bag slot to select, **Q** (next to WASD; **N** works too) open / close the notebook (the objectives are kept there), **Left / Right** (or **Tab**) turn the notebook to another room's bookmark, **Up / Down** scroll it, **Esc** put away, **B** back, **T** route target.
+**Controls:** arrows / WASD move (**Shift** sprints in the chase), **E / Space / Enter** use, **1-5** or click a bag slot to select, **Q** (next to WASD; **N** works too) open / close the notebook (the objectives are kept there, done steps ticked; the goal line in the top corner always shows the current one, and a hint after 90 s without progress), **Left / Right** (or **Tab**) turn the notebook to another room's bookmark, **Up / Down** scroll it, **Esc** put away, **B** back, **T** route target.
 
 **Test shortcuts** (only while `engine/Session.DEBUG_SKIP = true`; set it to `false` for a release): **F9** the chase, **F10** the hidden room, **F11** the boss.
 

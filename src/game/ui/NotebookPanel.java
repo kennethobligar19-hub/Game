@@ -8,7 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The notebook: a card drawn over the play area with the objectives. In the Past it has one bookmark per room.
+ * The notebook: a card drawn over the play area with the objectives. In the Past it has one bookmark per room (a tick on it once
+ * the room is done). A page lists the steps done (ticked), the current step in a box, and the hints for it.
  * Text is wrapped to the card and scrolls inside it. COMPOSITION: it HAS the Objectives it shows (it only reads them);
  * InventoryPanel HAS a NotebookPanel and passes it the clicks and keys.
  */
@@ -16,7 +17,7 @@ final class NotebookPanel {
     private static final int X = InventoryPanel.X;
     private static final int NW = 200, NH = 110, NX = (X - NW) / 2, NY = (Screen.VIEW_H - NH) / 2;   // the card
     private static final int BODY_X = NX + 8, BODY_Y = NY + 21, BODY_W = NW - 22, BODY_H = NH - 21 - 14, LINE = 10, BAR_X = NX + NW - 10, TAB_W = 36;
-    private static final int OBJ = 0, HEAD = 1, ASK = 2, MORE = 3, ASK_X = 9, OBJ_X = 15;   // line kinds: ASK starts a question (gets a marker), MORE continues it
+    private static final int OBJ = 0, HEAD = 1, ASK = 2, MORE = 3, DONE = 4, DONE_MORE = 5, ASK_X = 9, OBJ_X = 15;   // line kinds: ASK starts a question (gets a marker), MORE continues it; DONE is a ticked step
 
     /** One line of the page: its text, its y offset, and what it is (the objective, the small heading, a question). */
     private static final class Row {
@@ -28,7 +29,7 @@ final class NotebookPanel {
     private boolean open;
     private String selected, here;                 // the room id of the bookmark that is open, and of the room he stands in (the book opens there)
     private double scroll, scrollMax;
-    private int bodyH, boxH;                       // the height of the page and of the objective box (set by layout)
+    private int bodyH, boxY, boxH;                 // the height of the page, and where the objective box starts and how tall it is (set by layout)
 
     NotebookPanel(Objectives book) { this.book = book; }
 
@@ -79,19 +80,30 @@ final class NotebookPanel {
     private static Rectangle tabRect(int i) { return new Rectangle(NX + 8 + i * (TAB_W + 1), NY - 11, TAB_W, 11); }
 
     // ------------------------------------------------------------------ drawing
-    /** The page: the objective in a highlighted box, then a "HINTS" rule, then one marked line per question. */
+    /**
+     * The page: the steps already done (ticked, faint), then the current step in a highlighted box ("Nothing left here." once
+     * every step is done), then a "HINTS" rule and one marked line per hint. Steps after the current one are never shown.
+     */
     private List<Row> layout(Graphics2D g, Objectives.Objective o) {
         List<Row> rows = new ArrayList<>();
         int off = 0;
-        boxH = 0;
+        boxY = 0; boxH = 0;
         if (o != null) {
-            off = 3;
-            for (String l : Fx.wrap(g, o.title, BODY_W - OBJ_X - 4)) { rows.add(new Row(l, off, OBJ)); off += LINE; }
-            boxH = off + 2;
-            off = boxH + 8;
-            if (!o.questions().isEmpty()) {
+            for (Objectives.Step s : book.done(o.id)) {
+                boolean first = true;
+                for (String l : Fx.wrap(g, s.text, BODY_W - ASK_X)) { rows.add(new Row(l, off, first ? DONE : DONE_MORE)); first = false; off += LINE; }
+            }
+            if (off > 0) off += 4;
+            boxY = off;
+            Objectives.Step now = book.current(o.id);
+            off += 3;
+            for (String l : Fx.wrap(g, now == null ? "Nothing left here." : now.text, BODY_W - OBJ_X - 4)) { rows.add(new Row(l, off, OBJ)); off += LINE; }
+            boxH = off + 2 - boxY;
+            off = boxY + boxH + 8;
+            List<String> hints = now == null ? List.of() : book.hints(o.id);
+            if (!hints.isEmpty()) {
                 rows.add(new Row("HINTS", off, HEAD)); off += LINE + 3;
-                for (String q : o.questions()) {
+                for (String q : hints) {
                     boolean first = true;
                     for (String l : Fx.wrap(g, q, BODY_W - ASK_X)) { rows.add(new Row(l, off, first ? ASK : MORE)); first = false; off += LINE; }
                     off += 2;
@@ -116,6 +128,13 @@ final class NotebookPanel {
         Fx.plain(g, label, r.x + 3, r.y + 8, isOpen ? InventoryPanel.INK : InventoryPanel.PARCH);
     }
 
+    /** A small drawn tick (5x4 px) with its bottom left at (x, y): a step or a room that is done. */
+    static void tick(Graphics2D g, int x, int y, Color c) {
+        g.setColor(c);
+        g.fillRect(x, y - 2, 1, 1); g.fillRect(x + 1, y - 1, 1, 1);
+        g.fillRect(x + 2, y - 2, 1, 1); g.fillRect(x + 3, y - 3, 1, 1); g.fillRect(x + 4, y - 4, 1, 1);
+    }
+
     /** The notebook, drawn over the play area while the book is open. */
     void render(Graphics2D g) {
         List<Objectives.Objective> pages = book.pages();
@@ -124,7 +143,10 @@ final class NotebookPanel {
         g.setColor(InventoryPanel.PARCH_LO); g.fillRect(NX, NY, NW, NH);
         g.setColor(InventoryPanel.PARCH); g.fillRect(NX + 2, NY + 2, NW - 4, NH - 4);
         g.setFont(Fx.SMALL);
-        if (book.tabbed()) for (int i = 0; i < pages.size(); i++) drawTab(g, i, pages.get(i).tab, pages.get(i) == current);
+        if (book.tabbed()) for (int i = 0; i < pages.size(); i++) {
+            drawTab(g, i, pages.get(i).tab, pages.get(i) == current);
+            if (book.finished(pages.get(i).id)) { Rectangle r = tabRect(i); tick(g, r.x + r.width - 7, r.y + 8, InventoryPanel.ACCENT); }   // the room is done
+        }
         Fx.plain(g, book.tabbed() && current != null ? current.room : "Objective", NX + 8, NY + 14, InventoryPanel.INK);
         g.setColor(InventoryPanel.PARCH_LO); g.fillRect(NX + 8, NY + 18, NW - 16, 1);
 
@@ -144,9 +166,9 @@ final class NotebookPanel {
         int top = BODY_Y - (int) scroll;
         if (rows.isEmpty()) Fx.plain(g, "Nothing to do yet.", BODY_X, BODY_Y + 9, low);
         else {
-            g.setColor(InventoryPanel.PARCH_HI); g.fillRect(BODY_X, top, BODY_W, boxH);                      // the objective box
-            g.setColor(low); g.fillRect(BODY_X, top, 2, boxH);
-            ObjectiveBanner.diamond(g, BODY_X + 8, top + 7, 3, InventoryPanel.ACCENT);
+            g.setColor(InventoryPanel.PARCH_HI); g.fillRect(BODY_X, top + boxY, BODY_W, boxH);               // the objective box
+            g.setColor(low); g.fillRect(BODY_X, top + boxY, 2, boxH);
+            ObjectiveBanner.diamond(g, BODY_X + 8, top + boxY + 7, 3, InventoryPanel.ACCENT);
         }
         for (Row r : rows) {
             int by = top + 8 + r.y;
@@ -155,6 +177,10 @@ final class NotebookPanel {
                 case HEAD -> {
                     Fx.plain(g, r.text, BODY_X, by, low);
                     g.setColor(low); g.fillRect(BODY_X + (int) Fx.width(g, r.text) + 4, by - 3, BODY_W - (int) Fx.width(g, r.text) - 4, 1);
+                }
+                case DONE, DONE_MORE -> {
+                    if (r.kind == DONE) tick(g, BODY_X + 1, by - 1, InventoryPanel.ACCENT);
+                    Fx.plain(g, r.text, BODY_X + ASK_X, by, low);
                 }
                 default -> {
                     if (r.kind == ASK) ObjectiveBanner.diamond(g, BODY_X + 3, by - 3, 2, low);

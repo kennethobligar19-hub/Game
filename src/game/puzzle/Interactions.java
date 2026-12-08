@@ -142,7 +142,8 @@ public final class Interactions {
     public boolean shadowed(String id) { return hasShadow(id) && !tableFree(); }
     /** When the shadow was driven off this spot (ms), or -1 while it holds. */
     public long shadowLiftedAt(String id) { return tableFreedAt; }
-    private boolean tableFree() { return tableFreedAt >= 0; }
+    /** The shadow has been driven off the kitchen table. */
+    public boolean tableFree() { return tableFreedAt >= 0; }
 
     /** True when this pickup spot currently holds its item: the mirror has been used, and the item has not been taken yet. */
     public boolean available(String id) {

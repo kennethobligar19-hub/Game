@@ -28,9 +28,9 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/ShadowVeil` | keeps no state: it is a pure function of the rectangle, the time and the fade, so nothing can be left half-drawn |
 | `puzzle/Interactions` (table shadow) | `tableFreedAt` private; the scene asks `hasShadow`, `shadowed`, `shadowLiftedAt` |
 | `story/Keepsake` | fixed once made; whether it was seen is kept by `Prologue` |
-| `story/Objectives` | the objective table, the set of announced rooms and the phase are private; `engine/Session` calls `firstVisit()` and `phase()`, the notebook calls `pages()` and `tabbed()` |
+| `story/Objectives` | the objective table, the set of announced rooms, the facts reached and the phase are private; `engine/Session` calls `firstVisit()`, `phase()`, `learn()`, `current()`, `hint()`, the notebook calls `pages()`, `tabbed()`, `done()`, `current()`, `hints()`, `finished()` |
 | `ui/ObjectiveBanner` | the room, the question and the seconds left are private; `engine/Session` calls `show()`, `tick()` and `draw()` |
-| `ui/GoalLine` | the goal shown and how long ago it changed are private; `engine/Session` calls `tick()` and `draw(g, goal)`, and the chase and the boss only say what the goal is (`goal()`) |
+| `ui/GoalLine` | the lines shown, how long ago they changed and how far it has stepped aside are private; `engine/Session` calls `tick()` and `draw(g, main, sub, hint, him, left)`, and the chase, the boss and the objectives only say what the goal is (`goal()`, `current()`) |
 | `ui/NightmareFx` | timing and noise state private; `engine/GamePanel` only calls `tick()`, `setIntensity()` and `apply()` |
 | `ui/Lantern` | the mask cache is private; `story/Chase` only calls `draw()` |
 | `story/Chase`, `story/BossFight` | the round, the phase, the timers, the extra doors, the scrambled pairing, the shards, the drop spots, the stamina and the shadow's lunge state are private; `engine/Session` calls `steer()` and asks `playerSpeed()`, `sprinting()`, `shakeX()`, `flash()`, `blinkedOut()`, `mayStep()`, `chaseRound()` |
@@ -78,6 +78,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `puzzle/radio/Tunable`, `puzzle/radio/Readable` (interfaces) | "can be tuned to a stop", "has lines to read" |
 | `tools/ArtTool` (abstract) | `run(args)`: what a tool builds, not how |
 | `story/BossPhase` (abstract) | one phase of the boss fight: `reset()`, `update()`, `drawUnder()`, `drawOver()`, `dropped()`; `BossFight` never knows which phase it is running |
+| `story/Objectives` | `learn(facts)` and `current(room)`: Session says what is true, the objectives say what to show; neither knows how the other works out its part |
 | `tools/Img`, `tools/Canvas` | "crop / flip / scale" and "shape / outline": a tool never touches the pixels directly |
 | `tools/ElevenLabs` | "a sound for this text, this long": `MakeSounds` never builds a request itself |
 | `ui/Hurt` | "he was hit": `hit()` takes a heart, shakes, flashes, plays the sound and makes him safe for a moment; the chase and the boss never do those steps themselves |
@@ -131,7 +132,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `story/Chase` | a `entity/Shadow`, a `ui/Hurt` (hearts, shake, flash) and the list of extra `world/Door`s |
 | `story/BossFight` | a `ui/Hurt` (the same hearts, shake and flash as the chase: one copy) and its three `BossPhase`s (`CameraPhase`, `FloorPhase`, `WindPhase`) |
 | `ui/InventoryPanel` | a `List<Tag>` (`InUseTag`, `NotesTag`), a `NotebookPanel`, and the bag it draws |
-| `ui/NotebookPanel` | the `Objectives` it shows and the page `Row`s it lays out (objective, heading, question) |
+| `ui/NotebookPanel` | the `Objectives` it shows and the page `Row`s it lays out (step done, current step, heading, hint) |
 | `ui/MirrorView`, `ui/PictureView` | a `Note` (message) and a `HeldItem` (the dragged thing); the four other puzzle views HAVE a `Note` |
 | `Inventory` | `Item`s and notes |
 | `puzzle/dots/Board` | 16 `Peg`s and 3 `Hub`s; each `Hub` has a ring of 6 `Peg`s |
@@ -139,7 +140,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `puzzle/radio/Radio` | a `Dial`, a map of `Control`s, two queues of stops |
 | `puzzle/radio/ClueFrame` | `PaperItem`s |
 | `story/Prologue` | `Keepsake`s (`THINGS`) |
-| `story/Objectives` | `Objective`s (a short title and the bookmark's questions per room); `engine/Session` has an `Objectives` |
+| `story/Objectives` | `Objective`s (per room: its `Step`s in order and the bookmark's questions); each `Step` has its text, the `Fact` that finishes it and its hints; `engine/Session` has an `Objectives` |
 | `tools/Canvas` | a letter grid, made into an `Img` by `image()` |
 | `tools/Occluders.Item` | a sprite `Img` and its place in the room |
 | `tools/MakeLivedInArt` | `RoomSpec`s (layout, sprites to remove, sprites to swap) and a `Finder` for the art pack |
@@ -185,7 +186,8 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/InventoryPanel.tags` | immutable `List<Tag>`, one loop | every tag beside the tab is drawn the same way (`In use`, `Notes updated`) |
 | `ui/NotesTag` | one boolean **dirty flag** (set by an event, cleared by the reader) | "Notes updated" shows from a new objective until the book is opened |
 | `story/Chase.halo` | per pixel, the distance to the shard sets a level that is compared with the 4x4 **Bayer matrix** (`ui/Fx.BAYER`): an ordered-dither glow with no transparency | the faint glow around each light shard |
-| `ui/GoalLine` | one timer since the goal last changed (bright, then a linear fade to faint) | the goal line in the corner |
+| `ui/GoalLine` | one timer since the goal last changed (bright, then a linear fade to faint); an eased value for stepping aside over him; a rectangle test against his sprite | the goal line in the corner |
+| `engine/Session` (stuck) | one countdown of free play with no progress, one for how long the hint shows, and a turn counter (modulo the room's hints) | the hint when stuck |
 | `ui/ObjectiveBanner` | a countdown timer drives an **easing curve** (time left -> slide position and fade), and the same timer draws the shrinking time bar | the "NEW OBJECTIVE" banner slides in, waits and slides out |
 | `puzzle/Fragments` | `boolean[] earned`, `Item[]`, `String[]` tables | which of the 4 glass pieces were earned (the number is how many, not which) |
 | `puzzle/WaterPuzzle` | `int[]` state, **BFS** with `ArrayDeque` + `HashSet` of states (`reachable`, `solvable`, `deadEnds`) | proves the 8-in-the-pitcher puzzle can be solved and never gets stuck |
@@ -199,7 +201,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## The story
 | Where | Structure / algorithm | Used for |
 |---|---|---|
-| `story/Objectives` | `LinkedHashMap` room id -> objective (keeps the bookmarks' order), `HashSet` of rooms already announced | the room's title is shown the first time only; `pages()` gives the notebook's bookmarks (Past) or the one current objective (Present, endgame) |
+| `story/Objectives` | `LinkedHashMap` room id -> objective (keeps the bookmarks' order), `HashSet` of rooms already announced, an **`EnumSet<Fact>` that only grows** (facts once reached stay), per room an ordered `Step[]` scanned for the first step not done | the room's objective is shown the first time only; `pages()` gives the notebook's bookmarks (Past) or the one current objective (Present, endgame); `current()` is the step to show |
 | `story/Prologue` | `Keepsake[]` table, `List<int[]>` path from `world/Room.findPath` | the three childhood things, the walk to the clock |
 | `story/Chase` | the scrambled house: a `List<Door>` of every door and an `int[] pair` (a **random matching of the west doors to the east doors**, the east list `Collections.shuffle`d then paired with the west list, so directions stay true, drawn again until **BFS** over the rooms reaches all five); tables `EXTRA_DOORS`, `WAY_ON`, `Object[][][] SHARDS`, `Object[][] DROPS` (+ `int[]` / `double[]` state per spot); per-round arrays (`FOLLOW_DELAY`, `SHADOW_SPEED`, `LUNGE_COOL`, `LIGHT_MAX`); the shadow's lunge is a small **state machine** (`enum Hunt`: hunt, warn, dash, dazed) | where every door leads (learnable within a round, new each round), where the shards lie and furniture falls, how hard each round is; **BFS** through `entity/Shadow` |
 | `entity/Shadow` | a left-over **bank** (accumulator) of px | a speed that is not a whole number of 2 px path steps (2.2, 2.4, 2.6 px a tick) |
@@ -449,3 +451,20 @@ In the chase each light shard has a faint glow that shows through the dark. Whil
 | Composition | `engine/Session` HAS a `GoalLine` |
 | DSA | the glow is an ordered dither: distance -> level -> compared with the Bayer matrix. The goal line uses one timer (bright, then a linear fade) |
 | Test | `PuzzleTest` section 6: the goal counts the shards 0/3 to 2/3, then names the room of the open door. Section 8: the boss's goals, and the clipping counts its pieces. The goal line draws only in the top right corner, over the wall |
+
+---
+## 14. The objective is always on screen, moves on with progress, and hints when he is stuck
+Before this, a room's objective showed once as a 7 s banner and then lived only in the notebook, and it never changed as he made progress. Now:
+- **Steps:** each room's objective is a list of steps finished by facts of the game, and they tick off as he goes.
+- **The goal line:** it always shows the main goal (the memory fragments so far) and the room's current step.
+- **Hints:** after 90 s with no progress, the goal line shows one of the room's hints.
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java (`story/Objectives`, `engine/Session`, `ui/GoalLine`, `ui/NotebookPanel`, `puzzle/Interactions`, `test/PuzzleTest`) |
+| Simplify | one `GoalLine` serves the whole game (the Past, the chase, the boss). The facts are read from the puzzles that already exist (`Session.facts()`), so there is no second copy of the game's state. The notebook draws the same steps the goal line shows. `Interactions.tableFree()` became public instead of adding another flag |
+| Encapsulation | `Objectives` keeps the facts reached private and hands out only steps. `GoalLine` keeps its lines, age and step-aside state. The stuck timers are private to `Session` |
+| Abstraction | `learn(facts)` / `current(room)`: Session says what is true, the objectives say what to show |
+| Composition | `Objective` HAS `Step`s; `Session` HAS an `Objectives` and a `GoalLine` |
+| DSA | an `EnumSet<Fact>` that only grows; an ordered array of steps scanned for the first not done; a countdown of free play with no progress, a hint timer and a turn counter (modulo the hints); a rectangle test of the lines against his sprite |
+| Test | `PuzzleTest` section 12: every step has words and every fact finishes one. A step done out of order is ticked but the first unfinished one stays current. Learning twice is no progress, and a fact that turns false keeps its step. Hints start with the current step's own. Every fact = every room done. In a real game the goal line waits for the banner, shows 0/4 and the room's step, and moves on when the doors are freed. 90 s without progress shows a hint, and progress ends it. The longest text fits the view and covers no walkable floor in any room, left or right. It fades to 20% over him |

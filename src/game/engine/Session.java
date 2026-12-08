@@ -6,12 +6,16 @@ import game.puzzle.Fragments;
 import game.puzzle.Interactions;
 import game.puzzle.Inventory;
 import game.puzzle.Item;
+import game.puzzle.Items;
 import game.puzzle.MirrorPuzzle;
 import game.puzzle.PicturePuzzle;
 import game.puzzle.SafePuzzle;
 import game.puzzle.WaterPuzzle;
 import game.puzzle.dots.PegPuzzle;
 import game.puzzle.radio.Radio;
+import game.rooms.Bathroom;
+import game.rooms.FathersOffice;
+import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MemoryRoom;
 import game.rooms.TangledRoom;
@@ -50,6 +54,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.awt.event.KeyEvent;
 import java.util.ArrayDeque;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -68,6 +73,8 @@ public final class Session {
     private static final double FRAGMENT_WAIT = 1.5;          // pause before a new glass piece flies, so the puzzle is seen giving in
     private static final int THIRD_FRAGMENT = 3;              // the one that starts the chase
     private static final String[] BOSS_MUSIC = {"music/boss", "music/boss_2", "music/boss_3"};   // calmer as each memory goes back
+    /** With no progress for STUCK_AFTER s of free play, the goal line shows one of the room's hints for HINT_SHOW s. */
+    public static final double STUCK_AFTER = 90, HINT_SHOW = 10;
 
     private World world;                      // the house the player is in now: the Present first, then the Past
     private final World past;
@@ -76,7 +83,9 @@ public final class Session {
     private final BossFight boss = new BossFight();
     private final Objectives objectives = new Objectives();   // what to do in each room (announced once; then it is in the notebook: a bookmark per room in the Past)
     private final ObjectiveBanner banner = new ObjectiveBanner();   // the "NEW OBJECTIVE" notice (top left)
-    private final GoalLine goalLine = new GoalLine();               // what is being gathered now, chase and boss (top right)
+    private final GoalLine goalLine = new GoalLine();               // what to do now, the whole game (top right)
+    private double stuckT, hintT;             // seconds of free play with no progress; seconds the current hint still shows
+    private int hintNo;                       // which hint comes next (they take turns)
     private final PicturePuzzle picture = new PicturePuzzle();
     private boolean chaseArmed;               // the 3rd fragment has landed: the chase starts once its animation is over
     private boolean frag4Taken;               // the 4th fragment has been picked up in the hidden room
@@ -210,11 +219,13 @@ public final class Session {
         updateSound();                                                // first: the returns below must not skip it
         if (view == null && !scenePlaying()) banner.tick(dt);          // it only counts down while it can be seen
         goalLine.tick(dt);
+        if (hintT > 0) hintT -= dt;
         in.origin(0, 0);
         if (DEBUG_SKIP && debugJump(in)) return;
         if (updatePrologue(dt)) return;
 
         objectives.phase(inPresent() ? Objectives.Phase.PRESENT : chase.active() || chase.finished() ? Objectives.Phase.ENDGAME : Objectives.Phase.PAST);
+        if (objectives.learn(facts()) || fragmentOnTheWay()) { stuckT = 0; hintT = 0; }   // progress: no hint needed
         announceRoom();
         panel.setHere(world.getCurrent().getId());
 
@@ -233,8 +244,80 @@ public final class Session {
         if (in.tapBack()) { if (inv.selected() != null) Sound.play("bag_putaway"); inv.deselect(); return; }
         if (in.tappedKey(KeyEvent.VK_B)) { if (world.goBack(player)) Sound.play("door_close"); return; }                          // DSA: stack of rooms
         if (in.tappedKey(KeyEvent.VK_T)) targetIndex = (targetIndex + 1) % world.roomIds().size();  // DSA: BFS target
+        updateStuck(dt);
         updateWalking(in);
     }
+
+    /** Free play with no progress: after STUCK_AFTER s the goal line shows the room's next hint, then the wait starts again. */
+    private void updateStuck(double dt) {
+        stuckT += dt;
+        if (stuckT < STUCK_AFTER) return;
+        stuckT = 0;
+        if (objectives.hint(world.getCurrent().getId(), hintNo) == null) return;
+        hintT = HINT_SHOW;
+        Sound.play("prompt_tick");
+    }
+
+    /**
+     * What is true in the game now, for the objectives' steps (Objectives.learn keeps them once reached).
+     * DSA: an EnumSet filled from the puzzles' own questions; the doors are a linear scan of the living room's doors.
+     */
+    private EnumSet<Objectives.Fact> facts() {
+        EnumSet<Objectives.Fact> f = EnumSet.noneOf(Objectives.Fact.class);
+        boolean shadowLeft = false, officeLocked = false;
+        for (Door d : past.getRoom(LivingRoom.ID).getDoors()) {
+            if (!d.isLocked()) continue;
+            String to = d.getTargetRoomId();
+            if (to.equals(Kitchen.ID) || to.equals(Bathroom.ID)) shadowLeft = true;
+            if (to.equals(FathersOffice.ID)) officeLocked = true;
+        }
+        int mirrorItems = mirror.count();
+        for (Item it : new Item[]{Items.HAIR_TIE, Items.ID_CARD, Items.SHOES}) if (inv.has(it.id)) mirrorItems++;
+        boolean glassFull = inv.has(Items.CUP_WATER.id) || water.started();
+        if (radio.isSolved()) f.add(Objectives.Fact.RADIO_SOLVED);
+        if (!shadowLeft) f.add(Objectives.Fact.DOORS_FREE);
+        if (!officeLocked) f.add(Objectives.Fact.OFFICE_OPEN);
+        if (rules.mirrorUsed()) f.add(Objectives.Fact.MIRROR_SEEN);
+        if (mirrorItems >= 3) f.add(Objectives.Fact.MIRROR_ITEMS);
+        if (mirror.solved()) f.add(Objectives.Fact.MIRROR_SOLVED);
+        if (rules.tableFree()) f.add(Objectives.Fact.TABLE_FREE);
+        if (glassFull || inv.has(Items.CUP.id)) f.add(Objectives.Fact.HAS_GLASS);
+        if (glassFull) f.add(Objectives.Fact.GLASS_FULL);
+        if (water.solved()) f.add(Objectives.Fact.WATER_SOLVED);
+        if (water.keyTaken()) f.add(Objectives.Fact.KEY_TAKEN);
+        if (safe.isOpen()) f.add(Objectives.Fact.SAFE_OPEN);
+        if (pegs.solved()) f.add(Objectives.Fact.VAULT_SOLVED);
+        if (picture.solved()) f.add(Objectives.Fact.FRAME_WHOLE);
+        return f;
+    }
+
+    /**
+     * The goal line now: {main, sub}, or null when it should not show (a puzzle screen, the notebook, a scene, or the
+     * "NEW OBJECTIVE" banner, which says the same thing for a moment). Main: the chase's or the boss's goal, or in the Past
+     * the memory fragments so far; else the room's step. Sub (Past only): the room's current step, or a hint when stuck.
+     */
+    public String[] goal() {
+        if (view != null || panel.notesOpen() || scenePlaying()) return null;
+        if (chase.active()) return new String[]{chase.goal(), null};
+        if (boss.active()) return new String[]{boss.goal(), null};
+        if (banner.visible()) return null;
+        String id = world.getCurrent().getId();
+        Objectives.Step step = objectives.current(id);
+        Objectives.Objective o = Objectives.of(id);
+        if (inPresent() || chase.finished()) return new String[]{step == null ? null : step.text, null};
+        String main = "Find the memory fragments " + fragments.delivered() + "/" + Fragments.TOTAL;
+        if (o == null) return new String[]{main, null};
+        String hint = hintT > 0 ? objectives.hint(id, hintNo) : null;
+        String sub = hint != null ? hint + "  (Q: notebook)" : o.room + ": " + (step == null ? "nothing left here" : step.text);
+        return new String[]{main, sub};
+    }
+    /** Where the MC's sprite (16x32, feet on his box) is on the screen: the goal line steps aside when it would cover him. */
+    public Rectangle playerOnScreen() {
+        Rectangle b = player.getBounds();
+        return new Rectangle(roomX() + b.x + b.width / 2 - 8, roomY() + b.y + b.height - 32, 16, 32);
+    }
+    /** The goal line's sub line is a hint now (it pulses). */
+    public boolean hinting() { return hintT > 0; }
 
     /**
      * The music and the loops that should sound now, worked out fresh every frame from the state of the game, so a loop never outlives
@@ -370,7 +453,8 @@ public final class Session {
         if (chase.active()) return;
         Objectives.Objective o = objectives.firstVisit(world.getCurrent().getId());
         if (o == null) return;
-        banner.show(o.room, o.title);
+        Objectives.Step now = objectives.current(o.id);
+        banner.show(o.room, now != null ? now.text : o.title());
         Sound.play("objective_chime");
         panel.notesUpdated();                                            // the objective is now in the notebook
     }
@@ -511,7 +595,8 @@ public final class Session {
         drawObjective(vg);
         boss.drawHud(vg);
         chase.drawHud(vg);
-        goalLine.draw(vg, view != null || scenePlaying() ? null : chase.active() ? chase.goal() : boss.goal());
+        String[] goal = goal();
+        goalLine.draw(vg, goal == null ? null : goal[0], goal == null ? null : goal[1], hinting(), playerOnScreen(), !chase.active() && !boss.active());   // top left in the Past (the bag's tags are on the right), top right in the chase and the boss (their hearts are on the left)
         if (boss.ended()) Fx.textC(vg, "To be continued...", Screen.VIEW_W / 2.0, Screen.VIEW_H / 2.0, Fx.PALE);   // STORY: the end
         if (panel.notesOpen()) panel.renderNotes(vg);
         vg.dispose();
