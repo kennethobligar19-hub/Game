@@ -1,0 +1,131 @@
+{
+ "rule": "One room on screen at a time. Crossing a door = scene change to the other room's own layout.",
+ "hub": "Living_Room",
+ "rooms": {
+  "Living_Room": [
+   320,
+   192
+  ],
+  "Bathroom": [
+   144,
+   112
+  ],
+  "Kitchen": [
+   244,
+   144
+  ],
+  "Fathers_Office": [
+   256,
+   144
+  ],
+  "MC_Bedroom": [
+   192,
+   158
+  ]
+ },
+ "note": "Direction rule: leaving an EAST door arrives at the next room's WEST door and vice versa. Rooms are scenes, so this is door direction only, not an exact floor plan.",
+ "doors": [
+  {
+   "living": "west_door_1",
+   "living_px": [
+    0,
+    48,
+    8,
+    32
+   ],
+   "room": "MC_Bedroom",
+   "room_door": "east",
+   "room_px": [
+    184,
+    96,
+    8,
+    32
+   ],
+   "arrive_in_room": [
+    170,
+    107
+   ],
+   "arrive_in_living": [
+    12,
+    59
+   ]
+  },
+  {
+   "living": "west_door_2",
+   "living_px": [
+    0,
+    112,
+    8,
+    32
+   ],
+   "room": "Kitchen",
+   "room_door": "east",
+   "room_px": [
+    236,
+    96,
+    8,
+    32
+   ],
+   "arrive_in_room": [
+    220,
+    107
+   ],
+   "arrive_in_living": [
+    12,
+    123
+   ]
+  },
+  {
+   "living": "east_door_1",
+   "living_px": [
+    312,
+    48,
+    8,
+    32
+   ],
+   "room": "Fathers_Office",
+   "room_door": "west",
+   "room_px": [
+    0,
+    96,
+    8,
+    32
+   ],
+   "arrive_in_room": [
+    12,
+    107
+   ],
+   "arrive_in_living": [
+    295,
+    59
+   ]
+  },
+  {
+   "living": "east_door_2",
+   "living_px": [
+    312,
+    112,
+    8,
+    32
+   ],
+   "room": "Bathroom",
+   "room_door": "west",
+   "room_px": [
+    0,
+    64,
+    8,
+    32
+   ],
+   "arrive_in_room": [
+    12,
+    79
+   ],
+   "arrive_in_living": [
+    295,
+    123
+   ],
+   "swing": "into the bathroom"
+  }
+ ],
+ "note_spawn": "arrive_* are top-left px of the 10x10 player"
+}
