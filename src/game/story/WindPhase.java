@@ -23,7 +23,8 @@ import java.util.Random;
 final class WindPhase extends BossPhase {
     /** Where the 4 pieces start and drift around: x, y (room px, the top left of a 10x10 box). */
     static final int[][] PIECE_HOMES = {{40, 52}, {276, 166}, {44, 150}, {282, 64}};
-    private static final int PIECES = 4, PW = 10;
+    static final int PIECES = 4;
+    private static final int PW = 10;
     private static final double EVENT_GAP = 3.2, FIRST_EVENT = 1.5;
     private static final double GUST_WARN = 0.8, GUST_TIME = 1.5, WIND = 60;        // the wind pushes him WIND px a second
     private static final double DRIFT = 12, ORBIT = 10, FLEE = 28, FLEE_REST = 0.6, TAKE = 11;

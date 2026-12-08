@@ -596,7 +596,10 @@ public class PuzzleTest {
         hop(c, p, w);
 
         // the three rounds
-        for (int k = 0; k < 3; k++) pickShard(c, p, w, k);
+        boolean goalsOk = true;
+        for (int k = 0; k < 3; k++) { goalsOk &= ("Gather the light shards " + c.shardsFound() + "/3").equals(c.goal()); pickShard(c, p, w, k); }
+        check(goalsOk && c.goal().equals("Find the open door: " + w.getRoom(Bathroom.ID).getName()),
+              "the goal line counts the shards (0/3, 1/3, 2/3), then names the room of the open door");
         Door way = c.wayOn();
         check(c.wayOpen() && way == doors.get(doors.indexOf(way)) && w.getRoom(Bathroom.ID).getDoors().contains(way), "3 shards: the way on opens (round 1: a door in the bathroom glows)");
         c.travel(way, p, w);
@@ -795,6 +798,20 @@ public class PuzzleTest {
         ch.moveTo(s0[0] + 1, s0[1] + 1); c.use(ch);
         int steps = 0; for (int i = 0; i < 100; i++) if (c.mayStep()) steps++;
         check(c.carrying() && steps == 75, "carrying a memory: he rests one tick in four (" + steps + " steps of 100)");
+        game.story.BossFight fresh = bossAt(0, tangled), torn = bossAt(2, tangled);
+        String torn0 = torn.goal();
+        Player tp = new Player(sx, sy);
+        tp.moveTo((int) torn.pieceX(0), (int) torn.pieceY(0)); torn.update(0.016, tp, tangled);
+        check("Bring back the photo".equals(fresh.goal()) && "Give it back to the shadow".equals(c.goal())
+              && "Gather the torn clipping 0/4".equals(torn0) && "Gather the torn clipping 1/4".equals(torn.goal()),
+              "the boss's goal line: the memory to bring back, then give it back; the clipping counts its pieces");
+        java.awt.image.BufferedImage hud = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D hg = hud.createGraphics();
+        new game.ui.GoalLine().draw(hg, torn.goal());
+        hg.dispose();
+        int inCorner = 0, elsewhere = 0;
+        for (int y = 0; y < 192; y++) for (int x = 0; x < 320; x++) if ((hud.getRGB(x, y) >>> 24) != 0) { if (y < 16 && x > 160) inCorner++; else elsewhere++; }
+        check(inCorner > 0 && elsewhere == 0, "the goal line is drawn only in the top right corner, over the wall, out of the way of the floor");
 
         game.story.BossFight b = bossAt(2, tangled);
         Player h = new Player(sx, sy);

@@ -19,6 +19,7 @@ import game.story.BossFight;
 import game.story.Chase;
 import game.story.Objectives;
 import game.ui.ObjectiveBanner;
+import game.ui.GoalLine;
 import game.story.Prologue;
 import game.ui.FragmentFx;
 import game.ui.Icons;
@@ -75,6 +76,7 @@ public final class Session {
     private final BossFight boss = new BossFight();
     private final Objectives objectives = new Objectives();   // what to do in each room (announced once; then it is in the notebook: a bookmark per room in the Past)
     private final ObjectiveBanner banner = new ObjectiveBanner();   // the "NEW OBJECTIVE" notice (top left)
+    private final GoalLine goalLine = new GoalLine();               // what is being gathered now, chase and boss (top right)
     private final PicturePuzzle picture = new PicturePuzzle();
     private boolean chaseArmed;               // the 3rd fragment has landed: the chase starts once its animation is over
     private boolean frag4Taken;               // the 4th fragment has been picked up in the hidden room
@@ -207,6 +209,7 @@ public final class Session {
         if (toastT > 0) toastT -= dt;
         updateSound();                                                // first: the returns below must not skip it
         if (view == null && !scenePlaying()) banner.tick(dt);          // it only counts down while it can be seen
+        goalLine.tick(dt);
         in.origin(0, 0);
         if (DEBUG_SKIP && debugJump(in)) return;
         if (updatePrologue(dt)) return;
@@ -508,6 +511,7 @@ public final class Session {
         drawObjective(vg);
         boss.drawHud(vg);
         chase.drawHud(vg);
+        goalLine.draw(vg, view != null || scenePlaying() ? null : chase.active() ? chase.goal() : boss.goal());
         if (boss.ended()) Fx.textC(vg, "To be continued...", Screen.VIEW_W / 2.0, Screen.VIEW_H / 2.0, Fx.PALE);   // STORY: the end
         if (panel.notesOpen()) panel.renderNotes(vg);
         vg.dispose();

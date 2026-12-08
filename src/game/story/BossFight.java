@@ -41,6 +41,8 @@ public final class BossFight {
         "You went to the door in your slippers. Someone knocked. I remember.",
         "The paper never said who knocked. I do. I was there.",
     };
+    /** The goal line of each phase while he does not carry the memory yet (the clipping adds how many pieces he has). */
+    private static final String[] GOALS = {"Bring back the photo", "Follow the slippers' prints", "Gather the torn clipping"};
     private static final int BOSS_FEET = 98;                // the boss's feet line (it stands at the top, drifting sideways)
     private static final int HEARTS = 3;
     /** The ending: it calms for SHRINK_WAIT s, then shrinks to the MC's size and turns into his shadow over SHRINK_TIME s, then rests. */
@@ -106,6 +108,13 @@ public final class BossFight {
     public static int[][] pieceHomes() { return WindPhase.PIECE_HOMES; }
     public int windX() { return wind.windX(); }
     public int windY() { return wind.windY(); }
+
+    /** What he has to do now, one short line for the corner of the screen (Session draws it with ui/GoalLine), or null. */
+    public String goal() {
+        if ((step != FIGHT && step != STAGGER) || phase >= GOALS.length) return null;
+        if (carrying) return "Give it back to the shadow";
+        return phase == 2 ? GOALS[phase] + " " + wind.held() + "/" + WindPhase.PIECES : GOALS[phase];
+    }
 
     /** He has come into the boss room. */
     public void start(Player p) {

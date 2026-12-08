@@ -53,7 +53,7 @@ Tuktok/
       rooms/                PresentLivingRoom (the Present's only room); LivingRoom, Bathroom, Kitchen, FathersOffice, MCBedroom (the Past house); MemoryRoom (the hidden room); TangledRoom (the boss room)
       story/                Objectives (the objective of each room, kept in the notebook), Prologue, Keepsake (a thing that reminds him of his father's death), Chase, BossFight (+ BossPhase: CameraPhase, FloorPhase, WindPhase, the three phases of the boss)
       puzzle/               the puzzle rules (no drawing); dots/ (the peg board), radio/ (the radio and the painting)
-      ui/                   the bag (InventoryPanel) and the notebook (NotebookPanel), the labels beside it (Tag, InUseTag, NotesTag), the objective banner, the puzzle screens (+ Note, HeldItem: their message and dragged item), effects (Fx, FragmentFx, NightmareFx, ShadowVeil, Lantern), the hearts and hit effects of the chase and the boss (Hurt)
+      ui/                   the bag (InventoryPanel) and the notebook (NotebookPanel), the labels beside it (Tag, InUseTag, NotesTag), the objective banner, the puzzle screens (+ Note, HeldItem: their message and dragged item), effects (Fx, FragmentFx, NightmareFx, ShadowVeil, Lantern), the hearts and hit effects of the chase and the boss (Hurt), the goal line in the corner (GoalLine)
       test/                 PuzzleTest, ConsoleDemo (no window)
     tools/                  Java art generators (package tools)
       MakeStoryArt.java       -> res/story/

@@ -38,7 +38,8 @@ import java.util.Set;
  *  RUN     three rounds, about a minute each. The house is SCRAMBLED: every door leads to a door of another room (both ways, so
  *          it can be learned), and every door works the same. Directions stay true: out through a west door, he comes in
  *          through an east door, still facing west. Each round:
- *            - 3 light shards lie in 3 rooms. His light (Lantern) shrinks slowly; a shard makes it bigger again.
+ *            - 3 light shards lie in 3 rooms, each with a faint glow that shows through the dark. His light (Lantern) shrinks slowly;
+ *              a shard makes it bigger again.
  *            - after the 3rd, the way on opens: rounds 1 and 2, one door glows somewhere (through it: the house is scrambled
  *              again, the next round); round 3, the door that was never there appears in his bedroom (through it: the hidden room).
  *            - the shadow hunts him (faster than walking, slower than a sprint) and comes through every door after him.
@@ -99,6 +100,8 @@ public final class Chase {
     private static final int[] LIGHT_MAX = {95, 80, 68};             // how far he can see at the start of the round (px)
     // ---- the light ----
     private static final double LIGHT_MIN = 40, LIGHT_DRAIN = 0.7, SHARD_LIGHT = 30;   // px; px a second; px a shard gives back
+    private static final int HALO = 11;                       // px: how far the faint glow around a shard reaches
+    private static final double HALO_STRENGTH = 0.55;         // how thick the glow is at its middle (0 - 1): faint
     private static final int LIGHT_DARK = 205;                       // how dark the room is outside his light (0 - 255)
     private static final double NEAR_RANGE = 90, NEAR_DARK = 0.30;   // the screen gets up to this much darker as the shadow comes within this many px
     // ---- the sprint ----
@@ -144,6 +147,7 @@ public final class Chase {
     private int[] pair = new int[0];                           // the scrambled house: door i leads to door pair[i]
     private Door escape;
     private boolean wayOpen, enteredHidden;
+    private String wayRoom;                                    // the name of the room the way on is in (for goal())
     // the round
     private final boolean[] found = new boolean[3];
     private final int[] dropState = new int[DROPS.length];
@@ -167,6 +171,12 @@ public final class Chase {
     public boolean takeEnteredHidden() { boolean e = enteredHidden; enteredHidden = false; return e; }
     public int hearts() { return hurt.hearts(); }
     public int shardsFound() { int n = 0; for (boolean f : found) if (f) n++; return n; }
+    /** What he has to do now, one short line for the corner of the screen (Session draws it with ui/GoalLine), or null. */
+    public String goal() {
+        if (step != RUN) return null;
+        if (!wayOpen) return "Gather the light shards " + shardsFound() + "/" + found.length;
+        return round == 3 ? "Find the new door in your room" : "Find the open door: " + wayRoom;
+    }
     /** The way on is open (all 3 shards of the round found). */
     public boolean wayOpen() { return wayOpen; }
     /** The door that glows once the way on is open (rounds 1 and 2; round 3 it is the escape door), or null. */
@@ -370,7 +380,8 @@ public final class Chase {
             w.getRoom(MCBedroom.ID).addDoorNow(escape);
             message = "Something opened... in my room. A door that was never there.";   // STORY
         } else {
-            message = "A door is open... in the " + w.getRoom((String) EXTRA_DOORS[WAY_ON[round - 1]][0]).getName() + ".";   // STORY
+            wayRoom = w.getRoom((String) EXTRA_DOORS[WAY_ON[round - 1]][0]).getName();
+            message = "A door is open... in the " + wayRoom + ".";   // STORY
         }
     }
 
@@ -578,11 +589,31 @@ public final class Chase {
         Door way = wayOpen ? wayOn() : null;
         if (way != null && room.getDoors().contains(way)) glow(g, way.getBounds());
         Object[][] shards = SHARDS[level()];
-        g.setColor(Pal.LIGHT);
         for (int i = 0; i < shards.length; i++) {
-            if (found[i] || !room.getId().equals(shards[i][0]) || ((int) (clock * 2 + i)) % 3 != 0) continue;
-            g.fillRect((int) shards[i][1] + 3, (int) shards[i][2] + 3, 2, 2);
+            if (found[i] || !room.getId().equals(shards[i][0])) continue;
+            int x = (int) shards[i][1], y = (int) shards[i][2] - ((int) (clock * 3 + i)) % 2;
+            halo(g, x + 4, y + 4, clock + i);
+            if (SHARD != null) g.drawImage(SHARD, x, y, null);       // it gives off light, so it shows through the dark
+            if (((int) (clock * 2 + i)) % 3 == 0) { g.setColor(Pal.LIGHT); g.fillRect(x + 3, y + 3, 2, 2); }
         }
+    }
+
+    /**
+     * A faint glow around a shard: single warm pixels in an ordered dither, thick near the middle and thinning out to
+     * HALO px, breathing slowly. No transparency, so it stays inside the palette.
+     * DSA: per pixel, the distance to the middle sets a level that is compared with the 4x4 Bayer matrix (ui/Fx.BAYER).
+     */
+    private static void halo(Graphics2D g, int cx, int cy, double time) {
+        double breath = 0.75 + 0.25 * Math.sin(time * 2.2);
+        g.setColor(Pal.GOLD);
+        for (int dy = -HALO; dy <= HALO; dy++)
+            for (int dx = -HALO; dx <= HALO; dx++) {
+                double d = Math.hypot(dx, dy);
+                if (d > HALO || d < 3) continue;
+                double level = (1 - d / HALO) * HALO_STRENGTH * breath;
+                int x = cx + dx, y = cy + dy;
+                if (Fx.BAYER[Math.floorMod(y, 4)][Math.floorMod(x, 4)] < level * 16) g.fillRect(x, y, 1, 1);
+            }
     }
 
     private void drawDrops(Graphics2D g, String roomId, int playerFeet, boolean front) {

@@ -30,6 +30,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `story/Keepsake` | fixed once made; whether it was seen is kept by `Prologue` |
 | `story/Objectives` | the objective table, the set of announced rooms and the phase are private; `engine/Session` calls `firstVisit()` and `phase()`, the notebook calls `pages()` and `tabbed()` |
 | `ui/ObjectiveBanner` | the room, the question and the seconds left are private; `engine/Session` calls `show()`, `tick()` and `draw()` |
+| `ui/GoalLine` | the goal shown and how long ago it changed are private; `engine/Session` calls `tick()` and `draw(g, goal)`, and the chase and the boss only say what the goal is (`goal()`) |
 | `ui/NightmareFx` | timing and noise state private; `engine/GamePanel` only calls `tick()`, `setIntensity()` and `apply()` |
 | `ui/Lantern` | the mask cache is private; `story/Chase` only calls `draw()` |
 | `story/Chase`, `story/BossFight` | the round, the phase, the timers, the extra doors, the scrambled pairing, the shards, the drop spots, the stamina and the shadow's lunge state are private; `engine/Session` calls `steer()` and asks `playerSpeed()`, `sprinting()`, `shakeX()`, `flash()`, `blinkedOut()`, `mayStep()`, `chaseRound()` |
@@ -125,7 +126,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 |---|---|
 | `world/World` | `world/Room`s (a map) and the history stack |
 | `world/Room` | `world/Door`s, `world/Hotspot`s, wall `Rectangle`s (listed as `int[][]` tables, added with `addSolids`), props, depth-layer pieces, `entity/Remnant`s |
-| `engine/Session` | a `world/World` (Present) and a `world/World` (Past), a `entity/Player`, an `Inventory`, every puzzle, the prologue, the chase, the boss fight, an `ui/ObjectiveBanner` |
+| `engine/Session` | a `world/World` (Present) and a `world/World` (Past), a `entity/Player`, an `Inventory`, every puzzle, the prologue, the chase, the boss fight, an `ui/ObjectiveBanner`, a `ui/GoalLine` |
 | `engine/GamePanel` | a `engine/Session`, an `Input`, a `ui/NightmareFx` |
 | `story/Chase` | a `entity/Shadow`, a `ui/Hurt` (hearts, shake, flash) and the list of extra `world/Door`s |
 | `story/BossFight` | a `ui/Hurt` (the same hearts, shake and flash as the chase: one copy) and its three `BossPhase`s (`CameraPhase`, `FloorPhase`, `WindPhase`) |
@@ -183,6 +184,8 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/InUseTag` | **sliding window**: selected index minus the first visible index is the slot, valid only in 0..4 | "In use" sits level with the selected slot and hides when it is scrolled out of view |
 | `ui/InventoryPanel.tags` | immutable `List<Tag>`, one loop | every tag beside the tab is drawn the same way (`In use`, `Notes updated`) |
 | `ui/NotesTag` | one boolean **dirty flag** (set by an event, cleared by the reader) | "Notes updated" shows from a new objective until the book is opened |
+| `story/Chase.halo` | per pixel, the distance to the shard sets a level that is compared with the 4x4 **Bayer matrix** (`ui/Fx.BAYER`): an ordered-dither glow with no transparency | the faint glow around each light shard |
+| `ui/GoalLine` | one timer since the goal last changed (bright, then a linear fade to faint) | the goal line in the corner |
 | `ui/ObjectiveBanner` | a countdown timer drives an **easing curve** (time left -> slide position and fade), and the same timer draws the shrinking time bar | the "NEW OBJECTIVE" banner slides in, waits and slides out |
 | `puzzle/Fragments` | `boolean[] earned`, `Item[]`, `String[]` tables | which of the 4 glass pieces were earned (the number is how many, not which) |
 | `puzzle/WaterPuzzle` | `int[]` state, **BFS** with `ArrayDeque` + `HashSet` of states (`reachable`, `solvable`, `deadEnds`) | proves the 8-in-the-pitcher puzzle can be solved and never gets stuck |
@@ -432,3 +435,17 @@ Each memory now has its own way to be won. There are no shared attacks: the hand
 | Composition | `BossFight` HAS a `Hurt` and its three `BossPhase`s |
 | DSA | phase 1: a list of rectangles with a point-in-rectangle test. Phase 2: a 2D grid of crack and hole timers, a 3x3 neighbourhood walk per knock, a linear scan for the nearest solid tile, and the safe tiles as a `boolean[][]` built from an ordered path list. Phase 3: parallel arrays taken in order by one index, and a px bank for the wind's push |
 | Test | `PuzzleTest` section 8: the patches, the slipper path (it starts where he lands, is one walk of free tiles, passes the slippers and reaches the boss wherever it drifts) and the piece homes are reachable. Phase 1: the open floor is flashed, a patch is never charged. Phase 2: off the path the floor falls under him (a heart, put back on solid floor), on it nothing does, and holes close. Phase 3: a gust pushes him, pieces only in order, all 4 = carrying. The whole fight is won, a loss restarts the phase, and every phase runs and draws for 40 s. Section 11: the boss's sounds (camera charge and flash). The art is checked by `ToolsCheck` |
+
+---
+## 13. The shards glow, and a goal line for gathering
+In the chase each light shard has a faint glow that shows through the dark. While he gathers things (the chase's shards, the boss's memories and the clipping's pieces), one short line in the top right says what to gather and how many he has.
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java (`story/Chase`, `story/BossFight`, `story/WindPhase`, `ui/GoalLine`, `engine/Session`, `test/PuzzleTest`) |
+| Simplify | one `GoalLine` draws the goal for both scenes; the chase and the boss only return a `String` from `goal()`. The glow reuses `Fx.BAYER` and the palette's gold, and the old twinkle stays |
+| Encapsulation | `GoalLine` keeps its text and timer private; `Chase` keeps the name of the way on's room private (`wayRoom`) |
+| Abstraction | `goal()` says what he has to do, not how it is drawn; `GoalLine.draw(g, goal)` says where and how |
+| Composition | `engine/Session` HAS a `GoalLine` |
+| DSA | the glow is an ordered dither: distance -> level -> compared with the Bayer matrix. The goal line uses one timer (bright, then a linear fade) |
+| Test | `PuzzleTest` section 6: the goal counts the shards 0/3 to 2/3, then names the room of the open door. Section 8: the boss's goals, and the clipping counts its pieces. The goal line draws only in the top right corner, over the wall |
