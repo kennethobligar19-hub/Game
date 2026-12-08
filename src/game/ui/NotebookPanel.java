@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.story.Objectives;
 
 import java.awt.*;
@@ -32,10 +33,10 @@ final class NotebookPanel {
     NotebookPanel(Objectives book) { this.book = book; }
 
     boolean isOpen() { return open; }
-    void close() { open = false; }
+    void close() { if (open) Sound.play("page_flip"); open = false; }
     /** The room he is in now: opening the notebook turns to that room's bookmark. */
     void setHere(String roomId) { here = roomId; }
-    void toggle() { open = !open; scroll = 0; selected = here; }
+    void toggle() { open = !open; scroll = 0; selected = here; Sound.play("page_flip"); }
 
     // ------------------------------------------------------------------ input
     /** Turns `step` bookmarks forward (1) or back (-1), round the ends: the Left / Right keys and Tab. */
@@ -65,7 +66,7 @@ final class NotebookPanel {
         return false;
     }
 
-    private void setPage(String roomId) { if (!roomId.equals(selected)) { selected = roomId; scroll = 0; } }
+    private void setPage(String roomId) { if (!roomId.equals(selected)) { selected = roomId; scroll = 0; Sound.play("page_flip"); } }
     private void scrollBy(double d) { scroll = Fx.clamp(scroll + d, 0, scrollMax); }
 
     /** The open bookmark's place in the list (the room he is in if it has one, else the first). */

@@ -32,7 +32,10 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/ObjectiveBanner` | the room, the question and the seconds left are private; `engine/Session` calls `show()`, `tick()` and `draw()` |
 | `ui/NightmareFx` | timing and noise state private; `engine/GamePanel` only calls `tick()`, `setIntensity()` and `apply()` |
 | `ui/Lantern` | the mask cache is private; `story/Chase` only calls `draw()` |
-| `story/Chase`, `story/BossFight` | the round, the phase, the timers, the extra doors, the attack data and the shake / flash timers are private; `engine/Session` asks `shakeX()`, `flash()`, `blinkedOut()`, `mayStep()`, `chaseRound()` |
+| `story/Chase`, `story/BossFight` | the round, the phase, the timers, the extra doors, the scrambled pairing, the shards, the drop spots, the stamina and the shadow's lunge state are private; `engine/Session` calls `steer()` and asks `playerSpeed()`, `sprinting()`, `shakeX()`, `flash()`, `blinkedOut()`, `mayStep()`, `chaseRound()` |
+| `story/CameraPhase`, `FloorPhase`, `WindPhase` | package-private classes; the frame and charge / the tile grid / the pieces, wind and sweep are private; `BossFight` only calls `reset()`, `update()`, the two draws and `dropped()`; the phases reach the fight only through package-private `hit()`, `hurt()`, `carryAll()`; tests read through `BossFight` (`cameraCharge()`, `tileFallen()`, `piecesHeld()`, `windX()` ...) |
+| `ui/Hurt` | the hearts, the safe time after a hit and the shake / flash timers are private; the scene calls `hit()`, `tick()`, `refill()`, the game panel asks `shakeX()`, `flash()`, `blinkedOut()` |
+| `entity/Shadow` | the path, the speed and its left-over bank, the warning flag are private; `Chase` calls `chase()`, `dash()`, `setSpeed()`, `setWarning()`, `halt()` |
 | `puzzle/Inventory` | items, notes, selection, scroll private; `add`, `has`, `select`, `ensureVisible` |
 | `puzzle/Fragments` | `earned[]` private; `newlyEarned`, `nextNumber` |
 | `puzzle/WaterPuzzle` | `level[]`, `started`, `solved` private; `pour()` is the only way to change it |
@@ -49,11 +52,13 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/Note`, `ui/HeldItem` | the message text and its timer / the dragged item and mouse position; the puzzle views only call `say`, `tick`, `text`, `draw` / `hold`, `release` |
 | `ui/Icons`, `ui/Backdrop` | the image caches are private statics |
 | `Images` | has no state and a private constructor; the only door to the disk for pictures: `load`, `loadOrBlank` |
+| `Sound` | the file cache, the running loops, the music, the log and the sound thread are private; callers only name a sound: `play`, `loop` + `endFrame`, `music` (the tests read `recent()`, a copy) |
 | `tools/Img` | the pixel array is private; `get`, `set`, `crop`, `paste`, `alphaComposite`, `flipH`, `flipV`, `rotateLeft`, `scale` |
 | `tools/Canvas` | the letter grid is private; `shape`, `set`, `get`, `outline`, `image` |
 | `tools/Palette` | the colour tables are private; `argb(letter)`, `room()`, `grade()` |
 | `tools/PyRandom`, `tools/Json` | the generator state / the read position are private; `random`, `range`, `choice` / `Json.parse` |
 | `tools/MakeLivedInArt.Finder` | the sprite folders and atlases of the art pack are private; the tool only asks `sprite(name)` |
+| `tools/ElevenLabs` | the API key and the HTTP client are private; `MakeSounds` only asks `creditsLeft()` and `sound(prompt, seconds, loop)` |
 
 ## 2. Abstraction (say what, not how)
 | Where | The abstraction |
@@ -71,7 +76,11 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `puzzle/radio/PaperItem` (abstract) | `render()`, `isLine()` |
 | `puzzle/radio/Tunable`, `puzzle/radio/Readable` (interfaces) | "can be tuned to a stop", "has lines to read" |
 | `tools/ArtTool` (abstract) | `run(args)`: what a tool builds, not how |
+| `story/BossPhase` (abstract) | one phase of the boss fight: `reset()`, `update()`, `drawUnder()`, `drawOver()`, `dropped()`; `BossFight` never knows which phase it is running |
 | `tools/Img`, `tools/Canvas` | "crop / flip / scale" and "shape / outline": a tool never touches the pixels directly |
+| `tools/ElevenLabs` | "a sound for this text, this long": `MakeSounds` never builds a request itself |
+| `ui/Hurt` | "he was hit": `hit()` takes a heart, shakes, flashes, plays the sound and makes him safe for a moment; the chase and the boss never do those steps themselves |
+| `entity/Shadow` | "hunt him" (`chase`), "straight on until a wall" (`dash`), "stop" (`halt`): `Chase` never walks its path itself |
 
 ## 3. Inheritance (is-a)
 | Parent | Children |
@@ -87,7 +96,8 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `Control` | `Dial`, `ConfirmKnob` |
 | `PaperItem` | `TickLine`, `Gap` |
 | Swing | `GamePanel extends JPanel`, `ui/Input extends KeyAdapter` |
-| `ArtTool` | `MakeStoryArt`, `MakePuzzleArt`, `MakeRemnantArt`, `MakeEndgameArt`, `MakeLivedInArt` (they share `ROOT`, `res()`, `joinLines()`) |
+| `ArtTool` | `MakeStoryArt`, `MakePuzzleArt`, `MakeRemnantArt`, `MakeEndgameArt`, `MakeLivedInArt`, `MakeSounds` (they share `ROOT`, `res()`, `joinLines()`) |
+| `story/BossPhase` | `story/CameraPhase` (the photo), `story/FloorPhase` (the slippers), `story/WindPhase` (the clipping); they share the link to the fight and `near()` |
 | Interfaces implemented | `entity/Entity` and `world/Room` implement `entity/Drawable`; the eight `ui/*View` classes implement `View`; `Hub` implements `Rotatable`; `Dial` implements `Tunable`; `ClueCase` implements `Openable`, `ClueFrame` implements `Readable`; `Dot` and `entity/Remnant` implement `Comparable` |
 
 ## 4. Polymorphism (same call, different behaviour)
@@ -95,7 +105,9 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 |---|---|---|
 | `world/Room.setup()`, `describe()` | every room class (`rooms/PresentLivingRoom` overrides `rooms/LivingRoom.setup()`) | `world/World.addRoom`, `engine/GamePanel` |
 | `entity/Drawable.draw()` | `entity/Player` (sprite sheet), `world/Door` (draws nothing: the door is in the art), `world/ShadowDoor` (paints the shadow over the doorway, dissolving once it is free), `entity/Shadow`, `entity/Remnant` (see-through sprite), `world/Room` (art), `rooms/MemoryRoom` (adds the crumbling door) | `engine/GamePanel.paintComponent` draws every room through the one `room.draw(g)`, and `world/Room.draw` draws each of its doors through the one `door.draw(g)` |
-| `world/Door.label()`, `usesUpItem()`, `unlockedMessage()`, `wrongItemMessage()` | `world/ShadowDoor` ("Shadowed door", the fragment is kept, the glass flares, "the shadow doesn't flinch"; the kitchen table's shadow reuses the same two lines) | `puzzle/Interactions.door`, `engine/Session.prompt`: they only ask the door, never which kind it is |
+| `world/Door.label()`, `usesUpItem()`, `unlockedMessage()`, `wrongItemMessage()`, `unlockSound()`, `whispers()` | `world/ShadowDoor` ("Shadowed door", the fragment is kept, the glass flares, "the shadow doesn't flinch", it crumbles away with `shadow_lifted`, a shadow whispers over it while it is shut; the kitchen table's shadow reuses the same two lines) | `puzzle/Interactions.door`, `engine/Session.prompt`, `engine/Session.updateSound`: they only ask the door, never which kind it is |
+| `entity/Player.step(dx, dy, room)` / `step(dx, dy, room, speed)` (**overloading**) | one name, two forms: walking (2 px) or the chase's sprint (3 px, a blocked step tries a shorter one) | `engine/Session.walk` |
+| `story/BossPhase.reset()`, `update()`, `drawUnder()`, `drawOver()`, `dropped()` | `CameraPhase` (the viewfinder hunts him, dark patches hide him), `FloorPhase` (tiles crack and fall, the slipper path holds), `WindPhase` (pieces in order, gusts, the paper sweep; a hit gives back one piece) | `story/BossFight.update` and `draw`, through `phases[phase]` |
 | `Move.apply()` | `RotateCW`, `RotateCCW` | `puzzle/dots/Solver`, `PegPuzzle` |
 | `Dot.symbol()`, `colorName()` | `BlueDot`, `OrangeDot` | `ClueCase` |
 | `GameObject.describe()` | `Peg`, `Hub` | `Board` |
@@ -104,7 +116,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `Tag.text()`, `centerY()` | `InUseTag` (follows the selected slot), `NotesTag` (the notebook) | `Tag.draw()`, called by `InventoryPanel.render` on every tag in its list |
 | `View.update()`, `render()` | `MirrorView`, `PegPuzzleView`, `WaterPuzzleView`, `SafeView`, `PictureView`, `PaperView`, `PaintingView`, `RadioView` | `engine/Session` (it only knows `View`) |
 | `Comparable.compareTo()` | `Dot` (by height), `entity/Remnant` (by sort line) | `PriorityQueue` in `ClueCase`, `Collections.sort` in `world/Room` |
-| `ArtTool.run()` | every `Make*Art` tool | each tool's `main`, and `ToolsCheck` (it runs them all through the one call) |
+| `ArtTool.run()` | every `Make*Art` tool and `MakeSounds` | each tool's `main`, and `ToolsCheck` (it runs the four art tools through the one call) |
 | `Supplier<Canvas>` table | `MakePuzzleArt.ITEMS`: one maker per sprite | `MakePuzzleArt.run` calls each one the same way |
 | `Result` (picture, depth layer, lines) | `MakeEndgameArt.memoryRoom`, `tangled` | one loop in `MakeEndgameArt.run` writes both |
 
@@ -115,6 +127,8 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `world/Room` | `world/Door`s, `world/Hotspot`s, wall `Rectangle`s (listed as `int[][]` tables, added with `addSolids`), props, depth-layer pieces, `entity/Remnant`s |
 | `engine/Session` | a `world/World` (Present) and a `world/World` (Past), a `entity/Player`, an `Inventory`, every puzzle, the prologue, the chase, the boss fight, an `ui/ObjectiveBanner` |
 | `engine/GamePanel` | a `engine/Session`, an `Input`, a `ui/NightmareFx` |
+| `story/Chase` | a `entity/Shadow`, a `ui/Hurt` (hearts, shake, flash) and the list of extra `world/Door`s |
+| `story/BossFight` | a `ui/Hurt` (the same hearts, shake and flash as the chase: one copy) and its three `BossPhase`s (`CameraPhase`, `FloorPhase`, `WindPhase`) |
 | `ui/InventoryPanel` | a `List<Tag>` (`InUseTag`, `NotesTag`), a `NotebookPanel`, and the bag it draws |
 | `ui/NotebookPanel` | the `Objectives` it shows and the page `Row`s it lays out (objective, heading, question) |
 | `ui/MirrorView`, `ui/PictureView` | a `Note` (message) and a `HeldItem` (the dragged thing); the four other puzzle views HAVE a `Note` |
@@ -129,6 +143,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `tools/Occluders.Item` | a sprite `Img` and its place in the room |
 | `tools/MakeLivedInArt` | `RoomSpec`s (layout, sprites to remove, sprites to swap) and a `Finder` for the art pack |
 | `tools/MakeEndgameArt` | `PastRoom`s (art, rectangles, depth layer) and `Result`s |
+| `tools/MakeSounds` | an `ElevenLabs` client, the `Sound` table and the `Variant` table |
 
 ---
 
@@ -152,6 +167,10 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `world/Room.remnants` | `ArrayList` sorted by `Comparable` (`Collections.sort`) | the parents are drawn back to front, then the furniture in front of each (`drawRemnants`, split in two passes around the player: painter's algorithm) |
 | `entity/Remnant.CACHE`, `ui/Icons.CACHE`, `ui/Backdrop.CACHE` | `HashMap<String, BufferedImage>` | load each picture once |
 | `ui/Input` | three `HashSet<Integer>` (held, pending, tapped keys) | key state without duplicates |
+| `Sound.CACHE` | `HashMap<String, Data>`, a missing file kept as `MISSING` | each sound read from disk once, and a missing one never looked for again |
+| `Sound.LOOPS` / `WANTED` | `Map` of running loops vs. a `Set` of loops asked for this frame (a **set difference** in `endFrame`) | a loop sounds exactly while its reason lasts (the radio screen is open, he stands by a shadow, the fragment hangs, the shadow is near) |
+| `Sound.LOG`, `Sound.LAST` | bounded `ArrayDeque` (drop the oldest), `HashMap` name -> last time | the requests for the tests; the same sound twice in one moment plays once |
+| `Sound.PLAYER` | a single-thread **work queue** (`ExecutorService`) | a one-shot's line is opened off the game's thread |
 | `ui/FragmentFx.trail` | `ArrayDeque` used as a sliding window (add first, drop last, max 16) | the pixel trail behind a flying fragment |
 | `engine/Session.fragQueue` | `ArrayDeque` as a **FIFO queue** | fragments earned together play one after the other |
 | `ui/Fx.BAYER` | 4x4 `int[][]` matrix | **ordered dithering** (fog, photo, fade, nightmare effect, the shadows over a door and over the kitchen table in `ui/ShadowVeil`, and their dissolve): one shared copy |
@@ -179,9 +198,13 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 |---|---|---|
 | `story/Objectives` | `LinkedHashMap` room id -> objective (keeps the bookmarks' order), `HashSet` of rooms already announced | the room's title is shown the first time only; `pages()` gives the notebook's bookmarks (Past) or the one current objective (Present, endgame) |
 | `story/Prologue` | `Keepsake[]` table, `List<int[]>` path from `world/Room.findPath` | the three childhood things, the walk to the clock |
-| `story/Chase` | `String[]` tables (`GLOW`, `COME_OUT`), `int[][][] DROPS`, per-round arrays (`FOLLOW_DELAY`, `SHADOW_PACE`, `LIGHT_RADIUS`), the `Object[][] LOOPS` table, a `List<Door>` of the extra doors | which door glows each round, where furniture falls, how hard each round is, the extra doors; **BFS** through `entity/Shadow` |
+| `story/Chase` | the scrambled house: a `List<Door>` of every door and an `int[] pair` (a **random matching of the west doors to the east doors**, the east list `Collections.shuffle`d then paired with the west list, so directions stay true, drawn again until **BFS** over the rooms reaches all five); tables `EXTRA_DOORS`, `WAY_ON`, `Object[][][] SHARDS`, `Object[][] DROPS` (+ `int[]` / `double[]` state per spot); per-round arrays (`FOLLOW_DELAY`, `SHADOW_SPEED`, `LUNGE_COOL`, `LIGHT_MAX`); the shadow's lunge is a small **state machine** (`enum Hunt`: hunt, warn, dash, dazed) | where every door leads (learnable within a round, new each round), where the shards lie and furniture falls, how hard each round is; **BFS** through `entity/Shadow` |
+| `entity/Shadow` | a left-over **bank** (accumulator) of px | a speed that is not a whole number of 2 px path steps (2.2, 2.4, 2.6 px a tick) |
 | `ui/Lantern` | `HashMap<Integer, BufferedImage>` (radius and darkness -> mask picture) | the pool of light is built once, then only stamped |
-| `story/BossFight` | `int[][] SPOTS`, `PATTERN`, `double[]` per-phase tables, `double[] knockGap` | where the memories lie, the attack order (one attack of its own per memory), speed per phase, the gaps of the three knocks |
+| `story/BossFight` | `int[][] SPOTS`, a `BossPhase[]` indexed by the phase | where the photo and the slippers lie; the phase of the moment is one array look-up |
+| `story/CameraPhase` | `int[][] DARK_PATCHES` (rectangles, a point-in-rectangle test) | where he can hide from the viewfinder |
+| `story/FloorPhase` | a **2D grid** (`double[][]` crack and hole timers, a `boolean[][]` of the safe tiles built from the `SAFE_PATH` list); a knock is a 3x3 **neighbourhood walk**; putting him back is a **linear scan** for the nearest solid tile | the floor that falls away, the slipper path |
+| `story/WindPhase` | parallel `double[]` arrays for the pieces, taken **in order by one index** (`held`): the pieces below it are held, the next is `held` itself | the torn clipping; a hit gives back the last piece (`held--`) |
 
 ## The art tools (`src/tools/`)
 | Where | Structure / algorithm | Used for |
@@ -197,12 +220,13 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `MakeEndgameArt` | `List` of `FloorBlock` candidates, `PyRandom`, `List` sorted palette + min search, `HashMap` colour cache | the boss room, the hidden room, the shadow and the boss |
 | `MakeLivedInArt` | `HashSet` / `HashMap` (remove, swap), stable sort by (layer, base line) = **painter's algorithm**, brute-force best-patch search, `HashMap` colour cache | tidying the rooms, the depth layers, the graded vignette |
 | `Occluders` | `List` of lines, base line as the sort key | the `_over.png` / `_over.txt` depth layers |
+| `MakeSounds` | ordered `List` of `Sound` records (most important first), a **greedy budget** check before every call, kept as running totals (`Budget`: the larger of the estimate and what the account shows, which can lag but never runs ahead), **linear-interpolation resampling** | the sounds of `docs/SOUNDS.md` within the credit budget; the pitch variants (fragment landings, knocks, calmer boss loops) for free |
 
 ## Tests
 | Where | Used for |
 |---|---|
-| `tools/ToolsCheck` | rebuilds the art of the four tools in a temp folder and checks every picture and `_over.txt` equals the one in `res/` |
-| `test/PuzzleTest` (one small method per section: `reachableChecks`, `shadowDoorChecks`, `chainChecks`, `mirrorChecks`, `endgameChecks`, ...) | section 10: the tags (In use follows the selected slot, hides when scrolled out of view; Notes updated shows after an update and goes when the book is opened). Section 9: every room has an objective, given once, one note each; BFS over the floor (every thing reachable), BFS over pours, `HashSet` / `HashMap` / `Deque` checks of every puzzle, the prologue, the chase and the boss |
+| `tools/ToolsCheck` | rebuilds the art of the four tools in a temp folder and checks every picture and `_over.txt` equals the one in `res/`; checks the pitch shift of `MakeSounds` (`resampleCheck`), and that every sound name the game asks for is one `MakeSounds` makes and the other way round (`soundNameCheck`) |
+| `test/PuzzleTest` (one small method per section: `reachableChecks`, `shadowDoorChecks`, `chainChecks`, `mirrorChecks`, `endgameChecks`, `soundChecks`, ...) | section 11: the sounds, through `Sound`'s log (a missing file, loops that end with their reason, the music, a fragment's four sounds, footsteps, doors, the boss). Section 10: the tags (In use follows the selected slot, hides when scrolled out of view; Notes updated shows after an update and goes when the book is opened). Section 9: every room has an objective, given once, one note each; BFS over the floor (every thing reachable), BFS over pours, `HashSet` / `HashMap` / `Deque` checks of every puzzle, the prologue, the chase and the boss |
 | `test/ConsoleDemo` | graph + stack + BFS: every door link, the route between rooms, the back stack |
 
 ---
@@ -334,3 +358,77 @@ No restart from zero any more, a chase that gets harder, a room that goes dark a
 | Composition | `Chase` HAS a `Shadow` and a list of extra `Door`s; `GamePanel` has the `NightmareFx` and now sets its intensity |
 | DSA | BFS for the shadow (unchanged, paced per round), a `HashMap` cache for the lantern masks, the `LOOPS` and `PATTERN` tables |
 | Test | `test/PuzzleTest` sections 6 and 8: the checkpoints (round 2 and 3, the boss phase), the extra doors can be reached and land on free floor, the lantern is light near him and dark far away, a higher pace is faster, carrying slows him, a hit shakes / flashes / blinks, and every phase's attacks run and draw for 40 s |
+
+---
+
+## 9. The sounds, made with ElevenLabs
+
+`tools/MakeSounds` asks the ElevenLabs sound-effects API for every sound of `docs/SOUNDS.md` and writes them as `.wav` in `res/sound/`, inside a credit budget (the free plan's 10,000 a month).
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java (`tools/MakeSounds`, `tools/ElevenLabs`); `java.net.http` and `javax.sound.sampled`, no library |
+| Simplify | one table row per sound; two small factories (`sfx`, `loop`); the variants are a second table, not more API calls; a file that is there is skipped, so a run never pays twice |
+| Encapsulation | `ElevenLabs` keeps the key and the HTTP client private; a "too many requests" answer (429, not charged) is waited out inside `send()` (the server's `Retry-After`, else 10 s doubling to 120 s, 8 times) so the run carries on instead of stopping |
+| Abstraction | `ElevenLabs.sound(prompt, seconds, loop)` says what, not how |
+| Inheritance | `MakeSounds extends ArtTool` |
+| Polymorphism | `run()` overridden, like every tool |
+| Composition | `MakeSounds` HAS an `ElevenLabs` client and the `Sound` / `Variant` tables |
+| DSA | ordered table (most important first), greedy budget with the measured cost per second, linear-interpolation resampling |
+| Test | `tools.ToolsCheck` checks the resampling (`resampleCheck`) and the budget against a balance that shows each charge one call late (`budgetCheck`); the API needs a key and the network, so it is not run there (like `MakeLivedInArt`). `java -cp out tools.MakeSounds --dry` lists every sound and its cost without calling anything |
+
+---
+
+## 10. The sounds are played
+
+`game/Sound` plays the files of `res/sound/` (made by `tools/MakeSounds`) at every event of `docs/SOUNDS.md`. A missing file plays nothing, so the game is the same while the folder is empty; without a screen (the tests) no audio line is opened, the requests are only logged.
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java, `javax.sound.sampled` only (no library) |
+| Simplify | one small class like `Images` (`play`, `loop`, `music`); the music and the loops are worked out fresh every frame in one method (`Session.updateSound`, called first so no early return skips it), so nothing has to remember to stop them; the rules only *choose* a sound (`Interactions.Result.withSound`), the scene plays it; one helper for "a timer just passed this moment" (`ui/Fx.crossed`) and one for footsteps (`Session.walk`, `Player.footDown`); two names nothing would play (`notes_ping`, `music/boss_4`) were dropped from `MakeSounds` |
+| Encapsulation | `Sound` keeps its cache, loops, music, log and thread private |
+| Polymorphism | `world/Door.unlockSound()` and `whispers()`, overridden by `world/ShadowDoor`: `Session` never asks which kind of door it is |
+| DSA | `HashMap` cache, a set difference of the loops asked for and running, a bounded `ArrayDeque` log, a single-thread work queue; small `..._SOUNDS` tables (`FragmentFx`, `BossFight`, `Prologue`) and `Session.BOSS_MUSIC` |
+| Test | `PuzzleTest` section 11 (through the log); `ToolsCheck.soundNameCheck` (every name in the game is made by `MakeSounds`, and every name made is played); by hand, a probe with test tones in a temporary folder (`-Dsound.root=...`, never in `res/sound/`, which `MakeSounds` would then skip): a clip opens, a missing file gives none, 120 footsteps in a row still free their lines, `play()` takes about 0.25 ms |
+
+---
+
+## 11. A harder chase: a scrambled house, shards, sprint, lunges, traps, hearts
+
+The old chase could be won by walking away (the shadow was slower) toward a door that always glowed. Now each of the 3 rounds (about a minute each):
+the house is **scrambled** (every door leads to a door of another room and back; the same for every door, new each round, kept when he is caught),
+he looks for **3 light shards** while his light shrinks (each shard gives some back; the 3rd opens the way on: a glowing door, or in round 3 the door that was never there),
+the shadow is faster than a walk and slower than a **sprint** (Shift, with stamina; empty = winded), it **lunges** when he is close and in line (it flickers first: step aside),
+**furniture** falls where he walks (on the shadow: stunned; on him: a heart; else it blocks), and he has **3 hearts** (no hearts: the round starts over).
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java (`story/Chase`, `entity/Shadow`, `entity/Player`, `ui/Hurt`, `engine/Session`, `tools/MakeEndgameArt`, `tools/MakeSounds`) |
+| Simplify | every door goes through one rule (`Chase.travel`: look up the pair); `GLOW`, `COME_OUT` and `LOOPS` are gone; the boss fight's hearts, shake, flash and blink moved into one class (`ui/Hurt`) that the chase uses too, so there is one copy; the shadow's `setPace` (rest 1 tick in N) became a plain speed in px a tick |
+| Encapsulation | `Chase` keeps the pairing, shards, drops, stamina and lunge state private; `Hurt` keeps the hearts and timers; `Shadow` keeps its path and speed bank |
+| Abstraction | `Hurt.hit()` says "he was hit" (heart, shake, flash, sound, safe time); `Shadow.dash()` says "straight on until a wall" |
+| Inheritance | `Shadow` and `Player` are still `Entity`s |
+| Polymorphism | overloading: `Player.step(dx, dy, room)` and `step(dx, dy, room, speed)`; walking keeps its 2 px grid, a sprint step that is blocked tries a shorter one |
+| Composition | `Chase` HAS a `Shadow`, a `Hurt` and the extra doors; `BossFight` HAS a `Hurt` |
+| DSA | a random **matching of west doors to east doors** (`int[] pair`; out through a west door, in through an east one), redrawn until **BFS** over the rooms reaches all five; an `enum` state machine for the lunge; a px **bank** for a speed between whole steps; the shadow searches its path (BFS) again sooner when the old one is nearly used up (else a fast shadow stood waiting about 40 px behind a walking MC); per-round tables; the lantern radius in 4 px steps so its `HashMap` mask cache stays small |
+| Test | `PuzzleTest` section 6: the shadow outruns a walk and loses to a sprint, and closes in on a walking MC; hopping between doors does not hold it off; 12 doors; every round's scramble is fair (`scrambled`); with every piece of furniture fallen each door lands on free floor and reaches every door and shard of its room; a door and its pair lead to each other; the light shrinks and a shard gives some back; stamina, winded, back again; a lunge missed (dazed) and taken (a heart); furniture on bare floor, on the shadow, on him; caught = the round again with the same doors; the three rounds, the lantern, the escape door, the extra doors gone. The new art is checked by `ToolsCheck` (`shard.png`), the two new sounds (`shadow_lunge`, `winded`) by `soundNameCheck` |
+
+---
+## 12. The boss fight: three phases, each its own
+Each memory now has its own way to be won. There are no shared attacks: the hands and the thrown chair are gone.
+- **The photo:** a camera viewfinder hunts him, and dark patches hide him (stealth).
+- **The slippers:** the floor cracks and falls around him, and glowing slipper footprints show the tiles that hold.
+- **The clipping:** it is torn into 4 pieces. He takes them in order while gusts push him and the paper wall sweeps the room.
+
+| Rule | How it follows it |
+|---|---|
+| Java | all Java (`story/BossFight`, `story/BossPhase`, `CameraPhase`, `FloorPhase`, `WindPhase`, `tools/MakeEndgameArt`, `test/PuzzleTest`) |
+| Simplify | `BossFight` lost the attack machinery: `HANDS`, `THROW`, `FLASH`, `KNOCK`, `PATTERN`, `ATTACK_GAP`, `SPEED`, the hand and chair drawing. Each phase keeps only what it needs. `hand.png` was used by nothing any more, so it is gone from `MakeEndgameArt` and `res/endgame/`. No new sounds: every boss sound has a place in a phase (`ToolsCheck.soundNameCheck`) |
+| Encapsulation | the phases are package-private classes with private state. They reach the fight only through package-private `hit()`, `hurt()` and `carryAll()`. Tests read through `BossFight`'s small getters |
+| Abstraction | `BossPhase` says what a phase does (`reset`, `update`, `drawUnder`, `drawOver`, `dropped`); `BossFight` keeps what they share (the steps, the hearts, the hand-in, the boss, the ending) |
+| Inheritance | `CameraPhase`, `FloorPhase` and `WindPhase` are `BossPhase`s |
+| Polymorphism | `BossFight` updates and draws `phases[phase]` without knowing which it is. `dropped()` is overridden only where a hit means more than "the memory goes back" (`WindPhase`: one piece blows home) |
+| Composition | `BossFight` HAS a `Hurt` and its three `BossPhase`s |
+| DSA | phase 1: a list of rectangles with a point-in-rectangle test. Phase 2: a 2D grid of crack and hole timers, a 3x3 neighbourhood walk per knock, a linear scan for the nearest solid tile, and the safe tiles as a `boolean[][]` built from an ordered path list. Phase 3: parallel arrays taken in order by one index, and a px bank for the wind's push |
+| Test | `PuzzleTest` section 8: the patches, the slipper path (it starts where he lands, is one walk of free tiles, passes the slippers and reaches the boss wherever it drifts) and the piece homes are reachable. Phase 1: the open floor is flashed, a patch is never charged. Phase 2: off the path the floor falls under him (a heart, put back on solid floor), on it nothing does, and holes close. Phase 3: a gust pushes him, pieces only in order, all 4 = carrying. The whole fight is won, a loss restarts the phase, and every phase runs and draws for 40 s. Section 11: the boss's sounds (camera charge and flash). The art is checked by `ToolsCheck` |

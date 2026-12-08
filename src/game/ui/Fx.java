@@ -62,6 +62,9 @@ public final class Fx {
     }
     public static double clamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+    /** True on the one tick a timer `t` (just advanced by dt) passes `at`: the moment to start a sound or an effect. */
+    public static boolean crossed(double t, double dt, double at) { return t >= at && t - dt < at; }
+
     /** How black a fade is, 0..255, from a darkness of 0..1 (values outside are clamped). */
     public static int darkAlpha(double dark) { return (int) Math.round(Math.max(0, Math.min(1, dark)) * 255); }
 

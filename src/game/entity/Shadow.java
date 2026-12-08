@@ -1,6 +1,7 @@
 package game.entity;
 
 import game.Images;
+import game.ui.Pal;
 import game.world.Direction;
 import game.world.Room;
 import java.awt.Graphics2D;
@@ -12,19 +13,24 @@ import java.util.List;
 /**
  * INHERITANCE: the Shadow is an Entity, like the Player (the same 10x10 box, the same kind of sprite sheet).
  * It is an unnameable, wobbling mass with mismatched red eyes (res/endgame/shadow.png: not a copy of the MC), and it chases him (story/Chase).
- * DSA: it finds its way with Room.findPath (breadth-first search over the floor), searched again every REPLAN ticks.
- * It is a little slower than the player: it skips one tick in every `pace` (4: 1.5 px a tick, the player does 2). Chase makes it faster each round.
+ * DSA: it finds its way with Room.findPath (breadth-first search over the floor), searched again every REPLAN ticks, and every
+ * SOON ticks once the path is nearly used up (a fast shadow would otherwise reach the old spot and stand waiting).
+ * Its speed is in px a tick (the player walks 2 and sprints 3); the path is in 2 px steps, so it banks what is left over
+ * and takes a second step in the ticks where the bank is full. Chase makes it faster each round, and moves it in a straight
+ * line for its lunge (dash).
  */
 public class Shadow extends Entity {
     private static final BufferedImage SHEET = Images.load("res/endgame/shadow.png");   // same layout as res/player/mc.png
     private static final int FW = 16, FH = 32, FRAMES_PER_POSE = 8;
-    private static final int REPLAN = 24;                    // ticks between two path searches (0.4 s)
-    public static final int DEFAULT_PACE = 4;
+    private static final int REPLAN = 24, SOON = 4, LOW = 4;  // ticks between two path searches (0.4 s); sooner when fewer than LOW steps are left
+    private static final int STEP = 2;                       // px per step of a path (Room.findPath)
+    public static final double DEFAULT_SPEED = 1.5;
     private Direction facing = Direction.SOUTH;
     private List<int[]> path = new ArrayList<>();
     private int ticks, walkFrames;
-    private int pace = DEFAULT_PACE;                         // it rests one tick in every `pace`: a bigger number is a faster shadow
+    private double speed = DEFAULT_SPEED, bank;              // px a tick; what is left over from the last ticks
     private double rise = 1;                                 // 0 = still under the floor .. 1 = standing
+    private boolean warning;                                 // about to lunge: drawn with a dotted frame
 
     public Shadow() {
         super(0, 0, 10, 10);
@@ -34,28 +40,35 @@ public class Shadow extends Entity {
     public void place(int x, int y) {
         setPosition(x, y);
         path = new ArrayList<>();
-        ticks = 0; walkFrames = 0;
+        ticks = 0; walkFrames = 0; bank = 0;
         facing = Direction.SOUTH;
+        warning = false;
     }
 
-    /** One tick in every `skipEvery` is a rest (4 = 1.5 px a tick, 7 = about 1.7). */
-    public void setPace(int skipEvery) { pace = Math.max(2, skipEvery); }
+    /** How fast it hunts, in px a tick. */
+    public void setSpeed(double pxPerTick) { speed = Math.max(0.5, pxPerTick); }
 
     /** How far it has risen out of the floor: 0 = not at all, 1 = standing. */
     public void setRise(double r) { rise = Math.max(0, Math.min(1, r)); }
+
+    /** It is about to lunge: a dotted frame is drawn around it (Chase turns it on and off to blink it). */
+    public void setWarning(boolean on) { warning = on; }
 
     public int feetY() { return getY() + 10; }
 
     /** One tick of chasing the player through this room. */
     public void chase(Player target, Room room) {
         ticks++;
-        if (ticks % REPLAN == 1) path = room.findPath(getX(), getY(), target.getX(), target.getY());
-        if (ticks % pace == 0 || path.isEmpty()) return;
-        int[] next = path.remove(0);
-        if (room.isBlocked(new Rectangle(next[0], next[1], 10, 10))) { path.clear(); return; }   // something fell in the way: wait for the next search
-        turn(next[0] - getX(), next[1] - getY());
-        setPosition(next[0], next[1]);
-        walkFrames++;
+        if (ticks % REPLAN == 1 || (path.size() < LOW && ticks % SOON == 1)) path = room.findPath(getX(), getY(), target.getX(), target.getY());
+        bank = Math.min(bank + speed, 2 * STEP);
+        while (bank >= STEP && !path.isEmpty()) {
+            int[] next = path.remove(0);
+            if (room.isBlocked(new Rectangle(next[0], next[1], 10, 10))) { path.clear(); break; }   // something fell in the way: wait for the next search
+            turn(next[0] - getX(), next[1] - getY());
+            setPosition(next[0], next[1]);
+            walkFrames++;
+            bank -= STEP;
+        }
     }
 
     /** Straight at (x, y), through anything, `speed` px a tick (the lunge at the start of the chase). */
@@ -66,6 +79,20 @@ public class Shadow extends Entity {
         setPosition(getX() + dx, getY() + dy);
         walkFrames++;
     }
+
+    /** One tick of a dash in direction (dx, dy) (each -1, 0 or 1), `speed` px; false when a wall or furniture stops it. */
+    public boolean dash(int dx, int dy, int speed, Room room) {
+        turn(dx, dy);
+        Rectangle next = getBounds();
+        next.translate(dx * speed, dy * speed);
+        if (room.isBlocked(next)) return false;
+        setPosition(next.x, next.y);
+        walkFrames++;
+        return true;
+    }
+
+    /** It stops (dazed, stunned): its next hunt starts with a fresh path search. */
+    public void halt() { path = new ArrayList<>(); ticks = 0; bank = 0; }
 
     /** True when it has the player (the boxes overlap, with a little mercy at the edges). */
     public boolean touches(Player p) {
@@ -88,5 +115,10 @@ public class Shadow extends Entity {
         int dx = b.x + b.width / 2 - FW / 2, feet = b.y + b.height + 1;
         int shown = (int) Math.round(FH * rise);            // rising: the top of the sprite comes up out of the floor first
         g.drawImage(SHEET, dx, feet - shown, dx + FW, feet, col * FW, row * FH, col * FW + FW, row * FH + shown, null);
+        if (warning) {                                        // about to lunge: a dotted light frame (Chase blinks it)
+            g.setColor(Pal.LIGHT);
+            for (int i = 0; i < FW + 4; i += 2) { g.fillRect(dx - 2 + i, feet - FH - 2, 1, 1); g.fillRect(dx - 2 + i, feet + 1, 1, 1); }
+            for (int j = 0; j < FH + 4; j += 2) { g.fillRect(dx - 2, feet - FH - 2 + j, 1, 1); g.fillRect(dx + FW + 1, feet - FH - 2 + j, 1, 1); }
+        }
     }
 }

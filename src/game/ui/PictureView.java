@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.Images;
 import game.puzzle.Inventory;
 import game.puzzle.Item;
@@ -52,7 +53,9 @@ public final class PictureView implements View {
     @Override public void bagDrop(Item it, double x, double y) { drag.release(); place(it, slotAt(x, y)); }
 
     private void place(Item it, int slot) {
+        int had = puzzle.count();
         say(puzzle.place(it, slot, inv));
+        if (puzzle.count() > had) Sound.play(puzzle.solved() ? "frame_whole" : "frame_place");   // the whole photo: a chime, then the rumble of the door
         if (puzzle.solved()) inv.deselect();
     }
 

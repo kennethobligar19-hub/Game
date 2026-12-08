@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.Item;
 import game.story.Objectives;
@@ -59,7 +60,7 @@ public final class InventoryPanel {
     /** `numberKeys` is false while a screen (the safe's keypad) needs the number keys for itself. `drops` is true while a screen takes dragged things. */
     public void update(Input in, Inventory inv, boolean numberKeys, boolean drops) {
         int s = numberKeys ? in.tappedSlot() : -1;
-        if (s >= 0) inv.select(inv.scroll() + s);
+        if (s >= 0) select(inv, inv.scroll() + s);
         if (in.clicked()) click(new Point((int) in.mx(), (int) in.my()), inv);
         if (pressIdx >= 0) updateDrag(in, inv, drops);
         if (notebook.isOpen()) notebook.update(in);
@@ -78,12 +79,20 @@ public final class InventoryPanel {
             inv.scrollBy((int) Math.round((m.y - TOP) / (double) (Inventory.VISIBLE * STEP - 4) * (Inventory.CAPACITY - Inventory.VISIBLE)) - inv.scroll());
     }
 
+    /** Selects (or, the second time, puts away) the item at `index`, with a soft click: lower when it is put away. A paper is read instead. */
+    private static void select(Inventory inv, int index) {
+        Item before = inv.selected();
+        inv.select(index);
+        Item after = inv.selected();
+        if (after != before) Sound.play(after != null ? "bag_click" : "bag_putaway");
+    }
+
     /** A slot is pressed: a drag starts once the mouse moves; letting go either drops the item or (for a plain click) selects it. */
     private void updateDrag(Input in, Inventory inv, boolean drops) {
-        if (!dragging && drops && !notebook.isOpen() && in.mouseHeld() && Math.hypot(in.mx() - pressX, in.my() - pressY) > 4) dragging = true;
+        if (!dragging && drops && !notebook.isOpen() && in.mouseHeld() && Math.hypot(in.mx() - pressX, in.my() - pressY) > 4) { dragging = true; Sound.play("bag_drag"); }
         if (in.released()) {
-            if (dragging) { if (pressIdx < inv.items().size()) { dropped = inv.items().get(pressIdx); dropX = (int) in.mx(); dropY = (int) in.my(); } }
-            else inv.select(pressIdx);                 // a plain click selects (again = put away)
+            if (dragging) { if (pressIdx < inv.items().size()) { dropped = inv.items().get(pressIdx); dropX = (int) in.mx(); dropY = (int) in.my(); Sound.play("bag_drop"); } }
+            else select(inv, pressIdx);                 // a plain click selects (again = put away)
             pressIdx = -1; dragging = false;
         } else if (!in.mouseHeld() && !in.clicked()) { pressIdx = -1; dragging = false; }   // the release was missed (window lost focus)
     }

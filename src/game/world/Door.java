@@ -33,7 +33,11 @@ public class Door extends Entity {
     public String getLockItem() { return lockItem; }
     public String getLockMessage() { return lockMessage; }
 
-    // POLYMORPHISM: the words and the rule of a lock. A plain locked door takes a key and uses it up; ShadowDoor overrides all four.
+    // POLYMORPHISM: the words, the sound and the rule of a lock. A plain locked door takes a key and uses it up; ShadowDoor overrides all six.
+    /** The sound when it is unlocked. */
+    public String unlockSound() { return "door_open"; }
+    /** Does a shadow whisper over it? (only a shadowed door, while it is shut) */
+    public boolean whispers() { return false; }
     /** What the prompt calls the door while it is locked. */
     public String label() { return "Locked door"; }
     /** Is the item used up when it unlocks the door? (a key is; a memory fragment is not) */

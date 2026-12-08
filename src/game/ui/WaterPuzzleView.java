@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.Items;
 import game.puzzle.WaterPuzzle;
@@ -58,15 +59,16 @@ public final class WaterPuzzleView implements View {
 
     private void act(int target) {
         if (target < 3) {
-            if (sel < 0) { sel = target; return; }
-            if (sel == target) { sel = -1; return; }
+            if (sel < 0) { sel = target; Sound.play("vessel_set"); return; }
+            if (sel == target) { sel = -1; Sound.play("vessel_set"); return; }
             int n = puzzle.pour(sel, target);
+            Sound.play(n > 0 ? "water_pour" : "water_slosh");
             String from = WaterPuzzle.NAMES[sel].toLowerCase(), to = WaterPuzzle.NAMES[target].toLowerCase();
             say(n > 0 ? "You pour " + n + " from the " + from + " into the " + to + "." : puzzle.level(sel) == 0 ? "The " + from + " is empty." : "The " + to + " is full.");
             sel = -1;
             if (puzzle.keyAvailable()) say("Exactly 8. Something clicks and a key drops onto the table.");
         } else if (target == KEY && puzzle.keyAvailable()) {
-            puzzle.takeKey(); inv.add(Items.OFFICE_KEY); say("You take the office key.");
+            puzzle.takeKey(); inv.add(Items.OFFICE_KEY); Sound.play("key_pickup"); say("You take the office key.");
         }
     }
 

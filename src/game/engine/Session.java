@@ -1,5 +1,6 @@
 package game.engine;
 
+import game.Sound;
 import game.entity.Player;
 import game.puzzle.Fragments;
 import game.puzzle.Interactions;
@@ -65,6 +66,7 @@ public final class Session {
     private static final double TOAST_SECONDS = 3.2;          // how long a line of text stays on screen
     private static final double FRAGMENT_WAIT = 1.5;          // pause before a new glass piece flies, so the puzzle is seen giving in
     private static final int THIRD_FRAGMENT = 3;              // the one that starts the chase
+    private static final String[] BOSS_MUSIC = {"music/boss", "music/boss_2", "music/boss_3"};   // calmer as each memory goes back
 
     private World world;                      // the house the player is in now: the Present first, then the Past
     private final World past;
@@ -97,6 +99,7 @@ public final class Session {
     private double fragWait = -1;
     private String toast;
     private double toastT, clock;
+    private String lastPrompt;                // the prompt shown last frame (a tick sounds when one appears)
 
     public Session(World present, World past) {
         this.world = present;
@@ -114,13 +117,13 @@ public final class Session {
     /** How black the play area is, 0..255 (the prologue's darkening, the blackouts of the chase and the boss fight). */
     public int darkness() { return Math.max(prologue.darkness(), Math.max(chase.darkness(), boss.darkness())); }
 
-    /** The boss fight shakes the picture by this many pixels right now. */
-    public int shakeX() { return boss.shakeX(); }
-    public int shakeY() { return boss.shakeY(); }
+    /** A hit in the chase or the boss fight shakes the picture by this many pixels right now. */
+    public int shakeX() { return boss.shakeX() + chase.shakeX(); }
+    public int shakeY() { return boss.shakeY() + chase.shakeY(); }
     /** A white flash over the play area, 0..255 (a hit, the camera flash). */
-    public int flash() { return boss.flash(); }
+    public int flash() { return Math.max(boss.flash(), chase.flash()); }
     /** True on the frames the MC is hidden: he blinks while he is safe after a hit. */
-    public boolean playerBlinkedOut() { return boss.blinkedOut(); }
+    public boolean playerBlinkedOut() { return boss.blinkedOut() || chase.blinkedOut(); }
     /** 0 outside the chase, otherwise the round (1 - 3): how strong the dream effect is. */
     public int chaseRound() { return chase.active() ? Math.min(chase.round(), 3) : 0; }
 
@@ -129,7 +132,7 @@ public final class Session {
     public int roomY() { return (Screen.VIEW_H - world.getCurrent().getHeight()) / 2; }
 
     // ------------------------------------------------------------------ rules -> screens
-    private void say(String m) { if (m != null) { toast = m; toastT = TOAST_SECONDS; } }
+    private void say(String m) { if (m != null) { toast = m; toastT = TOAST_SECONDS; Sound.play("text_tick"); } }
 
     private void openView(String id) {
         parentView = null;
@@ -139,7 +142,7 @@ public final class Session {
             case Interactions.Result.PEGS:     view = new PegPuzzleView(pegs); break;
             case Interactions.Result.RADIO:    view = new RadioView(radio); break;
             case Interactions.Result.PAINTING: view = new PaintingView(); break;
-            case Interactions.Result.PAPER:    view = new PaperView(); break;
+            case Interactions.Result.PAPER:    view = new PaperView(); Sound.play("paper_read"); break;
             case Interactions.Result.MIRROR:   view = new MirrorView(mirror, inv, rules); break;
             case PICTURE:                      view = new PictureView(picture, inv); break;
             default: break;
@@ -155,6 +158,7 @@ public final class Session {
         if (spot.getId().equals("photo_frame")) { openView(PICTURE); return; }
         Interactions.Result res = rules.use(spot.getId(), inv.selected());
         say(res.message);
+        Sound.play(res.sound);
         if (res.view != null) openView(res.view);
     }
 
@@ -163,7 +167,7 @@ public final class Session {
     private void updateFragments(double dt) {
         fragQueue.addAll(fragments.newlyEarned(mirror, radio, pegs, frag4Taken));
         if (fragFx == null && !fragQueue.isEmpty()) {
-            if (fragWait < 0) fragWait = FRAGMENT_WAIT;
+            if (fragWait < 0) { fragWait = FRAGMENT_WAIT; Sound.play("frag_crack"); }   // the puzzle gives in
             fragWait -= dt;
             if (fragWait <= 0) {
                 fragWait = -1; flyingPiece = fragQueue.poll(); fragGiven = false; flyingNumber = fragments.nextNumber();
@@ -180,6 +184,7 @@ public final class Session {
             say(Fragments.landed(flyingNumber));
             if (flyingNumber == THIRD_FRAGMENT) {                    // all three puzzles done: the shadow comes for him
                 chaseArmed = true;
+                Sound.play("frag3_drone");
                 past.dismissRemnants();                              // and the parents fade away for good
             }
         }
@@ -200,6 +205,7 @@ public final class Session {
     public void update(double dt, Input in) {
         clock += dt;
         if (toastT > 0) toastT -= dt;
+        updateSound();                                                // first: the returns below must not skip it
         if (view == null && !scenePlaying()) banner.tick(dt);          // it only counts down while it can be seen
         in.origin(0, 0);
         if (DEBUG_SKIP && debugJump(in)) return;
@@ -221,10 +227,44 @@ public final class Session {
         if (panel.notesOpen()) { if (in.tapBack()) panel.closeNotes(); return; }   // the notes are on top: they take the keys, not the puzzle under them
         if (view != null) { updateView(dt, in, hidden); return; }
         if (fragmentOnTheWay()) { freezePlayer(); return; }                 // he stands still until the glass has landed and its flash is over
-        if (in.tapBack()) { inv.deselect(); return; }
-        if (in.tappedKey(KeyEvent.VK_B)) { world.goBack(player); return; }                          // DSA: stack of rooms
+        if (in.tapBack()) { if (inv.selected() != null) Sound.play("bag_putaway"); inv.deselect(); return; }
+        if (in.tappedKey(KeyEvent.VK_B)) { if (world.goBack(player)) Sound.play("door_close"); return; }                          // DSA: stack of rooms
         if (in.tappedKey(KeyEvent.VK_T)) targetIndex = (targetIndex + 1) % world.roomIds().size();  // DSA: BFS target
         updateWalking(in);
+    }
+
+    /**
+     * The music and the loops that should sound now, worked out fresh every frame from the state of the game, so a loop never outlives
+     * its reason (an Esc, a door, a jump key). And a tiny tick when a "press E" prompt appears.
+     */
+    private void updateSound() {
+        Sound.music(musicNow());
+        if (view instanceof RadioView && !radio.isSolved()) Sound.loop("radio_static");
+        if (nearDoor != null && nearDoor.whispers() || nearUse != null && rules.shadowed(nearUse.getId())) Sound.loop("shadow_whisper");
+        if (fragFx != null && fragFx.hanging()) Sound.loop("frag_shimmer");
+        if (chase.shadowNear(player, world.getCurrent())) Sound.loop("chase_heartbeat");
+        Sound.endFrame();
+        String p = view == null ? prompt() : null;
+        if (p != null && lastPrompt == null) Sound.play("prompt_tick");
+        lastPrompt = p;
+    }
+
+    /** The music for where the story is: the quiet Present, the darkening, the Past, the chase, the hidden room, the boss, the end. */
+    private String musicNow() {
+        if (prologue.inPresent()) return prologue.blackingOut() ? null : prologue.remembered() > 0 ? "music/darkening" : "music/present_room";
+        if (boss.active()) return boss.won() ? "music/ending" : BOSS_MUSIC[Math.min(boss.phase(), BOSS_MUSIC.length - 1)];
+        if (chase.active()) return "music/chase";
+        if (world.getCurrent().getId().equals(MemoryRoom.ID)) return "music/hidden_room";
+        return "music/past";
+    }
+
+    /** One tick of walking; a footstep sounds when a foot comes down and he really moved (not while he pushes against a wall). */
+    private void walk(int dx, int dy, Room room, String stepSound) { walk(dx, dy, room, stepSound, Player.SPEED); }
+
+    private void walk(int dx, int dy, Room room, String stepSound, int speed) {
+        int x = player.getX(), y = player.getY();
+        player.step(dx, dy, room, speed);
+        if ((player.getX() != x || player.getY() != y) && player.footDown()) Sound.play(stepSound);
     }
 
     /** F9 / F10 / F11 jump to the chase / hidden room / boss. True if one was pressed. */
@@ -279,13 +319,14 @@ public final class Session {
         Room room = world.getCurrent();
         int[] d = direction(in);
         int dx = d[0], dy = d[1];
-        player.step(dx, dy, room);
+        walk(dx, dy, room, inPresent() ? "step_present" : "step_wood");
         room.updateRemnants(player.getBounds());                            // the parents fade away when he comes near
 
         // an open door is walked through; a locked one is a wall until the key has been used on it
         Door door = room.doorTouching(player.getBounds());
         if (door != null && !door.isLocked() && (dx != 0 || dy != 0)) {
             world.travel(door, player); nearUse = null; nearDoor = null;
+            Sound.play("door_open");
             if (world.getCurrent().getId().equals(TangledRoom.ID)) boss.start(player);   // through the door from the hidden room
             return;
         }
@@ -293,7 +334,7 @@ public final class Session {
         findNearThings(room, in);
         if (in.clicked() && hoverUse != null) { use(hoverUse); return; }
         if (!in.tapAct()) return;
-        if (nearDoor != null) say(rules.door(nearDoor, inv.selected()).message);
+        if (nearDoor != null) { Interactions.Result r = rules.door(nearDoor, inv.selected()); say(r.message); Sound.play(r.sound); }
         else if (nearUse != null) use(nearUse);
     }
 
@@ -327,24 +368,26 @@ public final class Session {
         Objectives.Objective o = objectives.firstVisit(world.getCurrent().getId());
         if (o == null) return;
         banner.show(o.room, o.title);
+        Sound.play("objective_chime");
         panel.notesUpdated();                                            // the objective is now in the notebook
     }
 
     private MemoryRoom memoryRoom() { return (MemoryRoom) past.getRoom(MemoryRoom.ID); }
 
     // ------------------------------------------------------------------ the chase and the boss
-    /** The chase: walking only (no E, no bag); every door goes through Chase.travel, which decides where it leads. */
+    /** The chase: walking and Shift to sprint (no E, no bag); every door goes through Chase.travel, which decides where it leads. */
     private void updateChase(double dt, Input in) {
         clearFocus();
         inv.deselect();
         if (panel.notesOpen()) panel.closeNotes();
+        int[] d = direction(in);
+        int dx = d[0], dy = d[1];
+        chase.steer(in.run(), dx != 0 || dy != 0);
         chase.update(dt, player, world);
         say(chase.takeMessage());
         if (!chase.running()) return;
         Room room = world.getCurrent();
-        int[] d = direction(in);
-        int dx = d[0], dy = d[1];
-        player.step(dx, dy, room);
+        walk(dx, dy, room, chase.sprinting() ? "step_run" : "step_wood", chase.playerSpeed());
         Door door = room.doorTouching(player.getBounds());
         if (door != null && !door.isLocked() && (dx != 0 || dy != 0)) {
             chase.travel(door, player, world);
@@ -368,7 +411,7 @@ public final class Session {
         say(boss.takeMessage());
         if (boss.playing()) return;
         int[] d = direction(in);
-        if (boss.mayStep()) player.step(d[0], d[1], world.getCurrent());       // carrying a memory makes him slower
+        if (boss.mayStep()) walk(d[0], d[1], world.getCurrent(), "step_run");       // carrying a memory makes him slower
         if (in.tapAct()) say(boss.use(player));
     }
 
@@ -382,7 +425,7 @@ public final class Session {
         past.dismissRemnants();
         for (int i = 0; i < 3; i++) if (!inv.has(Fragments.ITEMS[i].id) && !picture.isPlaced(i)) inv.add(Fragments.item(i, fragments.nextNumber()));
         if (to == 1) { chase.start(); return; }
-        chase.skip();
+        chase.skip(past);
         MemoryRoom m = memoryRoom();
         if (to == 2) {
             world.enterAt(MemoryRoom.ID, player, MemoryRoom.ARRIVE_X, MemoryRoom.ARRIVE_Y);
@@ -464,6 +507,7 @@ public final class Session {
         }
         drawObjective(vg);
         boss.drawHud(vg);
+        chase.drawHud(vg);
         if (boss.ended()) Fx.textC(vg, "To be continued...", Screen.VIEW_W / 2.0, Screen.VIEW_H / 2.0, Fx.PALE);   // STORY: the end
         if (panel.notesOpen()) panel.renderNotes(vg);
         vg.dispose();
@@ -472,10 +516,10 @@ public final class Session {
         if (fragFx != null) fragFx.render(g);                       // on top of everything, even the bag it flies into
     }
 
-    /** The objective notice, top left (below the hearts in the boss fight): it slides in, waits, and slides out. */
+    /** The objective notice, top left (below the hearts in the chase and the boss fight): it slides in, waits, and slides out. */
     private void drawObjective(Graphics2D g) {
         if (view != null || scenePlaying()) return;
-        banner.draw(g, 4, boss.active() ? 26 : 4);
+        banner.draw(g, 4, boss.active() || chase.active() ? 30 : 4);
     }
 
     /** The prompt line for whatever the mouse is over or the player is next to, or null. */

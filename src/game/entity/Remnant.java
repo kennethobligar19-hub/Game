@@ -1,5 +1,6 @@
 package game.entity;
 
+import game.Sound;
 import java.awt.AlphaComposite;
 import java.awt.Composite;
 import java.awt.Graphics2D;
@@ -64,7 +65,9 @@ public class Remnant extends Entity implements Comparable<Remnant> {
         Rectangle me = getBounds();
         int dx = Math.max(0, Math.max(me.x - (player.x + player.width), player.x - (me.x + me.width)));
         int dy = Math.max(0, Math.max(me.y - (player.y + player.height), player.y - (me.y + me.height)));
-        if (Math.hypot(dx, dy) <= NOTICE) vanish();
+        if (Math.hypot(dx, dy) > NOTICE || fadeStart >= 0) return;
+        vanish();
+        Sound.play("remnant_fade");                         // only here: dismissing every room at once stays quiet
     }
 
     /** 1 = fully there, 0 = gone, at the given time (ms). */

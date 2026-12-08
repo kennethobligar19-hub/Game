@@ -11,13 +11,16 @@ import game.world.ShadowDoor;
  * The one exception is the bathroom mirror: its three things are dragged onto the glass from inside its screen (placeOnMirror).
  */
 public final class Interactions {
-    /** What happened: a line to show, whether to open the water puzzle, whether a door may be walked through. */
+    /** What happened: a line to show, whether to open the water puzzle, whether a door may be walked through, and the sound to play (or null). */
     public static final class Result {
         /** Screens the rules can ask the scene to open. */
         public static final String WATER = "water", SAFE = "safe", PEGS = "pegs", RADIO = "radio", PAINTING = "painting", PAPER = "paper", MIRROR = "mirror";
-        public final String message, view; public final boolean openPuzzle, passDoor;
+        public final String message, view, sound; public final boolean openPuzzle, passDoor;
         Result(String message, boolean openPuzzle, boolean passDoor) { this(message, openPuzzle ? WATER : null, passDoor); }
-        Result(String message, String view, boolean passDoor) { this.message = message; this.view = view; this.openPuzzle = WATER.equals(view); this.passDoor = passDoor; }
+        Result(String message, String view, boolean passDoor) { this(message, view, passDoor, null); }
+        private Result(String message, String view, boolean passDoor, String sound) { this.message = message; this.view = view; this.openPuzzle = WATER.equals(view); this.passDoor = passDoor; this.sound = sound; }
+        /** The same result, with a sound (a name in res/sound/, played by the scene: the rules only choose it). */
+        Result withSound(String s) { return new Result(message, view, passDoor, s); }
     }
     private final Inventory inv;
     private final WaterPuzzle puzzle;
@@ -72,12 +75,12 @@ public final class Interactions {
         if (cupTaken) return say("Only plates and bowls are left.");
         cupTaken = true;
         inv.add(Items.CUP);
-        return say("In the dish drawer, behind the plates, is a drinking glass. You take it.");
+        return say("In the dish drawer, behind the plates, is a drinking glass. You take it.").withSound("item_pickup");
     }
 
     private Result useSink(Item selected) {
         if (selected == null) return say("The tap runs clear. You need something to hold the water.");
-        if (selected == Items.CUP) { inv.replace(Items.CUP.id, Items.CUP_WATER); return say("You fill the glass with water."); }
+        if (selected == Items.CUP) { inv.replace(Items.CUP.id, Items.CUP_WATER); return say("You fill the glass with water.").withSound("water_pour"); }
         if (selected == Items.CUP_WATER) return say("The glass is already full.");
         return say("That doesn't belong under the tap.");
     }
@@ -88,14 +91,14 @@ public final class Interactions {
             if (selected == null) return say("A shadow lies over the table. Something from the bathroom might drive it back.");
             if (!selected.id.equals(TABLE_KEY)) return say(ShadowDoor.UNMOVED);
             tableFreedAt = System.currentTimeMillis();         // the fragment is NOT used up (the photo frame needs it)
-            return say(ShadowDoor.FREED);
+            return say(ShadowDoor.FREED).withSound("shadow_lifted");
         }
         if (selected == Items.CUP_WATER) {
             if (puzzle.started()) return say("The vessels already have water to work with.");
             puzzle.start();
             inv.remove(Items.CUP_WATER.id);                       // the glass has done its job
             inv.deselect();
-            return new Result("You pour the water in. The vessels fill up and the puzzle begins.", true, false);
+            return new Result("You pour the water in. The vessels fill up and the puzzle begins.", true, false).withSound("water_pour");
         }
         if (selected == Items.CUP) return say("The glass is empty.");
         if (selected != null) return noUse();
@@ -116,7 +119,7 @@ public final class Interactions {
         if (paperTaken) return say("Only old folders are left.");
         paperTaken = true;
         inv.add(Items.CODE_PAPER);
-        return show("Behind the folders is a crumpled paper. You take it and smooth it out.", Result.PAPER);
+        return show("Behind the folders is a crumpled paper. You take it and smooth it out.", Result.PAPER).withSound("item_pickup");
     }
 
     private Result useSafe(Item selected) {
@@ -174,9 +177,9 @@ public final class Interactions {
         if (!available(id)) return say(null);
         if (selected != null) return noUse();
         switch (id) {
-            case "hairtie_spot": tieTaken = true;   inv.add(Items.HAIR_TIE); return say("A blue hair tie lies on the blanket, as if you had just put it down. You take it.");
-            case "id_spot":      idTaken = true;    inv.add(Items.ID_CARD);  return say("Your ID lies on the sofa cushion, its strap curled beside it. You take it.");
-            default:             shoesTaken = true; inv.add(Items.SHOES);    return say("A pair of black shoes lies beside the chair, one on its side. You take them.");
+            case "hairtie_spot": tieTaken = true;   inv.add(Items.HAIR_TIE); return say("A blue hair tie lies on the blanket, as if you had just put it down. You take it.").withSound("item_pickup");
+            case "id_spot":      idTaken = true;    inv.add(Items.ID_CARD);  return say("Your ID lies on the sofa cushion, its strap curled beside it. You take it.").withSound("item_pickup");
+            default:             shoesTaken = true; inv.add(Items.SHOES);    return say("A pair of black shoes lies beside the chair, one on its side. You take them.").withSound("item_pickup");
         }
     }
 
@@ -186,9 +189,9 @@ public final class Interactions {
         if (selected != null && selected.id.equals(d.getLockItem())) {
             d.unlock();
             if (d.usesUpItem()) inv.remove(selected.id);          // a key is used up; a memory fragment stays (the photo frame needs it)
-            return say(d.unlockedMessage());
+            return say(d.unlockedMessage()).withSound(d.unlockSound());
         }
-        if (selected == null) return say(d.getLockMessage());
-        return say(d.wrongItemMessage());
+        if (selected == null) return say(d.getLockMessage()).withSound("door_locked");
+        return say(d.wrongItemMessage()).withSound("door_locked");
     }
 }

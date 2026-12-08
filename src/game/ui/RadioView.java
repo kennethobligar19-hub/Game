@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.radio.Dial;
 import game.puzzle.radio.Radio;
@@ -28,12 +29,16 @@ public final class RadioView implements View {
     private static final int KX = 216, KY = 122, KR = 11;
 
     private void tune(int stop) {
-        if (radio.isSolved() || stop < 0 || stop >= Dial.STOPS) return;
+        if (radio.isSolved() || stop < 0 || stop >= Dial.STOPS || stop == radio.dial().getStop()) return;
         radio.use("dial", String.valueOf(stop));
+        Sound.play("radio_dial");
     }
     private void lock() {
+        boolean was = radio.isSolved();
         String m = radio.use("knob", "");
-        if (radio.crackled()) crackleT = 0.6;
+        if (radio.crackled()) { crackleT = 0.6; Sound.play("radio_crackle"); }
+        else if (!was && radio.isSolved()) Sound.play("radio_music");     // the static (a loop in Session) stops by itself
+        else if (!was) Sound.play("radio_dial");
         say(m);
     }
 
