@@ -147,19 +147,19 @@ final class EndgameChecks {
         for (int i = 0; i < 120; i++) sh.chase(far, hub);
         int moved = Math.abs(sh.getX() - 30) + Math.abs(sh.getY() - 64);
         check(moved > 150 && moved < 240, "a shadow at the old speed does about 1.5 px a tick (" + moved + " px in 120 ticks)");
-        Shadow fast = new Shadow(); fast.place(30, 64); fast.setSpeed(2.2);
+        Shadow fast = new Shadow(); fast.place(30, 64); fast.setSpeed(1.925);
         for (int i = 0; i < 100; i++) fast.chase(far, hub);
         moved = Math.abs(fast.getX() - 30);
-        check(moved > 100 * Player.SPEED && moved < 100 * Player.SPRINT, "round 1's shadow (2.2 px a tick) outruns a walk and loses to a sprint (" + moved + " px in 100 ticks)");
+        check(moved > 100 * Player.SPEED && moved < 100 * Player.SPRINT, "round 1's shadow (1.925 px a tick) outruns a walk and loses to a sprint (" + moved + " px in 100 ticks)");
         Player walker = new Player(100, 64);
-        Shadow chaser = new Shadow(); chaser.place(60, 64); chaser.setSpeed(2.4);
+        Shadow chaser = new Shadow(); chaser.place(60, 64); chaser.setSpeed(2.1);
         for (int i = 0; i < 80; i++) { walker.step(1, 0, hub); chaser.chase(walker, hub); }
         check(walker.getX() - chaser.getX() < 25, "... and it closes in on him while he walks away (" + (walker.getX() - chaser.getX()) + " px behind after 80 ticks, from 40)");
         Player straight = new Player(100, 64), slant = new Player(100, 64);
         Room bare = new LivingRoom();                                     // a fresh room: no chase doors or fallen furniture in the way
         for (int i = 0; i < 40; i++) { straight.step(1, 0, bare); slant.step(1, 1, bare); }
         double run = straight.getX() - 100, slantRun = Math.hypot(slant.getX() - 100, slant.getY() - 64);
-        check(run < 40 * 2 && Math.abs(run - slantRun) <= 2, "he walks a little slower than 2 px a tick, and as fast along a diagonal as straight on (" + run + " vs " + Math.round(slantRun) + " px in 40 ticks)");
+        check(run < 40 * 2 && Math.abs(run - slantRun) <= 2, "he walks a little slower than 2 px a tick (1.75), and as fast along a diagonal as straight on (" + run + " vs " + Math.round(slantRun) + " px in 40 ticks)");
 
         // play it: the intro, then the run
         Chase c = new Chase();

@@ -75,7 +75,7 @@ public final class Chase {
 
     // ---- per round (1, 2, 3) ----
     private static final double[] FOLLOW_DELAY = {1.6, 1.2, 0.8};   // the shadow comes through a door this long after the MC
-    private static final double[] SHADOW_SPEED = {2.2, 2.4, 2.6};   // px a tick (the MC walks 2, sprints 3)
+    private static final double[] SHADOW_SPEED = {1.925, 2.1, 2.275};   // px a tick (the MC walks 1.75, sprints 3): 1.1, 1.2 and 1.3 times a walk
     private static final double[] LUNGE_COOL = {3.0, 2.5, 2.0};     // seconds between two lunges
     private static final int[] LIGHT_MAX = {95, 80, 68};             // how far the MC can see at the start of the round (px)
     // ---- the light ----

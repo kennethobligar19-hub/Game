@@ -20,7 +20,7 @@ final class CameraPhase extends BossPhase {
     /** The dark patches that hide the MC: x, y, w, h (room px). */
     static final int[][] DARK_PATCHES = {{88, 156, 28, 22}, {40, 128, 28, 22}, {84, 100, 28, 22}, {150, 118, 28, 22}, {176, 150, 28, 22}, {240, 100, 28, 22}};
     private static final int FW = 64, FH = 48;                     // the frame's size
-    private static final double CREEP = 80;                        // px a second the frame moves (the MC walks 120, carrying 90)
+    private static final double CREEP = 70;                        // px a second the frame moves (the MC walks 109, carrying 82)
     private static final double SEARCH = 40;                       // px it sweeps either way around where it last saw the MC
     private static final double CHARGE = 1.0, DRAIN = 1.0;         // seconds to fill the charge in the frame / to drain it out of it
     private static final double DAZZLE = 0.9;                      // after a flash the frame stands still this long

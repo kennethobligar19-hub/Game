@@ -106,7 +106,7 @@ final class FloorPhase extends BossPhase {
         for (int c = 0; c < COLS; c++)
             for (int r = TOP_ROW; r < ROWS; r++) {
                 if (crack[c][r] > 0 || hole[c][r] > 0) continue;
-                int x = c * TILE + 4, y = r * TILE + 4;            // even, like every step the MC walks (2 px), with the MC's middle in the tile
+                int x = c * TILE + 4, y = r * TILE + 4;            // even (the MC's steps are 1 or 2 px), with the MC's middle in the tile
                 if (room.isBlocked(new Rectangle(x, y, b.width, b.height))) continue;
                 double d = Math.hypot(x - b.x, y - b.y);
                 if (d < best) { best = d; bestX = x; bestY = y; }
