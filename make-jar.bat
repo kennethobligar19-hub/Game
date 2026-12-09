@@ -11,7 +11,7 @@ set "root=%CD%\"
     echo !p:\=/!
 )) > build\sources.txt
 javac -d build @build\sources.txt || (pause & exit /b 1)
-rmdir /s /q build\game\test
+if exist build\game\test rmdir /s /q build\game\test
 echo Main-Class: game.Main> build\manifest.txt
 jar --create --file Tuktok.jar --manifest build\manifest.txt -C build game || (pause & exit /b 1)
 rmdir /s /q build

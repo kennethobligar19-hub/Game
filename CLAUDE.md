@@ -1,7 +1,0 @@
-- All dialogue lives in `res/script/script.txt` and the scenes in `src/game/story/StoryScenes.java`; `docs/GAME.md` maps the story.
-- Read `docs/RULES.md` before adding or changing anything in the code.
-- Write new code, tests and tools in Java only, never Python or another language.
-- Run the game from this folder, because its art is loaded from `res/`.
-- Use only colours from the shared 32-colour palette listed in `docs/ART_AND_SOUND.md`.
-- Run `tools.MakeEndgameArt` after the other `Make*Art` tools, since it cuts from their art.
-- Run `java -Djava.awt.headless=true -cp out game.test.PuzzleTest` to test puzzles without a window.
