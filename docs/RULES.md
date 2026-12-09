@@ -780,3 +780,6 @@ In the siren scene the blue light looked dimmer than the red one (the same dots,
 
 ## 35. Chase and boss retuned for the walk of 1.75
 The walk went from 2 to 1.75 px a tick, which made the shadow relatively faster (1.26 / 1.37 / 1.49 times a walk instead of 1.1 / 1.2 / 1.3) and let the carrying MC keep pace with the camera's frame. The old ratios are restored: `Chase.SHADOW_SPEED` is now {1.925, 2.1, 2.275} and `CameraPhase.CREEP` is 70 (the MC walks about 109 px/s, carrying 82). The sprint (3) is unchanged, so it now beats the shadow by a larger margin. The wind, the floor and the sweep need no change. Java only: `story/Chase`, `story/boss/CameraPhase`, comments in `FloorPhase`, and the numbers in `EndgameChecks`.
+
+## 36. The camera frame can be lost
+In the boss's photo phase the frame used to search around where it last saw the MC for as long as the MC stayed in a dark patch, so it was very hard to shake. Now, after `CameraPhase.LOSE_AFTER` (1.5 s) hidden, it gives up and wanders around the top of the room (`HOME_X/HOME_Y`); it sees the MC again the moment the MC steps out of the patch. Java only: `story/boss/CameraPhase` (a `hiddenT` timer and a third target in the same chase-or-search choice).

@@ -12,7 +12,8 @@ import java.awt.Rectangle;
  *
  * A viewfinder frame drifts over the room toward the MC, a little slower than the MC walks. While the middle of the MC is inside it,
  * a charge fills; when it is full the camera flashes and the MC loses a heart. Out of the frame the charge drains again.
- * The dark patches on the floor hide the MC: the frame cannot see the MC in one, and it only searches around where it last saw the MC.
+ * The dark patches on the floor hide the MC: the frame cannot see the MC in one, and it only searches around where it last saw the MC;
+ * after LOSE_AFTER s of that it gives up and wanders back to the top of the room (it sees the MC again the moment the MC steps out).
  * The photo lies at BossFight.SPOTS[0]; the MC sneaks there from patch to patch and carries it back (slower, so it catches up).
  * ENCAPSULATION: the frame, the charge and the dazzle are private; tests read charge() only.
  */
@@ -22,19 +23,21 @@ final class CameraPhase extends BossPhase {
     private static final int FW = 64, FH = 48;                     // the frame's size
     private static final double CREEP = 70;                        // px a second the frame moves (the MC walks 109, carrying 82)
     private static final double SEARCH = 40;                       // px it sweeps either way around where it last saw the MC
+    private static final double LOSE_AFTER = 1.5;                  // hidden this long (s) and it gives up, and drifts back to the top of the room
+    private static final double HOME_X = 160, HOME_Y = 56;
     private static final double CHARGE = 1.0, DRAIN = 1.0;         // seconds to fill the charge in the frame / to drain it out of it
     private static final double DAZZLE = 0.9;                      // after a flash the frame stands still this long
     private static final int FLASH_PEAK = 170;
 
     private double fx, fy;                                         // the middle of the frame
     private double seenX, seenY;                                   // where it last saw the MC
-    private double charge, dazzled;
+    private double charge, dazzled, hiddenT;                       // hiddenT: how long the MC has been out of sight
 
     CameraPhase(BossFight fight) { super(fight); }
 
     @Override
     void reset() {
-        fx = 160; fy = 56;
+        fx = HOME_X; fy = HOME_Y; hiddenT = 0;
         seenX = BossFight.START_X; seenY = BossFight.START_Y;
         charge = 0; dazzled = 0;
     }
@@ -55,9 +58,11 @@ final class CameraPhase extends BossPhase {
         boolean hidden = hidden(p);
         if (!hidden) { seenX = b.getCenterX(); seenY = b.getCenterY(); }
         dazzled -= dt;
+        hiddenT = hidden ? hiddenT + dt : 0;
         if (dazzled <= 0) {                                        // it goes for the MC, or searches around where the MC vanished
-            double tx = hidden ? seenX + Math.sin(clock * 1.3) * SEARCH : seenX;
-            double ty = hidden ? seenY + Math.cos(clock * 0.9) * SEARCH * 0.6 : seenY;
+            boolean gaveUp = hiddenT >= LOSE_AFTER;                // it has lost the MC: back to wandering at the top
+            double tx = gaveUp ? HOME_X + Math.sin(clock * 0.7) * SEARCH : hidden ? seenX + Math.sin(clock * 1.3) * SEARCH : seenX;
+            double ty = gaveUp ? HOME_Y + Math.cos(clock * 0.5) * SEARCH * 0.3 : hidden ? seenY + Math.cos(clock * 0.9) * SEARCH * 0.6 : seenY;
             double dx = tx - fx, dy = ty - fy, d = Math.hypot(dx, dy), step = Math.min(d, CREEP * dt);
             if (d > 0) { fx += dx / d * step; fy += dy / d * step; }
             fx = Math.max(FW / 2.0, Math.min(320 - FW / 2.0, fx));
