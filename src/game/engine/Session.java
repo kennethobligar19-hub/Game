@@ -587,6 +587,8 @@ public final class Session {
     /** The Present again, just woken: the key is about to fall. */
     private void wakeHome() {
         night.skipToAwake();
+        for (int i = 0; i < 4; i++) inv.remove(Fragments.ITEMS[i].id);        // the glass stays behind in the Past: nothing of it comes home
+        delivery.clear();
         world = present;
         world.enterAt(PresentLivingRoom.ID, player, ThatNight.WAKE_X, ThatNight.WAKE_Y);
         prologue.backHome();

@@ -783,3 +783,9 @@ The walk went from 2 to 1.75 px a tick, which made the shadow relatively faster 
 
 ## 36. The camera frame can be lost
 In the boss's photo phase the frame used to search around where it last saw the MC for as long as the MC stayed in a dark patch, so it was very hard to shake. Now, after `CameraPhase.LOSE_AFTER` (1.5 s) hidden, it gives up and wanders around the top of the room (`HOME_X/HOME_Y`); it sees the MC again the moment the MC steps out of the patch. Java only: `story/boss/CameraPhase` (a `hiddenT` timer and a third target in the same chase-or-search choice).
+
+## 37. The glass stays behind in the Past
+Back in the Present after the boss, no memory glass is left in the bag and no fragment animation is pending: `Session.wakeHome` removes all four fragments and clears the delivery. (The goal line and the notebook already show nothing about fragments in the Present.) Java only: `engine/Session`, and one new check in `HomeChecks`.
+
+## 38. Waking in the Present: where the MC passed out
+After the boss and that night, the MC wakes in the Present exactly where the MC passed out at the start (in front of the old clock, `Prologue.FALL_X/Y`). `ThatNight.WAKE_X/Y` now simply are those two numbers, so the two places can never drift apart (before, the wake spot was by the front door). Java only: `story/scenes/ThatNight`, one check in `HomeChecks`.

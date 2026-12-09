@@ -45,6 +45,10 @@ final class HomeChecks {
         List<String> texts = new ArrayList<>();
 
         check(s.inPresent() && s.darkness() == 0 && living.getDoors().isEmpty(), "just woken in the Present: no dream effect, and every doorway is still shut");
+        boolean glassLeft = false;
+        for (int i = 0; i < 4; i++) glassLeft |= inv.has(game.puzzle.Fragments.ITEMS[i].id);
+        check(!glassLeft, "the memory glass stays behind in the Past: none of it is in the bag back in the Present");
+        check(s.player().getX() == game.story.scenes.Prologue.FALL_X && s.player().getY() == game.story.scenes.Prologue.FALL_Y, "back in the Present the MC lies where the MC passed out at the start (in front of the old clock)");
         Sound.clearLog();
         runFrames(s, in, box, texts, 60 * 8);
         check(!living.getDoors().isEmpty() && Sound.recent().contains("key_drop") && texts.contains(game.story.Script.text("KEY_1")),

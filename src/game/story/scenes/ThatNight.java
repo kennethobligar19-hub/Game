@@ -36,8 +36,8 @@ import java.util.List;
 public final class ThatNight {
     /** Where the MC is kept, unseen, while a scene plays (the bedroom doorway of the living room). */
     public static final int AWAY_X = 12, AWAY_Y = 59;
-    /** Where the MC lies in the Present before standing up (by the sofa, where the Prologue's collapse left them). */
-    public static final int WAKE_X = 154, WAKE_Y = 176;
+    /** Where the MC lies in the Present before standing up: exactly where the MC passed out at the start (in front of the old clock). */
+    public static final int WAKE_X = Prologue.FALL_X, WAKE_Y = Prologue.FALL_Y;
     private static final BufferedImage PAPA_SHEET = Images.load("res/images/npc/father_walk.png"), PAPA_SOFA = Images.load("res/images/npc/father_sofa.png");
     /** The stranger: the chase's shadow with blue eyes (its red core and its glow swapped), so it is another shadow, not the MC's. */
     private static final BufferedImage STRANGER_SHEET = Actor.recoloured(Images.load("res/images/endgame/shadow.png"),
