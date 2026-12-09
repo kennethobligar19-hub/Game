@@ -1,21 +1,13 @@
 package game.test;
 
-import game.story.boss.BossFight;
 import game.ui.Input;
 import game.Sound;
 import game.puzzle.*;
-import game.puzzle.dots.*;
-import game.rooms.LivingRoom;
-import game.rooms.PresentLivingRoom;
-import game.rooms.TangledRoom;
 import game.world.Door;
-import game.world.World;
 import game.engine.Session;
 import java.awt.event.KeyEvent;
 import java.util.*;
 import static game.test.PuzzleTest.*;
-import static game.test.EndgameChecks.*;
-import static game.test.NightChecks.*;
 
 /** The mix of the sounds and what the game plays. Run through game.test.PuzzleTest. */
 @SuppressWarnings("unchecked")
@@ -64,17 +56,14 @@ final class SoundChecks {
         boolean on = Sound.loopsNow().contains("radio_static");
         Sound.endFrame();
         check(on && Sound.loopsNow().isEmpty(), "a loop runs while it is asked for every frame, and stops the frame it is not");
-        Sound.clearLog(); Sound.music("music/past"); Sound.music("music/past");
+        Sound.music("music/none"); Sound.clearLog(); Sound.music("music/past"); Sound.music("music/past");
         check(Sound.recent().size() == 1 && "music/past".equals(Sound.musicNow()), "asking for the music that plays changes nothing");
         mixChecks();
 
-        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
-        World past = new World(); past.addRoom(new LivingRoom()); past.start(LivingRoom.ID);
-        Session s = new Session(present, past);
+        Session s = freshGame();
         game.ui.Input in = new game.ui.Input();
-        skipOpening(s, in);
         s.update(0.016, in);
-        check("music/present_room".equals(Sound.musicNow()), "the Present starts near silent (its room tone)");
+        check("music/past".equals(Sound.musicNow()), "the house plays its music from the start");
         fragQueue(s).add(Fragments.RADIO);
         Sound.clearLog();
         boolean shimmered = false;
@@ -86,7 +75,22 @@ final class SoundChecks {
         in.keyPressed(key(true, KeyEvent.VK_LEFT));
         Sound.clearLog();
         for (int i = 0; i < 40; i++) s.update(0.016, in);
-        check(Collections.frequency(Sound.recent(), "step_present") >= 2, "walking in the Present: a heavy footstep every few ticks");
+        check(Collections.frequency(Sound.recent(), "step_wood") >= 2, "walking: a wooden footstep every few ticks");
+        for (String step : new String[]{"step_wood", "step_run"}) {
+            java.util.Set<String> used = new java.util.HashSet<>();
+            boolean repeated = false;
+            String before = "";
+            for (int i = 0; i < 100; i++) {
+                String now = Sound.take(step);
+                repeated |= now.equals(before);
+                used.add(now);
+                before = now;
+            }
+            boolean there = true;
+            for (String name : used) there &= new java.io.File("res/sound/" + name + ".wav").isFile();
+            check(used.size() == 3 && !repeated && there, step + ": three takes, never the same twice running " + used);
+        }
+        check(Sound.take("door_open").equals("door_open"), "a sound with one take is just itself");
 
         Inventory bag = new Inventory();
         Interactions r = new Interactions(bag, new WaterPuzzle());
@@ -95,15 +99,6 @@ final class SoundChecks {
         Door shadowed = new game.world.ShadowDoor(0, 0, 8, 32, game.world.Direction.WEST, "x", 0, 0, radioPiece.id, "A shadow.");
         check("shadow_lifted".equals(r.door(shadowed, radioPiece).sound), "a shadowed door crumbles away with its own sound (Door.unlockSound is overridden)");
         check("item_pickup".equals(r.use("dishes", null).sound), "taking the glass from the drawer makes a pickup sound");
-
-        game.story.boss.BossFight boss = new game.story.boss.BossFight();
-        World ew = endgameWorld();
-        ew.enterAt(TangledRoom.ID, s.player(), game.story.boss.BossFight.START_X, game.story.boss.BossFight.START_Y);
-        Set<String> fight = new HashSet<>();
-        boss.start(s.player());
-        for (int i = 0; i < 1500; i++) { Sound.clearLog(); boss.update(0.016, s.player(), ew.getCurrent()); fight.addAll(Sound.recent()); }
-        check(fight.containsAll(List.of("shadow_appear", "boss_flash_charge", "boss_flash", "player_hurt")),
-                "the boss (he stands still): it appears with a growl, the camera charges and flashes, and he is hurt " + fight);
     }
 
 

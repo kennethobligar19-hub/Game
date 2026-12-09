@@ -11,6 +11,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -33,7 +34,8 @@ import javax.sound.sampled.LineListener;
  *
  * ENCAPSULATION: the cache, the running loops and the log are private; callers only name sounds, and recent() hands out a copy.
  * DSA: a HashMap cache of the decoded files (a missing one is remembered as missing, so the disk is read once per name); the loops asked
- * for this frame (a Set) are compared with the ones running (a Map): start what is new, stop what is gone; a bounded ArrayDeque log.
+ * for this frame (a Set) are compared with the ones running (a Map): start what is new, stop what is gone; a bounded ArrayDeque log;
+ * a Map from a sound to its takes, picked at random but never the same one twice running (a step forward of 1 to n-1, modulo n).
  */
 public final class Sound {
     private static final String DIR = System.getProperty("sound.root", "res/sound/");
@@ -46,11 +48,16 @@ public final class Sound {
      * Applied to the samples, so it can also turn up (the line's own gain control only goes about +6 dB). A file not listed stays as it is.
      */
     private static final Map<String, Double> MIX = Map.ofEntries(
-        Map.entry("music/present_room", 14.0), Map.entry("music/past", 5.0), Map.entry("music/hidden_room", 6.0), Map.entry("music/ending", 6.0),
+        Map.entry("music/past", 5.0), Map.entry("music/ending", 6.0),
         Map.entry("music/boss", -6.0), Map.entry("music/boss_2", -6.0), Map.entry("music/boss_3", -6.0),
-        Map.entry("radio_static", 12.0), Map.entry("radio_crackle", -11.0), Map.entry("radio_dial", 6.0), Map.entry("radio_music", 6.0),
-        Map.entry("siren", 5.0), Map.entry("winded", 14.0),                   // the siren is the only sound in its scene; the breathing came out very quiet
-        Map.entry("gunshot", 14.0), Map.entry("front_knock", 6.0), Map.entry("sofa_stuff", 14.0), Map.entry("phone_dial", 8.0));   // that night (quiet takes)
+        Map.entry("gunshot", 14.0), Map.entry("front_knock", 6.0),
+        Map.entry("radio_static", 12.0), Map.entry("radio_crackle", -11.0), Map.entry("radio_dial", 6.0), Map.entry("radio_music", 6.0));
+    /** Sounds heard over and over have a few takes (tools/MakeSounds makes the extra ones by changing the pitch). */
+    private static final String[] WALK_SOUNDS = {"step_wood", "step_wood_2", "step_wood_3"};
+    private static final String[] RUN_SOUNDS = {"step_run", "step_run_2", "step_run_3"};
+    private static final Map<String, String[]> TAKES = Map.of(WALK_SOUNDS[0], WALK_SOUNDS, RUN_SOUNDS[0], RUN_SOUNDS);
+    private static final Map<String, Integer> LAST_TAKE = new HashMap<>();   // which take each one played last
+    private static final Random RANDOM = new Random();
     /** Loops are blended over this many seconds where they wrap, so the jump from the last sample to the first never clicks. */
     private static final double SEAM = 0.015;
     /** No sound is turned up past this peak (about -1 dB). */
@@ -103,6 +110,19 @@ public final class Sound {
 
     public static void play(String name) { play(name, 1); }
 
+    /**
+     * Which file to play for `name`: for a sound with several takes one at random, never the same twice running; otherwise the name
+     * itself. Public for the test.
+     */
+    public static synchronized String take(String name) {
+        String[] takes = TAKES.get(name);
+        if (takes == null) return name;
+        Integer last = LAST_TAKE.get(name);
+        int next = last == null ? RANDOM.nextInt(takes.length) : (last + 1 + RANDOM.nextInt(takes.length - 1)) % takes.length;
+        LAST_TAKE.put(name, next);
+        return takes[next];
+    }
+
     /** A one-shot at `volume` (0..1). The same sound asked for twice within a moment plays once (it is still logged twice). */
     public static synchronized void play(String name, double volume) {
         if (name == null) return;
@@ -110,7 +130,7 @@ public final class Sound {
         long now = System.currentTimeMillis();
         Long last = LAST.put(name, now);
         if (QUIET || last != null && now - last < SAME_SOUND_MS) return;
-        PLAYER.execute(new OneShot(name, volume));                          // opening a line takes ms: not on the game's thread
+        PLAYER.execute(new OneShot(take(name), volume));                    // opening a line takes ms: not on the game's thread
     }
 
     /** Keeps the loop `name` going. Call it every frame while it should sound. */

@@ -14,15 +14,10 @@ public class FathersOffice extends Room {
     public static final String ID = "Fathers_Office";
 
     public FathersOffice() {
-        super(ID, "Father's Office", "past/fathers_office.png");
+        super(ID, "Tatay's Office", "present/fathers_office.png");
     }
 
-    /** For PresentFathersOffice: the same room with another id and picture. */
-    protected FathersOffice(String id, String name, String imageFile) {
-        super(id, name, imageFile);
-    }
-
-    /** The walls (a gap left where the door is) and the furniture. The same in the Present and the Past. */
+    /** The walls (a gap left where the door is) and the furniture. */
     protected void addWallsAndFurniture() {
         // walls (gap left where the door is)
         addSolids(new int[][]{

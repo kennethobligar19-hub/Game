@@ -1,12 +1,10 @@
 package game.story.boss;
 
-import game.story.scenes.Prologue;
 import game.story.Script;
 
 import game.Images;
 import game.Sound;
 import game.entity.Player;
-import game.ui.hud.DialogueBox;
 import game.ui.fx.Fx;
 import game.ui.hud.Hurt;
 import game.ui.fx.Pal;
@@ -15,36 +13,29 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.util.List;
 
 /**
- * The boss: the giant shadow, in the tangled house (TangledRoom). "Bring back the memories."
+ * The final encounter: Trauma, towering in the tangled house (TangledRoom). The memories it holds are scattered; the MC brings
+ * each back to it, three stages that each play differently (see BossPhase):
+ *   1. CameraPhase: its gaze, a viewfinder, hunts the MC; dark patches hide the MC. Stealth.
+ *   2. FloorPhase: the floor cracks and falls away around the MC; glowing footprints show the tiles that hold.
+ *   3. WindPhase: a memory torn into 4 pieces that blow about; take them in order while gusts push and paper sweeps.
+ * The first two lights are picked up with E; with a memory over the MC's head, E at the glowing spot in front of Trauma gives
+ * it back. After the third it stops raging and slowly shrinks to the size of the MC (BossScene then plays the reveal).
+ * 3 hearts (ui/hud/Hurt). A hit costs one and drops what the MC carries; no hearts left: the stage starts again.
  *
- *  - 3 phases, one for each of the things from the Present that remind the MC of their father's death, and each plays differently
- *    (see BossPhase):
- *      1. the photo (CameraPhase): a camera viewfinder hunts the MC; dark patches hide the MC. Stealth.
- *      2. the slippers (FloorPhase): the floor cracks and falls away around the MC; glowing footprints show the tiles that hold.
- *      3. the clipping (WindPhase): torn into 4 pieces that blow about; take them in order while gusts push the MC and paper sweeps.
- *    The photo and the slippers are picked up with E; with the memory over the MC's head, E at the glowing spot in front of the
- *    shadow gives it back. Each memory makes it reel; after the third it stops raging and slowly shrinks to the size of the MC
- *    while it turns into the MC's own shadow (the flat dark silhouette of the MC's sprite): the thing that chased the MC was the MC's.
- *  - 3 hearts (ui/hud/Hurt). A hit costs one, shakes the screen, flashes white and drops what the MC carries; after a hit the MC is safe
- *    for a moment (the MC blinks). Touching the boss's feet hurts too. Carrying a memory makes the MC a little slower.
- *    No hearts left: blackout, and the phase the MC was in starts again (the memories already given back stay given back).
- * In each phase the MC's mother or father whispers a hint (Whisper): when it starts, after a hit, and after a long quiet.
- * COMPOSITION: BossFight HAS a Hurt, a Whisper and its three BossPhases; POLYMORPHISM: it updates and draws the current one as a BossPhase.
- * Session calls start(), update() every tick, use() on E, and draws with draw() and drawHud().
- * The lines given to `message` are in res/script/script.txt (BOSS_*).
+ * COMPOSITION: BossFight HAS a Hurt and its three BossPhases; POLYMORPHISM: it updates and draws the current one as a BossPhase.
+ * BossScene calls start(), update() every tick, use() on E, and draws with draw() and drawHud().
  */
 public final class BossFight {
     /** Where the MC lands in the boss room, and where the fight starts over. */
     public static final int START_X = 152, START_Y = 166;
     /** Where the photo (phase 1) and the slippers (phase 2) lie. The clipping (phase 3) is in pieces: WindPhase.PIECE_HOMES. */
     public static final int[][] SPOTS = {{18, 164}, {292, 112}};
-    /** What the MC says as each memory goes back (script IDs). */
-    private static final String[] GIVE_LINES = {"BOSS_GIVE_1", "BOSS_GIVE_2", "BOSS_GIVE_3"};
-    /** The goal line of each phase while the MC does not carry the memory yet (the clipping adds how many pieces the MC has). */
-    private static final String[] GOALS = {"Bring back the photo", "Follow the slippers' prints", "Gather the torn clipping"};
+    /** What is said as each memory goes back. */
+    private static final String[] GIVE_LINES = {"It takes the memory back. It staggers.", "Another one. It is getting weaker.", "The last one. Trauma stops fighting."};
+    /** The goal line of each stage while the MC does not carry the memory yet (stage 3 adds how many pieces the MC has). */
+    private static final String[] GOALS = {"Take the memory, unseen", "Follow the glowing prints", "Gather the torn memory"};
     private static final int BOSS_FEET = 98;                // the boss's feet line (it stands at the top, drifting sideways)
     private static final int HEARTS = 3;
     /** The ending: it calms for SHRINK_WAIT s, then shrinks to the MC's size and turns into the MC's shadow over SHRINK_TIME s, then rests. */
@@ -54,7 +45,8 @@ public final class BossFight {
     private static final double FIGHT_DARK = 0.15;                  // the room stays this dark during the fight
     private static final double APPEAR_FADE = 1.0, APPEAR_TIME = 2.4, STAGGER_TIME = 2.0, FAIL_FADE = 0.6, FAIL_TIME = 1.6;
 
-    // boss.png: 4 frames of 64x96 side by side (it writhes); mc_shadow.png: the MC's own shadow, 16x32
+    // boss.png: 4 frames of 64x96 side by side (it writhes); mc_shadow.png: the MC's own shadow, 16x32; shard.png: a memory's light
+    private static final BufferedImage MEMORY = Images.loadOrBlank("res/images/endgame/shard.png", 8, 8);
     private static final BufferedImage BOSS = Images.load("res/images/endgame/boss.png"), MC_SHADOW = Images.load("res/images/endgame/mc_shadow.png");
     private static final int BW = 64, BH = 96, BOSS_FRAMES = 4;
 
@@ -68,14 +60,10 @@ public final class BossFight {
     private final FloorPhase floor = new FloorPhase(this);
     private final WindPhase wind = new WindPhase(this);
     private final BossPhase[] phases = {camera, floor, wind};
-    private final Whisper whisper = new Whisper();  // the MC's mother or father whispers a hint for the phase
     private boolean carrying;
     private int carryTick;
     private Script.Line message;
-    private List<Script.Line> talk;                // the shadow's words at the end (SHADOW_1 ->), once
     private int restX = 160;                       // where it stands once it is beaten (it stops drifting)
-    private int endLines;                          // how many of the ending lines were said
-    private double readUntil;                      // in the ending: when the line on screen will have been read (DISSOLVE's clock)
 
     // ------------------------------------------------------------------ questions from the Session
     public boolean active() { return step != OFF; }
@@ -88,11 +76,6 @@ public final class BossFight {
     public boolean carrying() { return carrying; }
     public int darkness() { return Fx.darkAlpha(dark); }
     public Script.Line takeMessage() { Script.Line m = message; message = null; return m; }
-    /** The shadow's words once it is the MC's shadow again (a beat for the box), or null. */
-    public List<Script.Line> takeTalk() { List<Script.Line> l = talk; talk = null; return l; }
-    /** The fight is over and the shadow has spoken: Session plays what came after the shot (story/scenes/ThatNight) and closes it. */
-    public void close() { step = OFF; dark = 0; }
-
     /** The x of the boss (it drifts slowly from side to side). */
     public int bossX() { return won() ? restX : 160 + (int) Math.round(Math.sin(clock * 0.5) * 70); }
     /** Where the memory is given back: the glowing spot in front of the boss. */
@@ -117,13 +100,10 @@ public final class BossFight {
     public static int[][] pieceHomes() { return WindPhase.PIECE_HOMES; }
     public int windX() { return wind.windX(); }
     public int windY() { return wind.windY(); }
-    /** The parent's whisper showing now ("Mama: ..."), or null. */
-    public String whisper() { return whisper.line(); }
-
     /** What the MC has to do now, one short line for the corner of the screen (Session draws it with ui/hud/GoalLine), or null. */
     public String goal() {
         if ((step != FIGHT && step != STAGGER) || phase >= GOALS.length) return null;
-        if (carrying) return "Give it back to the shadow";
+        if (carrying) return "Give it back to Trauma";
         return phase == 2 ? GOALS[phase] + " " + wind.held() + "/" + WindPhase.PIECES : GOALS[phase];
     }
 
@@ -131,16 +111,9 @@ public final class BossFight {
     public void start(Player p) {
         reset(p);
         dark = 1;
-        message = Script.line("BOSS_APPEAR");                  // the boss appears
+        message = Script.Line.plain("Trauma towers over you. Bring its memories back to it.");
         Sound.play("shadow_appear");
         begin(APPEAR);
-    }
-
-    /** A loaded save point: the MC has come into the boss room, and the memories before phase `from` were already given back. */
-    public void startAt(int from, Player p) {
-        start(p);
-        phase = Math.max(0, Math.min(from, phases.length - 1));
-        restartPhase(p);
     }
 
     // ------------------------------------------------------------------ one tick
@@ -156,7 +129,6 @@ public final class BossFight {
                 break;
             case FIGHT:
                 dark = FIGHT_DARK;
-                whisper.tick(dt);
                 phases[phase].update(dt, clock, p, room);
                 if (step == FIGHT && touchesBoss(p)) hit(p);
                 break;
@@ -168,20 +140,17 @@ public final class BossFight {
                 dark = Math.min(1, t / FAIL_FADE);
                 if (t >= FAIL_TIME) {
                     restartPhase(p);                                    // the memories already given back stay given back
-                    message = Script.line("BOSS_FAIL");         // lost: this phase starts over
+                    message = Script.Line.plain("Not yet. Again.");   // lost: this stage starts over
                     Sound.play("shadow_appear");
                     begin(APPEAR);
                 }
                 break;
             case DISSOLVE:                                      // it shrinks and turns into the MC's shadow
                 dark = Math.max(0, FIGHT_DARK - t * 0.05);
-                // each line waits until the one before it has been read (readUntil), so none is cut off
-                if (endLines == 0 && t >= SHRINK_WAIT && t >= readUntil) endLine("BOSS_SHRINK_1");
-                if (endLines == 1 && t >= SHRINK_WAIT + SHRINK_TIME * 0.6 && t >= readUntil) endLine("BOSS_SHRINK_2");
-                if (endLines == 2 && t >= SHRINK_WAIT + SHRINK_TIME + REST && t >= readUntil) { talk = Script.beat("SHADOW_1"); Sound.play("shadow_friend"); begin(END); }
+                if (t >= SHRINK_WAIT + SHRINK_TIME + REST) begin(END);
                 break;
-            case END:                                           // the MC's own shadow, standing where the boss stood, tells what Papa said
-                dark = Math.min(0.55, t / 3.0);
+            case END:                                           // small and still, where the boss stood
+                dark = 0.25;
                 break;
             default:
                 break;
@@ -196,7 +165,7 @@ public final class BossFight {
 
     /** The current phase from its beginning, with all the hearts. */
     private void restartPhase(Player p) {
-        hurt.refill(); carrying = false; endLines = 0; readUntil = 0;
+        hurt.refill(); carrying = false;
         phases[phase].reset();
         p.moveTo(START_X, START_Y);
         p.face(game.world.Direction.NORTH);
@@ -223,8 +192,7 @@ public final class BossFight {
         if (step != FIGHT || !hurt.hit()) return;
         carrying = false;                                       // what the MC carried falls back to its place
         phases[phase].dropped();
-        if (hurt.out()) { message = Script.line("BOSS_HURT"); begin(FAIL); }
-        else whisper.nudge();                                   // a parent's hint, unless one was just heard
+        if (hurt.out()) begin(FAIL);
     }
 
     // ------------------------------------------------------------------ E
@@ -238,17 +206,15 @@ public final class BossFight {
         }
         if (carrying && BossPhase.near(p, giveX(), giveY(), 18)) {
             carrying = false;
-            Script.Line line = Script.line(GIVE_LINES[phase]); // a memory goes back
+            Script.Line line = Script.Line.plain(GIVE_LINES[phase]);   // a memory goes back
             phase++;
             Sound.play("memory_give");
-            if (phase >= 3) { restX = bossX(); Sound.play("boss_shrink"); begin(DISSOLVE); readUntil = DialogueBox.secondsFor(line); }
+            if (phase >= 3) { restX = bossX(); Sound.play("boss_shrink"); begin(DISSOLVE); }
             else { phases[phase].reset(); Sound.play("boss_stagger"); begin(STAGGER); }
             return line;
         }
         return null;
     }
-
-    private void endLine(String id) { message = Script.line(id); endLines++; readUntil = t + DialogueBox.secondsFor(message); }
 
     /** The prompt for E, or null. */
     public String prompt(Player p) {
@@ -258,7 +224,7 @@ public final class BossFight {
         return null;
     }
 
-    /** Is the memory of this phase (the photo or the slippers) lying within reach of the player? */
+    /** Is the memory of this stage lying within reach of the player? */
     private boolean canPickUp(Player p) { return !carrying && phase < SPOTS.length && BossPhase.near(p, SPOTS[phase][0] + 6, SPOTS[phase][1] + 6, 16); }
 
     /** Touching the boss's feet hurts. */
@@ -278,13 +244,13 @@ public final class BossFight {
         }
         if (bossInFront == front) drawBoss(g);
         if (inPlay && phase < SPOTS.length && !carrying) {        // the memory lying in the room
-            BufferedImage img = Prologue.THINGS[phase].img;
+            BufferedImage img = MEMORY;
             int base = SPOTS[phase][1] + img.getHeight();
             if ((base > playerFeet) == front) g.drawImage(img, SPOTS[phase][0], SPOTS[phase][1], null);
         }
         if (front && inPlay) {
             if (carrying) {                                     // carried over the MC's head
-                BufferedImage img = Prologue.THINGS[phase].img;
+                BufferedImage img = MEMORY;
                 Rectangle b = p.getBounds();
                 g.drawImage(img, b.x + b.width / 2 - img.getWidth() / 2, b.y - 26 - img.getHeight(), null);
             }
@@ -341,7 +307,6 @@ public final class BossFight {
     public void drawHud(Graphics2D g) {
         if (!active() || step == END) return;
         hurt.drawHearts(g, 6, 14);
-        if (step == FIGHT) whisper.draw(g);
     }
 
     /** A dotted ring on the floor (the give spot). */
@@ -356,7 +321,5 @@ public final class BossFight {
     // ------------------------------------------------------------------ helpers
     private void begin(int next) {
         step = next; t = 0;
-        if (next == FIGHT) whisper.phase(phase);                // a phase starts (or starts again): the parents' first hint for it
-        else if (next != STAGGER) whisper.stop();
     }
 }

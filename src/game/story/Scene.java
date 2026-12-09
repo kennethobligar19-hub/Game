@@ -1,0 +1,58 @@
+package game.story;
+
+import game.ui.Input;
+import game.world.Room;
+import java.awt.Graphics2D;
+
+/**
+ * A piece of the story that takes over the game: a cutscene (Cutscene), the chase (ChaseScene) or the final encounter (BossScene).
+ * Session runs one Scene at a time and asks it how the screen should look; when it is done, next() follows it, if there is one.
+ *
+ * ABSTRACTION: Session knows only this class, never which scene it is running.
+ * POLYMORPHISM: each scene overrides what it needs; everything else is "nothing special".
+ */
+public abstract class Scene {
+    /** One tick. */
+    public abstract void update(double dt, Stage stage, Input in);
+    public abstract boolean done();
+    /** The scene that follows this one, or null to give the player the house back. */
+    public Scene next() { return null; }
+
+    /** True when the player walks during it (the chase, the encounter): E then does not hurry the lines along. */
+    public boolean playable() { return false; }
+    /** True when the controls card comes up once it is over (the introduction). */
+    public boolean thenControls() { return false; }
+    /** True once, at the very end of the story, when the player asks to play again. */
+    public boolean restartWanted() { return false; }
+    /** A memory fragment to send to the bag now (its index in puzzle/Fragments), or -1. */
+    public int takeFragment() { return -1; }
+
+    /** A room to show instead of the one the player is in, or null. */
+    public Room room() { return null; }
+    public boolean showsPlayer() { return true; }
+    /** The faint ghost parents are left out (a memory has its own people). */
+    public boolean showsRemnants() { return false; }
+    /** How black the play area is, 0..255. */
+    public int darkness() { return 0; }
+    /** A white flash over the play area, 0..255. */
+    public int flash() { return 0; }
+    public int shakeX() { return 0; }
+    public int shakeY() { return 0; }
+    /** How strongly the picture warps like a bad dream: 0 (not at all) to 3. */
+    public int dream() { return 0; }
+    /** The music that should play (a name in res/sound/), or null for silence. */
+    public String music() { return null; }
+    /** Called every tick: the looping sounds that should be heard now. */
+    public void loops(Stage stage) { }
+    /** The goal line {main, sub}, or null for none. */
+    public String[] goal() { return null; }
+    /** What E does now ("Reach out"), or null. */
+    public String prompt(Stage stage) { return null; }
+
+    /** Drawn in room coordinates: front = false before the player, true after. */
+    public void drawThings(Graphics2D g, Stage stage, int feetY, boolean front) { }
+    /** Drawn in room coordinates over everything in the room. */
+    public void drawOver(Graphics2D g, Stage stage) { }
+    /** Drawn over the play area (320x192), above the darkness and under the lines. */
+    public void drawScreen(Graphics2D g) { }
+}

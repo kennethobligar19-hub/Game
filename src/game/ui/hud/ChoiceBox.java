@@ -12,7 +12,7 @@ import java.awt.event.KeyEvent;
 
 /**
  * A small box with a question and a few choices, drawn over the game (screen coordinates of the 320 px play area): W/S or the
- * arrows (or the mouse) pick, E / Space / Enter / a click confirm, Esc steps back. The game stands still while it is open.
+ * arrows (or the mouse) pick, E / Space / Enter / a click confirm. The game stands still while it is open.
  * Made like the title menu (a wrapping index, a gold arrow, a tick when the choice moves), but it is its own small class:
  * the title screen has its own art, its own clock and the Quit logic.
  *
@@ -79,6 +79,6 @@ public final class ChoiceBox {
             Fx.text(g, options[i], x, y, on ? Fx.GOLD : Pal.MID);
         }
         g.setFont(Fx.TINY);
-        Fx.textC(g, "W/S: move   E: choose   Esc: back", VIEW_W / 2.0, PANEL_Y + h - 6, Pal.MID);
+        Fx.textC(g, "W/S: move   E: choose", VIEW_W / 2.0, PANEL_Y + h - 6, Pal.MID);
     }
 }

@@ -1,3 +1,5 @@
+> **Notice:** the first story was replaced (what is left of it is in `old_story/`). Rows and change-log entries about the title menu, the Present, saves, the siren scene, the keepsakes and the old endings are history. The rules, and the rows about the engine, the puzzles, the new story, the chase and the boss, still apply.
+
 # Rules for every change to the code (read this before adding anything)
 
 Every time something is added or changed (a room, a puzzle, a character, an effect, a story step, a tool):
@@ -18,6 +20,11 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## 1. Encapsulation (private data, access through methods)
 | Where | What is hidden |
 |---|---|
+| `story/Cutscene`, `story/Shot` | the shots still to play, the clock, the cast and the screen effects are private; `engine/Session` only asks what `story/Scene` offers |
+| `story/LookAround` | which of the three things have been looked at, and how dark the room has got, are private |
+| `world/Room.Look` | a room's three looks (Present, Past, memory), each a picture with its depth layer; outside code only calls `setPast`, `setMemory`, `faded` |
+| `story/Story` | which memories have played and the pause before the next are private; `Session` calls `update()`, `waiting()` |
+| `story/Stage` | holds the world, the player and the dialogue box for a scene; a scene reaches nothing else of `Session` |
 | `entity/Entity` | `x, y, w, h` private; `getX/getY/getBounds`, `setPosition` is protected |
 | `entity/Remnant` | sprite, fade state and sort line private; the room only calls `draw()` and `compareTo()` |
 | `world/Room` | the lists (solids, doors, hotspots, props, occluders, temp solids, remnants) are private; callers ask `isBlocked`, `doorTouching`, `hotspotNear`; getters return copies |
@@ -32,7 +39,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `story/boss/Whisper` | the line, the turn and the timers are private; `story/boss/BossFight` calls `phase()`, `nudge()`, `tick()`, `draw()`; the test reads `BossFight.whisper()` |
 | `story/Script` | the table of lines is private and read once; callers get immutable `Line` objects by ID (`line`, `text`, `beat`, `ids`) |
 | `ui/hud/DialogueBox` | the line on screen, the lines still to come and the typing timers are private; `Session` calls `show()`, `clue()`, `tick()`, `skip()`, `draw()`; the tests read `text()`, `speaker()`, `typing()`, `idle()` |
-| `engine/ClueTracker` | the set of items already clued and the queue of clues waiting are private (`Session` only calls `update` and `skip`) |
+| `engine/ClueTracker` | the set of items already clued is private (`Session` only calls `update`) |
 | `story/Objectives` | the objective table, the set of announced rooms, the facts reached, the clues per room and the phase are private; `engine/Session` calls `firstVisit()`, `phase()`, `learn()`, `current()`, `hint()`, `clue()`, the notebook calls `pages()`, `tabbed()`, `done()`, `current()`, `hints()`, `finished()`, `clue()` |
 | `ui/hud/ObjectiveBanner` | the room, the question and the seconds left are private; `engine/Session` calls `show()`, `tick()` and `draw()` |
 | `ui/hud/GoalLine` | the lines shown, how long ago they changed and how far it has stepped aside are private; `engine/Session` calls `tick()` and `draw(g, main, sub, hint, him, left)`, and the chase, the boss and the objectives only say what the goal is (`goal()`, `current()`) |
@@ -72,6 +79,12 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## 2. Abstraction (say what, not how)
 | Where | The abstraction |
 |---|---|
+| `story/WakeArt` | `story/Cutscene` asks for the fall sheet; which frames are drawn in code is only there |
+| `story/NightArt` | `story/Cutscene` asks for the open front door, or the blood so far; their shapes are only there |
+| `story/Figures` (`holding`) | a scene asks for someone holding the paper, the photo or the phone; which pixels that is, is only there |
+| `story/Scene` (abstract) | a part of the story that has the game to itself: `update`, `done`, `next`, and what it looks and sounds like; `Session` never knows which one is on |
+| `story/StoryScenes` | a scene is only a list of `Shot`s; how a shot is played is `Cutscene`'s business |
+| `story/Figures` | "the child", "Trauma": a scene never knows how the picture is made |
 | `entity/Drawable` (interface) | anything that can be drawn has `draw(Graphics2D)` |
 | `entity/Entity` (abstract) | something with a position and size; never made directly |
 | `world/Room` (abstract) | `setup()` and `describe()` are abstract; every room fills them in |
@@ -99,6 +112,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## 3. Inheritance (is-a)
 | Parent | Children |
 |---|---|
+| `story/Scene` | `story/Cutscene`, `story/LookAround`, `story/ChaseScene`, `story/boss/BossScene` |
 | `entity/Entity` | `entity/Player`, `entity/Shadow`, `world/Door`, `entity/Remnant`, `entity/Actor` |
 | `world/Door` | `world/ShadowDoor` (a door covered by a shadow that a memory fragment drives off) |
 | `world/Room` | `rooms/LivingRoom`, `rooms/MCBedroom`, `rooms/Kitchen`, `rooms/Bathroom`, `rooms/FathersOffice`, `rooms/EmptyLivingRoom`, `rooms/TangledRoom` |
@@ -111,13 +125,14 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `Control` | `Dial`, `ConfirmKnob` (nested in `Control.java`) |
 | `PaperItem` | `TickLine`, `Gap` (nested in `PaperItem.java`) |
 | Swing | `GamePanel extends JPanel`, `ui/Input extends KeyAdapter` |
-| `ArtTool` | `MakeStoryArt`, `MakePuzzleArt`, `MakeRemnantArt`, `MakeEndgameArt`, `MakeTitleArt`, `MakeLivedInArt`, `MakeSounds` (they share `ROOT`, `res()`, `joinLines()`) |
+| `ArtTool` | `MakeStoryArt`, `MakePuzzleArt`, `MakeRemnantArt`, `MakeEndgameArt`, `MakeTitleArt`, `MakeLivedInArt`, `MakeMemoryArt`, `MakeSounds` (they share `ROOT`, `res()`, `joinLines()`) |
 | `story/boss/BossPhase` | `story/boss/CameraPhase` (the photo), `story/boss/FloorPhase` (the slippers), `story/boss/WindPhase` (the clipping); they share the link to the fight and `near()` |
 | Interfaces implemented | `entity/Entity` and `world/Room` implement `entity/Drawable`; the eight `ui/views/*View` classes implement `View`; `Hub` implements `Rotatable`; `Dial` implements `Tunable`; `ClueCase` implements `Openable`, `ClueFrame` implements `Readable`; `Dot` and `entity/Remnant` implement `Comparable` |
 
 ## 4. Polymorphism (same call, different behaviour)
 | Call | Where it is overridden | Where it is called |
 |---|---|---|
+| `Scene.update()`, `next()`, `music()`, `darkness()`, `drawThings()`, `drawScreen()` ... | `Cutscene`, `LookAround`, `ChaseScene`, `BossScene` | `engine/Session` and `engine/GamePanel`, through the one `Scene` |
 | `world/Room.setup()`, `describe()` | every room class (`rooms/PresentLivingRoom` overrides `rooms/LivingRoom.setup()`) | `world/World.addRoom`, `engine/GamePanel` |
 | `entity/Drawable.draw()` | `entity/Player` (sprite sheet), `world/Door` (draws nothing: the door is in the art), `world/ShadowDoor` (paints the shadow over the doorway, dissolving once it is free), `entity/Shadow`, `entity/Remnant` (see-through sprite), `world/Room` (art), `rooms/EmptyLivingRoom` (adds the light through the open front door), `entity/Actor` (walk sheet, a still pose, or lying down) | `engine/GamePanel.paintComponent` draws every room through the one `room.draw(g)`, and `world/Room.draw` draws each of its doors through the one `door.draw(g)` |
 | `world/Door.label()`, `usesUpItem()`, `unlockedMessage()`, `wrongItemMessage()`, `unlockSound()`, `whispers()` | `world/ShadowDoor` ("Shadowed door", the fragment is kept, the glass flares, "the shadow doesn't flinch", it crumbles away with `shadow_lifted`, a shadow whispers over it while it is shut; the kitchen table's shadow reuses the same two lines) | `puzzle/Interactions.door`, `engine/Session.prompt`, `engine/Session.updateSound`: they only ask the door, never which kind it is |
@@ -138,8 +153,12 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## 5. Composition (has-a)
 | Whole | Has |
 |---|---|
+| `engine/Session` (the story) | a `story/Story`, the one `story/Scene` on now and the `story/Stage` it acts on |
+| `story/Cutscene` | a queue of `Shot`s, the `entity/Actor`s on stage and, when asked, a `ui/hud/ChoiceBox` |
+| `story/LookAround` | three `Thing`s (a sprite, where it is, its line and its sound) |
+| `story/ChaseScene`, `story/boss/BossScene` | a `Chase` / a `BossFight` (the rules; the scene connects them to the keys and the screen) |
 | `world/World` | `world/Room`s (a map) and the history stack |
-| `world/Room` | `world/Door`s, `world/Hotspot`s, wall `Rectangle`s (listed as `int[][]` tables, added with `addSolids`), props, depth-layer pieces, `entity/Remnant`s |
+| `world/Room` | `world/Door`s, `world/Hotspot`s, wall `Rectangle`s (listed as `int[][]` tables, added with `addSolids`), props, `entity/Remnant`s and up to three `Look`s (a picture with its depth-layer pieces) |
 | `engine/Session` | a `world/World` (Present) and a `world/World` (Past), a `entity/Player`, an `Inventory`, every puzzle, the prologue, the chase, the boss fight, an `ui/hud/ObjectiveBanner`, a `ui/hud/GoalLine`, a `story/Tutorial` |
 | `engine/Session` (small jobs) | a `engine/PastReplay` (Continue in the Past), a `engine/ClueTracker`, a `engine/FragmentDelivery` (which HAS the `Fragments` book and the flying `FragmentFx`), a `engine/HintTimer`; `engine/GameFacts` is a static helper it asks |
 | `engine/GamePanel` | a `engine/GameFlow`, an `Input`, a `ui/fx/NightmareFx` |
@@ -193,6 +212,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `entity/Remnant.CACHE`, `ui/Icons.CACHE`, `ui/views/Backdrop.CACHE` | `HashMap<String, BufferedImage>` | load each picture once |
 | `ui/Input` | three `HashSet<Integer>` (held, pending, tapped keys) | key state without duplicates |
 | `Sound.CACHE` | `HashMap<String, Data>`, a missing file kept as `MISSING` | each sound read from disk once, and a missing one never looked for again |
+| `Sound.take()` | `Map` sound -> its takes; a random step of 1 to n-1 from the last one, **modulo** n | footsteps vary and never play the same file twice running |
 | `Sound.LOOPS` / `WANTED` | `Map` of running loops vs. a `Set` of loops asked for this frame (a **set difference** in `endFrame`) | a loop sounds exactly while its reason lasts (the radio screen is open, the MC stands by a shadow, the fragment hangs, the shadow is near) |
 | `Sound.LOG`, `Sound.LAST` | bounded `ArrayDeque` (drop the oldest), `HashMap` name -> last time | the requests for the tests; the same sound twice in one moment plays once |
 | `Sound.MIX`, `Sound.mix()` | `Map` name -> dB; one pass over the samples with a peak scan, a linear **crossfade** at a loop's wrap | the music and the radio at even levels, loops that wrap without a click |
@@ -211,7 +231,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `ui/hud/Tag.NotesTag` | one boolean **dirty flag** (set by an event, cleared by the reader) | "Notes updated" shows from a new objective until the book is opened |
 | `story/Chase.halo` | per pixel, the distance to the shard sets a level that is compared with the 4x4 **Bayer matrix** (`ui/fx/Fx.BAYER`): an ordered-dither glow with no transparency | the faint glow around each light shard |
 | `ui/hud/GoalLine` | one timer since the goal last changed (bright, then a linear fade to faint); the bands fade out through the 4x4 **Bayer matrix** (ordered dither); greedy word wrap into a narrow side column (title 2 lines, objective 4); an eased value for stepping aside over the MC; a rectangle test against the MC's sprite | the goal line in the corner, laid out like a quest tracker |
-| `engine/ClueTracker` | a `HashSet` of item ids already clued and one of clue words already said (each once), a **FIFO queue** (`ArrayDeque`) of clues waiting for the line on screen to end, a `Map` item -> the fact that retires its clue (`CLUE_ENDS`) | the clue after each new item, never wiping out the line before it, never pointing at something done |
+| `engine/ClueTracker` | a `HashSet` of item ids already clued (each once), a `Map` item -> the fact that retires its clue (`ENDS`) | each new item's clue noted once for the notebook, never pointing at something done |
 | `ui/hud/InventoryPanel` (card) | a linear scan of the 5 visible slots for the one under the mouse (the card shows only while it hovers) | the item's description card |
 | `engine/HintTimer` | one countdown of free play with no progress, one for how long the hint shows, and a turn counter (modulo the room's hints) | the hint when stuck |
 | `ui/hud/ObjectiveBanner` | a countdown timer drives an **easing curve** (time left -> slide position and fade), and the same timer draws the shrinking time bar | the "NEW OBJECTIVE" banner slides in, waits and slides out |
@@ -228,6 +248,13 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 ## The story
 | Where | Structure / algorithm | Used for |
 |---|---|---|
+| `story/WakeArt` | grids of letters with a colour lookup table, a pixel-exact quarter turn | the MC's body on the floor, and the head turned face up |
+| `story/NightArt` | an ellipse tested pixel by pixel, its edge cut by the 4x4 Bayer matrix (ordered dithering) | the blood spreading on the floor |
+| `story/LookAround` | a fixed **array** searched in order for a thing in reach; a grid of letters with a colour lookup table | which thing E looks at; the old radio's picture |
+| `story/Cutscene` | `Shot`s in a **FIFO queue** (`ArrayDeque`); the actors drawn **sorted by their feet**, the room's depth layer redrawn over each |
+| `story/Story` | an array of "already played" flags checked in story order, and a countdown |
+| `story/Figures` | **nearest-neighbour sampling** to make the child from the MC's sheet |
+| `test/StoryChecks` | **depth-first** walk of the sources; two `Set`s compared (line IDs asked for vs. in the script) |
 | `story/Objectives` | `LinkedHashMap` room id -> objective (keeps the bookmarks' order), `HashSet` of rooms already announced, `HashMap` room id -> the last clue found there, an **`EnumSet<Fact>` that only grows** (facts once reached stay), per room an ordered `Step[]` scanned for the first step not done | the room's objective is shown the first time only; `pages()` gives the notebook's bookmarks (Past) or the one current objective (Present, endgame); `current()` is the step to show |
 | `engine/SaveGame` | the stages are an **ordered enum** (later = further on); the steps an `EnumSet` (a bit set) and `isAheadOf` a **subset test**; the rooms a `TreeSet` (sorted, so the file is always written the same way); the file is a `Properties` map | save only when the game got further; a broken file is no save |
 | `engine/PastReplay` (via `Session.restore`) | the steps replayed **in a fixed order** (the order the house allows them), each through the same rule the player uses | a loaded game whose bag, doors and puzzles agree |
@@ -267,6 +294,7 @@ Checklist when you add something: *Is it Java? Is it simpler? Which pillars does
 | `MakeEndgameArt` | `List` of `FloorBlock` candidates, `PyRandom`, `List` sorted palette + min search, `HashMap` colour cache | the boss room, the emptied living room, the shadow and the boss |
 | `MakeTitleArt` | a **value-noise** field (a hashed lattice, smoothly interpolated) quantized to a colour ramp with the 4x4 Bayer matrix; a `boolean[][]` mask stamped by a tapering brush along each stroke, shaded by **neighbour tests** (which side of a groove a pixel is on) | the door with TUKTOK gouged into it |
 | `MakeLivedInArt` | `HashSet` / `HashMap` (remove, swap), stable sort by (layer, base line) = **painter's algorithm**, brute-force best-patch search, `HashMap` colour cache | tidying the rooms, the depth layers, the graded vignette |
+| `MakeMemoryArt` | a `HashMap` from each graded colour to the colour it came from (the grade run backwards) | the memory rooms in the Present's colours |
 | `Occluders` | `List` of lines, base line as the sort key | the `_over.png` / `_over.txt` depth layers |
 | `MakeSounds` | ordered `List` of `Sound` objects (most important first), a **greedy budget** check before every call, kept as running totals (`Budget`: the larger of the estimate and what the account shows, which can lag but never runs ahead), **linear-interpolation resampling** | the sounds of `docs/ART_AND_SOUND.md` within the credit budget; the pitch variants (fragment landings, knocks, calmer boss loops) for free |
 
@@ -789,3 +817,27 @@ Back in the Present after the boss, no memory glass is left in the bag and no fr
 
 ## 38. Waking in the Present: where the MC passed out
 After the boss and that night, the MC wakes in the Present exactly where the MC passed out at the start (in front of the old clock, `Prologue.FALL_X/Y`). `ThatNight.WAKE_X/Y` now simply are those two numbers, so the two places can never drift apart (before, the wake spot was by the front door). Java only: `story/scenes/ThatNight`, one check in `HomeChecks`.
+
+
+## 39. Every cutscene seen from above; no clue pop-ups
+The close-up drawings (the introduction's three flashes, the mirror, the paper, the photo, the phone) are now acted out in the rooms by the little characters. The night Tatay died plays like the first story's knock scene again: the open door, the blue-eyed shadow, the shot, the blood. A new item's clue no longer pops up at the bottom of the screen; the notebook and the goal line still have it.
+
+| Pillar | Where |
+|---|---|
+| Java | `story/NightArt` (new); `StoryScenes`, `Cutscene`, `Shot` (`fall`, `openDoor`, `shutDoor`), `Figures` (`holding`, `STRANGER`), `Pictures`, `engine/ClueTracker`, `ui/hud/DialogueBox`; tests `HelpChecks`, `TextChecks` |
+| Simplify | one way of showing the story (rooms and characters) instead of a separate drawing for each moment: `FlashArt`, `MirrorArt` and `PhoneArt` moved to `old_story/code/`; `ClueTracker` is one set and one map |
+| Encapsulation | `Cutscene` keeps whether the door is open and who has fallen private; a scene only says `openDoor()` or `fall(someone)` |
+| Abstraction | `Cutscene` asks `NightArt` for an open door or the blood so far; a scene asks `Figures` for someone holding a thing |
+| DSA | the pool of blood is an ellipse tested pixel by pixel with an ordered-dither edge |
+| Test | `PuzzleTest`: no "Clue:" line ever appears in the box; every story line still comes in the script's order |
+
+
+## 40. Standing still to read; one attack before the chase
+While the answer to something the MC used is on screen, the MC stays put: E or a click finishes the line, then closes it. The chase no longer opens with its own flicker, rising shadow and lunge, which repeated the end of the office memory: it stays black for a moment, then round 1 fades in with "Why are you following me?!".
+
+| Pillar | Where |
+|---|---|
+| Java | `engine/Session`, `story/LookAround`, `story/Chase`, `entity/Shadow`; tests `TextChecks`, `StoryChecks` |
+| Simplify | three steps of the chase's state machine are gone, with `Shadow.lunge`, `Shadow.setRise` and the search for a spot to rise from |
+| Encapsulation | `Session` keeps `talking` private; `Chase` is black from its first frame, so no scene has to arrange that |
+| Test | `PuzzleTest`: the walking keys do nothing while a line is up; the screen stays black from the office into the chase |

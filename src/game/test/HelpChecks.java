@@ -1,35 +1,17 @@
 package game.test;
 
-import game.story.boss.BossFight;
-import game.ui.hud.DialogueBox;
-import game.ui.hud.GoalLine;
-import game.ui.hud.InventoryPanel;
-import game.ui.Screen;
-import game.story.scenes.Prologue;
-import game.ui.Input;
-import game.entity.Player;
+import game.engine.Session;
 import game.puzzle.*;
-import game.puzzle.dots.*;
-import game.rooms.Bathroom;
-import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
-import game.rooms.MCBedroom;
-import game.rooms.PresentLivingRoom;
-import game.rooms.TangledRoom;
 import game.story.Objectives;
 import game.world.Door;
-import game.world.Room;
 import game.world.World;
-import game.engine.Session;
 import java.awt.Rectangle;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
 import static game.test.PuzzleTest.*;
-import static game.test.EndgameChecks.*;
-import static game.test.StartChecks.*;
-import static game.test.GoalChecks.*;
 
 /** Help for the player: item descriptions, clues, the notebook. Run through game.test.PuzzleTest. */
 @SuppressWarnings("unchecked")
@@ -37,47 +19,36 @@ final class HelpChecks {
     private HelpChecks() { }
 
     static void helpChecks() throws Exception {
-        System.out.println("13) help for the player: item descriptions, clues, the notebook's done marks, the parents' whispers");
+        System.out.println("13) help for the player: item descriptions, clues, the notebook's done marks, ");
         java.awt.image.BufferedImage pic = new java.awt.image.BufferedImage(game.ui.Screen.VIEW_W, game.ui.Screen.VIEW_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         java.awt.Graphics2D gg = pic.createGraphics();
         boolean described = true; int tallest = 0;
         for (Item it : allItems()) { described &= it.desc != null && !it.desc.isBlank(); tallest = Math.max(tallest, game.ui.hud.InventoryPanel.infoLines(gg, it).size()); }
-        check(described && allItems().size() == 13 && tallest <= 5, "every item (" + allItems().size() + ") has a description, and its card is at most 5 lines (" + tallest + ")");
+        check(described && tallest <= 5, "every item (" + allItems().size() + ") has a description, and its card is at most 5 lines (" + tallest + ")");
         Item radioPiece = Fragments.item(Fragments.RADIO, 1), mirrorPiece = Fragments.item(Fragments.MIRROR, 2);
         check(radioPiece.desc.contains("doors") && mirrorPiece.desc.contains("kitchen table") && radioPiece.clue != null && mirrorPiece.clue != null
               && radioPiece.name.equals(Fragments.label(1)) && Fragments.ITEMS[Fragments.VAULT].clue == null,
-              "each fragment says which shadow fears it (the radio's: the doors; the mirror's: the kitchen table), keeps it under its number, and the vault's has no clue (the chase starts)");
+              "each fragment says which shadow fears it (the radio's: the doors; the mirror's: the kitchen table), keeps it under its number, and the vault's has no clue (nothing is left to point to)");
 
-        // a real game: the clue waits for the line on screen, shows in gold for longer, and stays in the room's notebook page
-        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
-        World past = new World();
-        past.addRoom(new LivingRoom()); past.addRoom(new Bathroom()); past.addRoom(new Kitchen()); past.addRoom(new FathersOffice()); past.addRoom(new MCBedroom());
-        past.start(LivingRoom.ID);
-        Session s = new Session(present, past);
-        Field wf = fld(Session.class, "world");
-        Field pf = fld(Session.class, "prologue");
+        // a real game: a new item's clue does not pop up; it stays in the room's notebook page
+        World past = house();
+        Session s = new Session(past);
         Field invF = fld(Session.class, "inv");
         Field boxF = fld(Session.class, "box");
         Field objF = fld(Session.class, "objectives");
         Method sayM = mth(Session.class, "say", String.class);
-        ((game.story.scenes.Prologue) pf.get(s)).skip(s.player());
-        wf.set(s, past);
         game.ui.Input in = new game.ui.Input();
+        closeControls(s, in);
         for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);                       // the banner has come and gone
         for (Door d : past.getRoom(LivingRoom.ID).getDoors()) d.unlock();            // the living room is done
         Inventory bag = (Inventory) invF.get(s);
         bag.add(Items.ID_CARD);                                                       // its clue points to the mirror, not solved yet
         sayM.invoke(s, Fragments.landed(2));
-        s.update(0.016, in);
-        boolean waited = Fragments.landed(2).equals(((game.ui.hud.DialogueBox) boxF.get(s)).text());
-        String clueLine = null;
-        for (int i = 0; i < 60 * 6 && clueLine == null; i++) { s.update(0.016, in); String t = ((game.ui.hud.DialogueBox) boxF.get(s)).text(); if (t != null && t.startsWith("Clue: ")) clueLine = t; }
+        boolean popped = false;
+        for (int i = 0; i < 60 * 12; i++) { s.update(0.016, in); String t = ((game.ui.hud.DialogueBox) boxF.get(s)).text(); popped |= t != null && t.startsWith("Clue: "); }
         String[] g = s.goal();
-        check(waited && ("Clue: " + Items.ID_CARD.clue).equals(clueLine), "a new item's clue waits until the line on screen has been read, then shows (\"Memory fragment 2 of 4 is in your bag.\" is not wiped out)");
+        check(!popped, "a new item's clue never pops up at the bottom of the screen");
         check(g != null && ("Clue: " + Items.ID_CARD.clue).equals(g[1]), "the room keeps its clue: once it is done, the goal line points on with it instead of \"all done here\"");
-        bag.add(Items.HAIR_TIE);                                                      // the same words as the ID's
-        int again = 0; for (int i = 0; i < 60 * 9; i++) { s.update(0.016, in); String t = ((game.ui.hud.DialogueBox) boxF.get(s)).text(); if (t != null && t.startsWith("Clue: ") && t != clueLine) again++; }
-        check(again == 0, "each clue is given once, and the same words are not repeated for another item (the hair tie's)");
         bag.add(Items.OFFICE_KEY);                                                    // the office is already open: its clue is old news
         for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);
         String[] g3 = s.goal();
@@ -110,31 +81,6 @@ final class HelpChecks {
         int over = cardPixels(cardPanel, cardBag, mouse, slot);
         check(away == 0 && over > 500, "an item's card shows only while the mouse is over its slot (selected, mouse away: " + away + " px; over it: " + over + " px)");
 
-        // the boss: a parent whispers a hint when a phase starts, not again right after a hit, but after a hit once a while has passed
-        World w = new World(); w.addRoom(new TangledRoom()); Room tangled = w.getRoom(TangledRoom.ID);
-        String[] firstOf = new String[3];
-        for (int ph = 0; ph < 3; ph++) {
-            game.story.boss.BossFight b = bossAt(ph, tangled);
-            Player h = hideIn(b);
-            for (int i = 0; i < 110; i++) b.update(0.016, h, tangled);
-            firstOf[ph] = b.whisper();
-        }
-        check(firstOf[0] != null && firstOf[0].contains("dark") && firstOf[1] != null && firstOf[1].contains("footprints") && firstOf[2] != null && firstOf[2].contains("One piece"),
-              "each phase starts with a parent's whisper about that phase (" + firstOf[0] + ")");
-        game.story.boss.BossFight b = bossAt(0, tangled);
-        Player h = hideIn(b);
-        for (int i = 0; i < 60 * 7; i++) b.update(0.016, h, tangled);                 // the first whisper (1.5 s) has come and gone
-        boolean quiet = b.whisper() == null;
-        int hearts = b.hearts();
-        touchBoss(b, h, tangled);
-        for (int i = 0; i < 60; i++) b.update(0.016, h, tangled);
-        boolean cool = b.hearts() == hearts - 1 && b.whisper() == null;
-        for (int i = 0; i < 60 * 3; i++) b.update(0.016, h, tangled);
-        touchBoss(b, h, tangled);
-        String second = null;
-        for (int i = 0; i < 60 && second == null; i++) { b.update(0.016, h, tangled); second = b.whisper(); }
-        check(quiet && cool && second != null && !second.equals(firstOf[0]),
-              "a hit right after a whisper brings none (it cools down 8 s); a later hit brings the next line (" + second + ")");
         gg.dispose();
     }
 

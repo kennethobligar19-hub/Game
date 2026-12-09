@@ -11,7 +11,7 @@ import game.world.ShadowDoor;
 /**
  * INHERITANCE: LivingRoom is a Room (320x192, the hub). This is the PAST living room (the memory).
  * Collision rectangles come from Living_Room_layout_320x192.json.
- * PresentLivingRoom extends this class: same walls and furniture, different art, doors and things to use.
+
  */
 public class LivingRoom extends Room {
     public static final String ID = "Living_Room";
@@ -22,15 +22,10 @@ public class LivingRoom extends Room {
     private static final String SHADOW_HINT = "Shadow smothers the door. Something from the bedroom might drive it back.";
 
     public LivingRoom() {
-        super(ID, "Living Room", "past/living_room.png");
+        super(ID, "Living Room", "present/living_room.png");
     }
 
-    /** For PresentLivingRoom: the same room with another id and picture. */
-    protected LivingRoom(String id, String name, String imageFile) {
-        super(id, name, imageFile);
-    }
-
-    /** The walls (gaps left where the doorways are) and the furniture. The same in the Present and the Past. */
+    /** The walls (gaps left where the doorways are) and the furniture. */
     protected void addWallsAndFurniture() {
         // walls
         addSolid(0, 0, 320, 32);
@@ -69,7 +64,7 @@ public class LivingRoom extends Room {
         // appears once the bathroom mirror has been used: the ID, left on the sofa
         addHotspot(Hotspot.pickup("id_spot", "ID", 136, 140, 48, 28, "w_id", 154, 149));
 
-        // REMNANTS (the Past only: PresentLivingRoom has its own setup): the parents side by side on the sofa, facing the TV (the sofa hides the rest)
+        // REMNANTS: the parents side by side on the sofa, facing the TV (the sofa hides the rest)
         addRemnant(new Remnant("mother_sofa", 144, 127, 150));
         addRemnant(new Remnant("father_sofa", 160, 127, 150));
     }

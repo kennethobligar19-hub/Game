@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The script: every line the MC, Mama and Papa say lives in res/script/script.txt, one per row ("ID | Speaker | Line | When | Next"),
+ * The script: every line of dialogue lives in res/script/script.txt, one per row ("ID | Speaker | Line | When | Next"),
  * so the story is written in one place. The code only asks for a line by its ID (like Images for pictures and Sound for sounds).
  * A missing ID gives "[ID]" on screen, so the game never breaks and the test finds the gap.
  *
@@ -23,10 +23,8 @@ import java.util.Set;
  * DSA: a LinkedHashMap ID -> Line in file order; a beat follows the Next links like a linked list, with a HashSet so a loop ends it.
  */
 public final class Script {
-    /** Who speaks. The MC is shown as a thought (no name), the parents with their name; null speaker = a plain game message. */
-    public static final String MC = "MC", MAMA = "Mama", PAPA = "Papa";
-    /** The MC's own shadow (the end of the boss fight) and the stranger at the door (story/scenes/ThatNight): named, quoted, like the parents. */
-    public static final String SHADOW = "Shadow", STRANGER = "Stranger";
+    /** Who speaks. MC is the MC's thought (no name); ME is the MC speaking aloud; null speaker = a plain game message. */
+    public static final String MC = "MC", ME = "Me", CHILD = "Child", TATAY = "Tatay", NANAY = "Nanay", TRAUMA = "Trauma";
     private static final String FILE = System.getProperty("script.file", "res/script/script.txt");
     private static final List<String> PROBLEMS = new ArrayList<>();   // before LINES: load() fills it
     private static final Map<String, Line> LINES = load();
@@ -49,11 +47,8 @@ public final class Script {
         /** The same line with `key` (like "{n}") filled in. */
         public Line fill(String key, Object value) { return new Line(id, speaker, text.replace(key, String.valueOf(value)), next); }
         public boolean isMc() { return MC.equals(speaker); }
-        public boolean isParent() { return MAMA.equals(speaker) || PAPA.equals(speaker); }
-        /** Someone who speaks out loud with a name tab: a parent, the shadow or the stranger. */
-        public boolean isNamed() { return isParent() || SHADOW.equals(speaker) || STRANGER.equals(speaker); }
-        /** The name on the tab: the stranger's is not known. */
-        public String shownName() { return STRANGER.equals(speaker) ? "???" : speaker; }
+        /** Someone who speaks out loud, with a name tab: everyone but the MC's thoughts and the game's messages. */
+        public boolean isNamed() { return ME.equals(speaker) || CHILD.equals(speaker) || TATAY.equals(speaker) || NANAY.equals(speaker) || TRAUMA.equals(speaker); }
     }
 
     /** The line called `id`; a missing one shows as "[id]". */
@@ -72,7 +67,7 @@ public final class Script {
         return out;
     }
 
-    /** The IDs that start with `prefix`, sorted (the whispers of one phase: "WHISPER_2_"). */
+    /** The IDs that start with `prefix`, sorted. */
     public static List<String> ids(String prefix) {
         List<String> out = new ArrayList<>();
         for (String id : LINES.keySet()) if (id.startsWith(prefix)) out.add(id);

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Someone in a scene who is not the player: Papa and the stranger at the door (story/scenes/ThatNight). The player never controls an
+ * Someone in a scene who is not the player (a scene is added by the story). The player never controls an
  * Actor; the scene tells it where to walk, how to face, to sit (a still pose), to lie down, or to rise out of the dark.
  * The sheet has the layout of res/images/player/mc.png: 4 rows (down, left, right, up) x 4 frames of 16x32.
  * INHERITANCE: an Actor is an Entity (a 10x10 box at the feet, like the Player, so Room.findPath works for it too).
@@ -77,7 +77,11 @@ public class Actor extends Entity {
         if (hidden || sheet == null || rise <= 0) return;
         Rectangle b = getBounds();
         int cx = b.x + b.width / 2, feet = b.y + b.height + 1;
-        if (pose != null) { g.drawImage(pose, cx - pose.getWidth() / 2, feet - pose.getHeight(), null); return; }
+        if (pose != null) {
+            int w = pose.getWidth(), up = (int) Math.round(pose.getHeight() * rise), left = cx - w / 2;
+            if (up > 0) g.drawImage(pose, left, feet - up, left + w, feet, 0, 0, w, up, null);
+            return;
+        }
         if (lying) {                                          // the front frame on its side, head to the left, on the floor
             BufferedImage f = sheet.getSubimage(0, 0, FW, FH);
             Graphics2D lg = (Graphics2D) g.create();

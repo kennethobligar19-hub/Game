@@ -547,7 +547,7 @@ public final class MakeEndgameArt extends ArtTool {
         }
         for (int k = 0; k < 4; k++) piece(k).save(OUT.resolve("piece" + (k + 1) + ".png"));
         picture().save(OUT.resolve("picture.png"));
-        System.out.println("wrote " + String.join(", ", MakeStoryArt.pngNames(OUT)));
+        System.out.println("wrote the endgame art");
     }
 
     public static void main(String[] args) throws Exception { new MakeEndgameArt().run(args); }

@@ -59,10 +59,7 @@ public final class Interactions {
             case "mirror":  return useMirror();
             case "frontdoor":
                 return say("The front door. You don't need to go out right now.");
-            case "locked_door":                                     // the living room after that night (rooms/EmptyLivingRoom)
-                return say("Locked. Every door is shut.").withSound("door_locked");
-            case "front_shut":
-                return say("The front door. It won't open... not yet.").withSound("door_locked");
+
             case "cabinet": return useCabinet(selected);
             case "safe":    return useSafe(selected);
             case "pegs":    return usePegs(selected);

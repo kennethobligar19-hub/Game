@@ -35,6 +35,9 @@ public class World {
 
     public Room getRoom(String id) { return rooms.get(id); }
 
+    /** The whole house goes back to the Past, or comes forward to the Present again. */
+    public void setPast(boolean on) { for (Room r : rooms.values()) r.setPast(on); }
+
     /** Every room's remnants begin to vanish (they never come back). */
     public void dismissRemnants() { for (Room r : rooms.values()) r.dismissRemnants(); }
 

@@ -24,7 +24,6 @@ import tools.Canvas.P;
  *
  * Rules (docs/ART_AND_SOUND.md): only the 32 palette colours, graded like the Past rooms (Palette), alpha only 0 or 255, 1 px dark outline,
  * light from the top-left, 1 art pixel = 1 game pixel (the mirror reflection is the one thing at 3x).
- * The memory-fragment pieces (pane_pieces) are used again by MakeEndgameArt: the four pieces cut from one pane fit together.
  *
  * INHERITANCE: extends ArtTool.   ABSTRACTION: item(name) says which sprite, the switch inside knows how it is drawn.
  * COMPOSITION: each sprite is a Canvas (a grid of letters) that becomes an Img.   ENCAPSULATION: sprites are only built through Canvas methods.
@@ -178,23 +177,6 @@ public final class MakePuzzleArt extends ArtTool {
                                           "........OO......",
                                           "................"};
 
-    /** Papa's papers from the safe: two sheets, one behind the other, ruled with lines of writing. */
-    private static final String[] PAPERS = {"................",
-                                            "....OOOOOOOOOO..",
-                                            "....OuuuuuuuuuO.",
-                                            "..OOOOOOOOOOuuO.",
-                                            "..OuuuuuuuuOuuO.",
-                                            "..OutnnnnnuOuuO.",
-                                            "..OuuuuuuuuOuuO.",
-                                            "..OunnnnnuuOtuO.",
-                                            "..OuuuuuuuuOOOO.",
-                                            "..OunnnnnnuuO...",
-                                            "..OuuuuuuuuuO...",
-                                            "..OutnnnuuuuO...",
-                                            "..OuuuuuuuutO...",
-                                            "..OOOOOOOOOOO...",
-                                            "................",
-                                            "................"};
 
     static Canvas key() {
         Canvas c = new Canvas(16, 16);
@@ -268,7 +250,7 @@ public final class MakePuzzleArt extends ArtTool {
     /** The names of the sprites made here (each is res/images/items/NAME.png), in the order they are built. */
     private static final String[] ITEM_NAMES = {
         "frag1", "frag2", "frag3", "frag4", "notebook", "notebook_hi",
-        "i_hairtie", "i_id", "i_shoes", "i_key", "i_cup", "i_cup_water", "i_note", "i_papers",
+        "i_hairtie", "i_id", "i_shoes", "i_key", "i_cup", "i_cup_water", "i_note",
         "w_hairtie", "w_id", "w_shoes", "w_pitcher", "w_mug", "w_pot"};
 
     /** Draws the sprite called `name` (one of ITEM_NAMES). */
@@ -287,7 +269,6 @@ public final class MakePuzzleArt extends ArtTool {
             case "i_cup": return Canvas.fromMap(CUP);
             case "i_cup_water": return Canvas.fromMap(CUP_W);
             case "i_note": return Canvas.fromMap(NOTE);
-            case "i_papers": return Canvas.fromMap(PAPERS);
             case "w_hairtie": return hairtieWorld();
             case "w_id": return idWorld();
             case "w_shoes": return shoesWorld();

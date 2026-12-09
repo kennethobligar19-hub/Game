@@ -10,7 +10,6 @@ import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
-import game.rooms.PresentLivingRoom;
 import game.world.Door;
 import game.world.Hotspot;
 import game.world.Room;
@@ -22,8 +21,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.*;
 import static game.test.PuzzleTest.*;
-import static game.test.EndgameChecks.*;
-import static game.test.NightChecks.*;
 
 /** The Past house: reachable spots, doors, shadows, remnants, the puzzle chain, the fragments. Run through game.test.PuzzleTest. */
 @SuppressWarnings("unchecked")
@@ -89,7 +86,7 @@ final class PastHouseChecks {
         rl.door(bDoor, radioPiece);
         check(!bDoor.isLocked() && kDoor.isLocked(), "the bedroom's fragment lifts the shadow from the bathroom door...");
         rl.door(kDoor, radioPiece);
-        check(!kDoor.isLocked() && bag.has(radioPiece.id), "...and from the kitchen door, and it is NOT used up (the photo frame needs it later)");
+        check(!kDoor.isLocked() && bag.has(radioPiece.id), "...and from the kitchen door, and it is NOT used up");
         check(!living.isBlocked(new Rectangle(298, 124, 10, 10)) && !living.isBlocked(new Rectangle(12, 124, 10, 10)), "both doors are walkable once the shadow is gone");
     }
 
@@ -136,7 +133,7 @@ final class PastHouseChecks {
     }
 
     static void remnantChecks(World world) {
-        System.out.println("2b) the parents vanish slowly when approached, and for good after the 3rd fragment");
+        System.out.println("2b) the parents vanish slowly when approached");
         Remnant ghost = new Remnant("father_desk", 118, 42, 83);
         long t0 = System.currentTimeMillis();
         ghost.approach(new Rectangle(0, 0, 10, 10));
@@ -147,12 +144,10 @@ final class PastHouseChecks {
         int before = kitchen.remnantCount();
         kitchen.updateRemnants(new Rectangle(230, 130, 10, 10));
         check(before == 2 && kitchen.remnantCount() == 2, "kitchen: both parents there while he is far away");
-        world.dismissRemnants();
-        check(kitchen.remnantCount() == 2, "dismissed: they fade first, they are not cut off");
+        kitchen.updateRemnants(new Rectangle(112, 100, 10, 10));
         try { Thread.sleep((long) (Remnant.FADE_SECONDS * 1000) + 200); } catch (InterruptedException e) { }
-        int left = 0;
-        for (String id : world.roomIds()) { Room rm = world.getRoom(id); rm.updateRemnants(new Rectangle(0, 0, 1, 1)); left += rm.remnantCount(); }
-        check(left == 0, "after the fade no parent is left in any room of the Past");
+        kitchen.updateRemnants(new Rectangle(112, 100, 10, 10));
+        check(kitchen.remnantCount() < 2, "walking up to a parent: that parent is gone after the fade");
 
         // the parents must look the same wherever the MC stands: the bed / the father's chair are drawn over the player, never over them
         Object[][] spots = {{new MCBedroom(), new Rectangle(34, 41, 30, 20), "bed"}, {new Kitchen(), new Rectangle(112, 59, 16, 27), "kitchen chair"}};
@@ -242,11 +237,9 @@ final class PastHouseChecks {
     /** The MC stands still from the moment a fragment is earned until it has landed in the bag and its flash is over (Session.fragmentOnTheWay). */
     static void fragmentLockChecks() throws Exception {
         System.out.println("4b) the MC cannot move from the solve until the fragment has landed and its flash is over");
-        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
-        World past = new World(); past.addRoom(new LivingRoom()); past.start(LivingRoom.ID);
-        Session s = new Session(present, past);
+        Session s = new Session(house());
         game.ui.Input in = new game.ui.Input();
-        skipOpening(s, in);                                                            // the opening lines are a scene: E through them
+        closeControls(s, in);
         Method way = mth(Session.class, "fragmentOnTheWay");
         fragQueue(s).add(Fragments.RADIO);                         // a puzzle has just been solved
         in.keyPressed(key(true, KeyEvent.VK_LEFT));   // the left key is held

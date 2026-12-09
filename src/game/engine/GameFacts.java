@@ -5,7 +5,7 @@ import game.puzzle.Inventory;
 import game.puzzle.Item;
 import game.puzzle.Items;
 import game.puzzle.MirrorPuzzle;
-import game.puzzle.PicturePuzzle;
+
 import game.puzzle.SafePuzzle;
 import game.puzzle.WaterPuzzle;
 import game.puzzle.dots.PegPuzzle;
@@ -28,7 +28,7 @@ final class GameFacts {
     private GameFacts() { }
 
     static EnumSet<Objectives.Fact> of(World past, Inventory inv, Interactions rules, WaterPuzzle water, SafePuzzle safe, PegPuzzle pegs,
-                                       Radio radio, MirrorPuzzle mirror, PicturePuzzle picture) {
+                                       Radio radio, MirrorPuzzle mirror) {
         EnumSet<Objectives.Fact> f = EnumSet.noneOf(Objectives.Fact.class);
         boolean shadowLeft = false, officeLocked = false;
         for (Door d : past.getRoom(LivingRoom.ID).getDoors()) {
@@ -53,7 +53,7 @@ final class GameFacts {
         if (water.keyTaken()) f.add(Objectives.Fact.KEY_TAKEN);
         if (safe.isOpen()) f.add(Objectives.Fact.SAFE_OPEN);
         if (pegs.solved()) f.add(Objectives.Fact.VAULT_SOLVED);
-        if (picture.solved()) f.add(Objectives.Fact.FRAME_WHOLE);
+
         return f;
     }
 }

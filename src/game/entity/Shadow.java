@@ -29,7 +29,6 @@ public class Shadow extends Entity {
     private List<int[]> path = new ArrayList<>();
     private int ticks, walkFrames;
     private double speed = DEFAULT_SPEED, bank;              // px a tick; what is left over from the last ticks
-    private double rise = 1;                                 // 0 = still under the floor .. 1 = standing
     private boolean warning;                                 // about to lunge: drawn with a dotted frame
 
     public Shadow() {
@@ -47,9 +46,6 @@ public class Shadow extends Entity {
 
     /** How fast it hunts, in px a tick. */
     public void setSpeed(double pxPerTick) { speed = Math.max(0.5, pxPerTick); }
-
-    /** How far it has risen out of the floor: 0 = not at all, 1 = standing. */
-    public void setRise(double r) { rise = Math.max(0, Math.min(1, r)); }
 
     /** It is about to lunge: a dotted frame is drawn around it (Chase turns it on and off to blink it). */
     public void setWarning(boolean on) { warning = on; }
@@ -69,15 +65,6 @@ public class Shadow extends Entity {
             walkFrames++;
             bank -= STEP;
         }
-    }
-
-    /** Straight at (x, y), through anything, `speed` px a tick (the lunge at the start of the chase). */
-    public void lunge(int x, int y, int speed) {
-        int dx = Math.max(-speed, Math.min(speed, x - getX()));
-        int dy = Math.max(-speed, Math.min(speed, y - getY()));
-        turn(dx, dy);
-        setPosition(getX() + dx, getY() + dy);
-        walkFrames++;
     }
 
     /** One tick of a dash in direction (dx, dy) (each -1, 0 or 1), `speed` px; false when a wall or furniture stops it. */
@@ -108,13 +95,12 @@ public class Shadow extends Entity {
 
     @Override
     public void draw(Graphics2D g) {
-        if (SHEET == null || rise <= 0) return;
+        if (SHEET == null) return;
         Rectangle b = getBounds();
         int row = facing.row();
         int col = walkFrames == 0 ? 0 : (walkFrames / FRAMES_PER_POSE) % 4;
         int dx = b.x + b.width / 2 - FW / 2, feet = b.y + b.height + 1;
-        int shown = (int) Math.round(FH * rise);            // rising: the top of the sprite comes up out of the floor first
-        g.drawImage(SHEET, dx, feet - shown, dx + FW, feet, col * FW, row * FH, col * FW + FW, row * FH + shown, null);
+        g.drawImage(SHEET, dx, feet - FH, dx + FW, feet, col * FW, row * FH, col * FW + FW, row * FH + FH, null);
         if (warning) {                                        // about to lunge: a dotted light frame (Chase blinks it)
             g.setColor(Pal.LIGHT);
             for (int i = 0; i < FW + 4; i += 2) { g.fillRect(dx - 2 + i, feet - FH - 2, 1, 1); g.fillRect(dx - 2 + i, feet + 1, 1, 1); }

@@ -31,10 +31,9 @@ final class FragmentDelivery {
 
     /**
      * One tick. Returns the number of the piece that has just landed in the bag (1, 2, 3 ...), or 0 when none did this tick.
-     * `frag4Taken` is whether the emptied living room's piece has been picked up.
      */
-    int update(double dt, Inventory inv, MirrorPuzzle mirror, Radio radio, PegPuzzle pegs, boolean frag4Taken) {
-        queue.addAll(fragments.newlyEarned(mirror, radio, pegs, frag4Taken));
+    int update(double dt, Inventory inv, MirrorPuzzle mirror, Radio radio, PegPuzzle pegs) {
+        queue.addAll(fragments.newlyEarned(mirror, radio, pegs));
         if (fx == null && !queue.isEmpty()) {
             if (wait < 0) { wait = FRAGMENT_WAIT; Sound.play("frag_crack"); }   // the puzzle gives in
             wait -= dt;
@@ -57,6 +56,9 @@ final class FragmentDelivery {
         return landed;
     }
 
+    /** A piece the story gives (not a puzzle): it flies like the others. */
+    void give(int piece) { queue.add(piece); }
+
     /** A fragment is waiting to fly or its animation is still playing (the landing flash too). */
     boolean onTheWay() { return !queue.isEmpty() || fx != null; }
 
@@ -66,9 +68,4 @@ final class FragmentDelivery {
     /** The flying piece is over everything, even the bag it flies into. */
     void render(Graphics2D g) { if (fx != null) fx.render(g); }
 
-    /** The jumps and late save points: nothing waits and nothing flies. */
-    void clear() { fx = null; queue.clear(); }
-
-    /** True once the flight is over (the chase starts after it). */
-    boolean flying() { return fx != null; }
 }

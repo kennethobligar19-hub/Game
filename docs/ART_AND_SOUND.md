@@ -1,3 +1,5 @@
+> **Notice:** the first story was replaced. Rows about the title menu, the Present, the siren scene, the keepsakes, the photo frame and the old endings are history. The art rules, the puzzle sounds and the chase and boss sounds still apply; the new story's sounds are listed under "The story's sounds".
+
 # Art and sound
 
 The pixel-art rules every picture follows (the first half), and the checklist of sounds the game plays, how `tools/MakeSounds` makes them and how `game/Sound` plays them (the second half).
@@ -5,6 +7,8 @@ The pixel-art rules every picture follows (the first half), and the checklist of
 # Pixel art style reference (read this first)
 
 **The original art pack (a zip of five rooms; it is not kept in this folder) is the single style reference for everything we make.** Match it; reuse its sprites before drawing new ones. `tools.MakeLivedInArt <ref_dir>` takes the path of the unpacked pack.
+
+`tools.MakeMemoryArt` makes `res/images/memory/` (the rooms the memory cutscenes show) from `res/images/past/`: it gives every pixel back the colour it had before the Past's fade. Run it again whenever the Past rooms change.
 
 ## Zip contents (existing rooms)
 | Room | Canvas (w x h) | Tiles | Doors |
@@ -31,7 +35,7 @@ Each room folder has `sprites/` (one PNG each), `sheet_*.png` + `atlas_*.json` (
 Only these, so they stand out from everything else:
 - the shadow's red eyes (`ui/fx/ShadowVeil.EYE`, and the shadow sprites' eye colours);
 - the siren's light in the siren scene: `Pal.SIREN_RED` and `Pal.SIREN_BLUE` (`story/scenes/SirenIntro`);
-- the stranger's blue eyes that night: `Pal.STRANGER_EYE` (the siren's blue) and `Pal.STRANGER_GLOW` (`story/scenes/ThatNight`, the shadow sheet's red eye colours swapped as it loads).
+- the stranger's blue eyes that night: `Pal.STRANGER_EYE` and `Pal.STRANGER_GLOW` (`story/Figures.STRANGER`, the shadow sheet's red eye colours swapped as it loads).
 The proposal's pink accents are the palette's muted reds instead (`#6b3a37`, `#592f2f`): the drips on the title door, the rule under "(Knock Knock)", Papa's blood that night. The ending's apartment, seen from outside (`res/images/ending/apartment.png`), and the newspaper (drawn in code, `story/scenes/Ending`) use only palette colours (page `#ac958b`, panel `#d5b9aa`, ink `#281f1f`, rule `#7b665f`); the one exception is the red pen that circles the article, which uses the siren's red (`Pal.SIREN_RED`, already used by the siren scene).
 
 ## The title art
@@ -139,7 +143,7 @@ Timings come from `ui/fx/FragmentFx`: burst 0.6 s, hang to 2.0 s, fly to 2.9 s, 
 | [x] `headache` | holding their head: a high ringing in the ears that fades (no voice: the MC is gender neutral; the groan of the first take was cut out) |
 | [x] `step_stumble` | the slow uneven walk to the clock |
 | [x] `collapse_thud` | the collapse, then silence |
-| [x] `blackout_swell` | the blackout: a long low swell, then the Past's music fades in |
+| [x] `blackout_swell` | the blackout after the fall: a long low swell, before the knocks and the flashes |
 | [x] `stand_up` | cloth rustle and a breath |
 
 ## Endgame
@@ -159,7 +163,7 @@ Timings come from `ui/fx/FragmentFx`: burst 0.6 s, hang to 2.0 s, fly to 2.9 s, 
 | [x] `door_extra` | the chase: the 3rd shard is found and the way on opens somewhere (a heavy creak, different from `door_open`) |
 | [x] `shadow_lunge` | the chase: the shadow lunges at the MC after its flicker (`boss_windup` is the flicker; a fast dark whoosh and snarl) |
 | [x] `winded` | the chase: out of stamina, ragged breathing (no voice: the MC is gender neutral) |
-| [x] `front_knock` | that night: three firm knocks on the front door (`story/scenes/ThatNight`) |
+| [x] `front_knock` | that night: three firm knocks on the front door (`StoryScenes.finalMemory`) |
 | [x] `gunshot` | that night: the shot at the front door |
 | [x] `gun_set` | after the shot: the stranger puts the gun in Papa's hand |
 | [x] `sofa_stuff` | after the shot: something pushed into the sofa cushions |
@@ -171,6 +175,22 @@ Timings come from `ui/fx/FragmentFx`: burst 0.6 s, hang to 2.0 s, fly to 2.9 s, 
 | [x] `boss_stagger` | the boss staggers |
 | [x] `boss_shrink` | the roar fades into a soft exhale as it shrinks into the MC's shadow |
 | [x] `shadow_friend` | the calm tone when it becomes the MC's own shadow |
+
+## The story's sounds
+Footsteps have three takes each (`step_wood`, `_2`, `_3` and `step_run`, `_2`, `_3`; the extra ones are free pitch copies): `Sound.take` picks one at random, never the same twice running.
+
+The three things at the start (`story/LookAround`) reuse sounds: `paper_read` for the photo, `radio_static` for the radio, `remnant_fade` for the hair tie. The article typed on the phone at the end is `prompt_tick`, once for each tap.
+
+| File | Moment |
+|---|---|
+| [x] `ear_ringing` | the introduction, before and after the shot |
+| [x] `breath_uneven` | the MC in the dark; Trauma, shrunk (gender neutral) |
+| [x] `name_call` | a familiar voice calling from far off, no real words |
+| [x] `lullaby` | the radio's memory |
+| [x] `memory_glitch` | a memory breaking up |
+| [x] `static_screech` | Trauma lunges; the MC reaches out |
+| [x] `child_crying` | the child (gender neutral) |
+| [x] `particles_rise` | the child turns to light |
 
 ## How the game plays them
 `game/Sound` is the one place that plays a sound (like `Images` for pictures): `play(name)` for a one-shot, `loop(name)` every frame while a loop should sound, `music(name)` for the one music loop. A missing file plays nothing, so the game runs while the folder is still being filled. `engine/Session.updateSound` picks the music and the loops fresh every frame (the Present's room tone, the darkening after the first keepsake, silence in the blackout, the Past, the chase, silence in that night's scenes, the emptied living room, the boss and its calmer loops, the ending, the Present againing; the radio's static, the whispers by a shadow, the fragment's shimmer, the heartbeat when the shadow is near). In the chase a light shard reuses the fragments' rising tinks (`frag_land_1` to `frag_land_3`, one per shard), every door plays `door_open`, walking plays `step_wood` and a sprint `step_run`. The one-shots are played where they happen (the puzzle screens, the bag, `story/scenes/Prologue`, `story/Chase`, `story/boss/BossFight`, `ui/fx/FragmentFx`). `notes_ping` was dropped: "Notes updated" only ever shows with a new objective, whose `objective_chime` plays then.

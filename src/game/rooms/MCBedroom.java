@@ -14,7 +14,7 @@ public class MCBedroom extends Room {
     public static final String ID = "MC_Bedroom";
 
     public MCBedroom() {
-        super(ID, "MC's Bedroom", "past/mc_bedroom.png");
+        super(ID, "MC's Bedroom", "present/mc_bedroom.png");
     }
 
     @Override

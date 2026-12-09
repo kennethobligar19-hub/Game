@@ -19,22 +19,23 @@ import javax.imageio.ImageIO;
 /**
  * ABSTRACTION: Room defines what every room can do; subclasses fill in the details.
  * ENCAPSULATION: the lists are private; outside code asks questions (isBlocked, doorTouching).
- * COMPOSITION: a Room HAS walls (Rectangles) and HAS Doors.
+ * COMPOSITION: a Room HAS walls (Rectangles), HAS Doors and HAS its Looks (Present, Past, memory).
  * DSA: ArrayList of solids (linear scan) and ArrayList of doors (the room's graph edges).
  */
 public abstract class Room implements Drawable {
     private final String id;
     private final String name;
-    private final BufferedImage art;
     private final List<Rectangle> solids = new ArrayList<>();
     private final List<Door> doors = new ArrayList<>();
     // PUZZLES: spots on objects already drawn in the art that the player can press E on (see Hotspot)
     private final List<Hotspot> hotspots = new ArrayList<>();
-    // DEPTH SORTING: standing objects cut out of the art (x, y, w, h, baseY). Drawn again over the player when the player is behind them.
     // PROPS: small sprites (res/images/items/) drawn on top of furniture, always there (the vessels on the kitchen table)
     private final List<Object[]> props = new ArrayList<>();
-    private BufferedImage over;
-    private final List<int[]> occluders = new ArrayList<>();
+    // THE LOOKS: the same walls and furniture, painted three ways. The room is made with its Present picture; the others are read when first needed.
+    private final String imageFile;
+    private final Look present;
+    private Look past, memory;                              // tidy and faded (the Past); tidy and in full colour (a memory)
+    private boolean inPast, remembering;
     // TEMPORARY SOLIDS: things that land in the room during play (the furniture that falls in the chase). Cleared with clearTempSolids.
     private final List<Rectangle> tempSolids = new ArrayList<>();
     // REMNANTS: faint memories of the parents standing / sitting / sleeping in the room (decoration; not solid). Kept sorted by their sort line.
@@ -43,31 +44,49 @@ public abstract class Room implements Drawable {
     protected Room(String id, String name, String imageFile) {
         this.id = id;
         this.name = name;
-        try {
-            this.art = ImageIO.read(new File("res/images/" + imageFile));
-        } catch (IOException e) {
-            throw new RuntimeException("Missing room art: res/images/" + imageFile, e);
-        }
-        loadOccluders(imageFile.replace(".png", ""));
+        this.imageFile = imageFile;
+        this.present = Look.read(imageFile);
     }
 
-    private void loadOccluders(String stem) {
-        try {
-            File png = new File("res/images/" + stem + "_over.png"), txt = new File("res/images/" + stem + "_over.txt");
-            if (!png.exists() || !txt.exists()) return;
-            over = ImageIO.read(png);
-            for (String line : Files.readAllLines(txt.toPath())) {
-                if (line.isBlank()) continue;
-                String[] p = line.trim().split(" ");
-                int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]), w = Integer.parseInt(p[2]), h = Integer.parseInt(p[3]), base = Integer.parseInt(p[4]);
-                // "always on top" objects (base 9999: the sink window, the shower curtain) used to be harmless because the player was a small
-                // box. The player sprite is 32 px tall, so its head reaches up into them and they covered it even when the player stood in
-                // front. They now count as standing at their own bottom edge, like every other object.
-                if (base >= 9999) base = y + h;
-                occluders.add(new int[]{x, y, w, h, base});
+    /** One way the room can look: its picture, and the depth layer cut from it. */
+    private static final class Look {
+        final BufferedImage art;
+        BufferedImage over;
+        // DEPTH SORTING: standing objects cut out of the art (x, y, w, h, baseY). Drawn again over the player when the player is behind them.
+        final List<int[]> occluders = new ArrayList<>();
+
+        private Look(BufferedImage art) { this.art = art; }
+
+        /** Reads res/images/<file> and, if the room has them, its _over.png and _over.txt. */
+        static Look read(String file) {
+            Look look;
+            try {
+                look = new Look(ImageIO.read(new File("res/images/" + file)));
+            } catch (IOException e) {
+                throw new RuntimeException("Missing room art: res/images/" + file, e);
             }
-            sortBackToFront(occluders);
-        } catch (IOException e) { over = null; occluders.clear(); }
+            look.readDepth(file.replace(".png", ""));
+            return look;
+        }
+
+        private void readDepth(String stem) {
+            try {
+                File png = new File("res/images/" + stem + "_over.png"), txt = new File("res/images/" + stem + "_over.txt");
+                if (!png.exists() || !txt.exists()) return;
+                over = ImageIO.read(png);
+                for (String line : Files.readAllLines(txt.toPath())) {
+                    if (line.isBlank()) continue;
+                    String[] p = line.trim().split(" ");
+                    int x = Integer.parseInt(p[0]), y = Integer.parseInt(p[1]), w = Integer.parseInt(p[2]), h = Integer.parseInt(p[3]), base = Integer.parseInt(p[4]);
+                    // "always on top" objects (base 9999: the sink window, the shower curtain) used to be harmless because the player was a small
+                    // box. The player sprite is 32 px tall, so its head reaches up into them and they covered it even when the player stood in
+                    // front. They now count as standing at their own bottom edge, like every other object.
+                    if (base >= 9999) base = y + h;
+                    occluders.add(new int[]{x, y, w, h, base});
+                }
+                sortBackToFront(occluders);
+            } catch (IOException e) { over = null; occluders.clear(); }
+        }
     }
 
 
@@ -101,7 +120,7 @@ public abstract class Room implements Drawable {
 
     /** Every standing object of the depth layer (res/..._over.txt) gets a solid at its foot, `depth` px deep (the boss room's furniture). */
     protected void addSolidsFromOccluders(int depth) {
-        for (int[] o : occluders) {
+        for (int[] o : present.occluders) {
             int d = Math.min(depth, o[3]);
             addSolid(o[0] + 2, o[4] - d, o[2] - 4, d);
         }
@@ -139,8 +158,8 @@ public abstract class Room implements Drawable {
 
     public String getId() { return id; }
     public String getName() { return name; }
-    public int getWidth() { return art.getWidth(); }
-    public int getHeight() { return art.getHeight(); }
+    public int getWidth() { return present.art.getWidth(); }
+    public int getHeight() { return present.art.getHeight(); }
     public List<Door> getDoors() { return new ArrayList<>(doors); }
     public List<Hotspot> getHotspots() { return new ArrayList<>(hotspots); }
 
@@ -216,9 +235,26 @@ public abstract class Room implements Drawable {
         return path;
     }
 
+    /** The room goes back to the Past: tidy, in faded colours (res/images/past/). Or forward to the Present again. */
+    public void setPast(boolean on) {
+        if (on && past == null) past = other("past/");
+        inPast = on;
+    }
+    /** A memory shows the room tidy but in full colour (res/images/memory/), whichever time the house is in. */
+    public void setMemory(boolean on) {
+        if (on && memory == null) memory = other("memory/");
+        remembering = on;
+    }
+    /** The faded Past is what is on screen: the dream atmosphere goes with it. */
+    public boolean faded() { return look() == past; }
+
+    private Look look() { return remembering && memory != null ? memory : inPast && past != null ? past : present; }
+    /** The same room's picture in another folder, or null for a room that only looks one way (the tangled room). */
+    private Look other(String folder) { return imageFile.startsWith("present/") ? Look.read(folder + imageFile.substring(8)) : null; }
+
     @Override
     public void draw(Graphics2D g) {
-        g.drawImage(art, 0, 0, null);
+        g.drawImage(look().art, 0, 0, null);
         for (Door d : doors) d.draw(g);                  // POLYMORPHISM: most doors draw nothing; a ShadowDoor paints its shadow over the doorway
     }
 
@@ -241,9 +277,10 @@ public abstract class Room implements Drawable {
 
     /** Draw the objects that stand IN FRONT of the player (their base line is below the player's feet). Call after the player. */
     public void drawFront(Graphics2D g, int feetY) {
-        if (over == null) return;
-        for (int[] o : occluders) {
-            if (o[4] > feetY) g.drawImage(over, o[0], o[1], o[0] + o[2], o[1] + o[3], o[0], o[1], o[0] + o[2], o[1] + o[3], null);
+        Look look = look();
+        if (look.over == null) return;
+        for (int[] o : look.occluders) {
+            if (o[4] > feetY) g.drawImage(look.over, o[0], o[1], o[0] + o[2], o[1] + o[3], o[0], o[1], o[0] + o[2], o[1] + o[3], null);
         }
     }
 }

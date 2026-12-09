@@ -52,7 +52,7 @@ final class NotebookPanel {
     /** Turns `step` bookmarks forward (1) or back (-1), round the ends: the Left / Right keys and Tab. */
     void flipPage(int step) {
         List<Objectives.Objective> p = book.pages();
-        if (book.tabbed() && p.size() > 1) setPage(p.get(Math.floorMod(index(p) + step, p.size())).id);
+        if (p.size() > 1) setPage(p.get(Math.floorMod(index(p) + step, p.size())).id);
     }
 
     /** While the notes are open the wheel and the arrows scroll them, and Left / Right turn the bookmarks. */
@@ -65,7 +65,7 @@ final class NotebookPanel {
     /** A click while the book is open: a bookmark, or the scroll bar (jump there). */
     void click(Point m) {
         if (!open) return;
-        if (book.tabbed() && clickTab(m)) return;
+        if (clickTab(m)) return;
         if (m.x >= BAR_X - 3 && m.x < BAR_X + 6 && m.y >= BODY_Y && m.y < BODY_Y + BODY_H)
             scroll = Fx.clamp((m.y - BODY_Y) / (double) BODY_H * scrollMax, 0, scrollMax);
     }
@@ -132,7 +132,7 @@ final class NotebookPanel {
 
     /** The key hints at the foot of the card: only what can be done on this page. */
     private String footer(boolean severalRooms) {
-        boolean rooms = book.tabbed() && severalRooms;
+        boolean rooms = severalRooms;
         return rooms && scrollMax > 0 ? "Arrows: scroll/room  Q: close" : rooms ? "Left/Right: room  Q: close" : scrollMax > 0 ? "Up/Down: scroll  Q: close" : "Q: close";
     }
 
@@ -159,11 +159,11 @@ final class NotebookPanel {
         g.setColor(InventoryPanel.PARCH_LO); g.fillRect(NX, NY, NW, NH);
         g.setColor(InventoryPanel.PARCH); g.fillRect(NX + 2, NY + 2, NW - 4, NH - 4);
         g.setFont(Fx.SMALL);
-        if (book.tabbed()) for (int i = 0; i < pages.size(); i++) {
+        for (int i = 0; i < pages.size(); i++) {
             drawTab(g, i, pages.get(i).tab, pages.get(i) == current);
             if (book.finished(pages.get(i).id)) { Rectangle r = tabRect(i); tick(g, r.x + r.width - 8, r.y - 1, Pal.LIGHT); }   // the room is done: a tick over its bookmark
         }
-        Fx.plain(g, book.tabbed() && current != null ? current.room : "Objective", NX + 8, NY + 14, InventoryPanel.INK);
+        Fx.plain(g, current != null ? current.room : "Objective", NX + 8, NY + 14, InventoryPanel.INK);
         if (current != null && current.counted()) drawProgress(g, current);
         g.setColor(InventoryPanel.PARCH_LO); g.fillRect(NX + 8, NY + 18, NW - 16, 1);
 

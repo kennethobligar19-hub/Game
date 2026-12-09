@@ -1,53 +1,26 @@
 package game.test;
 
-import game.story.boss.BossFight;
-import game.ui.hud.GoalLine;
-import game.ui.hud.InventoryPanel;
-import game.ui.Screen;
-import game.ui.hud.Tag;
-import game.story.scenes.Prologue;
-import game.ui.Input;
+import game.engine.Session;
 import game.entity.Player;
 import game.puzzle.*;
-import game.puzzle.dots.*;
 import game.rooms.Bathroom;
 import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
-import game.rooms.EmptyLivingRoom;
-import game.rooms.PresentLivingRoom;
-import game.rooms.TangledRoom;
 import game.story.Objectives;
 import game.world.Door;
 import game.world.Room;
 import game.world.World;
-import game.engine.Session;
 import java.awt.Rectangle;
 import java.lang.reflect.Field;
 import java.util.*;
 import static game.test.PuzzleTest.*;
-import static game.test.EndgameChecks.*;
-import static game.test.StartChecks.*;
 
 /** The goal line, the hint when stuck, and the tags beside the bag. Run through game.test.PuzzleTest. */
 @SuppressWarnings("unchecked")
 final class GoalChecks {
     private GoalChecks() { }
-
-    /** Puts him in the middle of the first dark patch (phase 1 cannot see him there; the other phases leave him alone a moment). */
-    static Player hideIn(game.story.boss.BossFight b) {
-        int[] r = game.story.boss.BossFight.darkPatches()[0];
-        Player h = new Player(r[0] + r[2] / 2 - 4, r[1] + r[3] / 2 - 4);
-        return h;
-    }
-    /** One tick standing on the boss's feet (a hit), then back where he was. */
-    static void touchBoss(game.story.boss.BossFight b, Player h, Room tangled) {
-        int x = h.getX(), y = h.getY();
-        h.moveTo(b.bossX() - 4, b.giveY() - 22);
-        b.update(0.016, h, tangled);
-        h.moveTo(x, y);
-    }
 
     static void goalChecks() throws Exception {
         System.out.println("12) objectives move on, the goal line, and a hint when stuck");
@@ -82,21 +55,13 @@ final class GoalChecks {
         check(k.finished(kitchen) && k.current(kitchen) == null, "every kitchen step done: the room is finished");
         k.learn(java.util.EnumSet.allOf(Objectives.Fact.class));
         boolean allDone = true;
-        for (String id : new String[]{LivingRoom.ID, Kitchen.ID, Bathroom.ID, MCBedroom.ID, FathersOffice.ID, EmptyLivingRoom.ID}) allDone &= k.finished(id);
-        check(allDone && !k.finished(PresentLivingRoom.ID), "every fact reached: every room of the Past and the emptied living room are done (the Present's goal is its scene's)");
+        for (String id : new String[]{LivingRoom.ID, Kitchen.ID, Bathroom.ID, MCBedroom.ID, FathersOffice.ID}) allDone &= k.finished(id);
+        check(allDone, "every fact reached: every room of the house is done");
 
-        // the goal line in a real game: the Past, the living room
-        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
-        World past = new World();
-        past.addRoom(new LivingRoom()); past.addRoom(new Bathroom()); past.addRoom(new Kitchen()); past.addRoom(new FathersOffice()); past.addRoom(new MCBedroom());
-        past.start(LivingRoom.ID);
-        Session s = new Session(present, past);
-        Field wf = fld(Session.class, "world");
-        Field pf = fld(Session.class, "prologue");
-        ((game.story.scenes.Prologue) pf.get(s)).skip(s.player());
-        wf.set(s, past);
+        World past = house();
+        Session s = new Session(past);
         game.ui.Input in = new game.ui.Input();
-        s.update(0.016, in);
+        closeControls(s, in);
         boolean quietWhileBanner = s.goal() == null;
         for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);
         String[] g0 = s.goal();
@@ -124,25 +89,22 @@ final class GoalChecks {
             for (String h : new Objectives().hints(o.id)) if ((h + "  (Q: notebook)").length() > longSub.length()) longSub = h + "  (Q: notebook)";
         }
         for (Item it : allItems()) if (it.clue != null && ("Clue: " + it.clue).length() > longSub.length()) longSub = "Clue: " + it.clue;   // a finished room shows its clue
-        // the Past: a side column on the left (title + objective); the chase and the boss: only a title, on the right
-        String fightTitle = "Give it back to the shadow";
-        for (String ft : new String[]{"Find the new door in your room", "Gather the light shards 3/3", "Gather the torn clipping 4/4", "Give it back to the shadow", "Follow the slippers' prints"})
-            if (game.ui.hud.GoalLine.area(gg, ft, null, false).height >= game.ui.hud.GoalLine.area(gg, fightTitle, null, false).height) fightTitle = ft;
-        Rectangle band = game.ui.hud.GoalLine.area(gg, longest, longSub, true), bandR = game.ui.hud.GoalLine.area(gg, fightTitle, null, false);
-        boolean fits = band.width <= 140 && band.height <= 48 && bandR.x >= game.ui.Screen.VIEW_W / 2, clearFloor = true;
-        Room[] rooms = {new LivingRoom(), new Bathroom(), new Kitchen(), new FathersOffice(), new MCBedroom(), new EmptyLivingRoom(), new TangledRoom()};
+        // a side column on the left (title + objective)
+        Rectangle band = game.ui.hud.GoalLine.area(gg, longest, longSub, true);
+        boolean fits = band.width <= 140 && band.height <= 48, clearFloor = true;
+        Room[] rooms = {new LivingRoom(), new Bathroom(), new Kitchen(), new FathersOffice(), new MCBedroom()};
         for (Room r : rooms) {
             r.setup();
             int ox = (game.ui.Screen.VIEW_W - r.getWidth()) / 2, oy = (game.ui.Screen.VIEW_H - r.getHeight()) / 2;
-            Door d0 = r.getDoors().isEmpty() ? null : r.getDoors().get(0);
-            int fx = d0 == null ? game.story.boss.BossFight.START_X : d0.getSpawnX(), fy = d0 == null ? game.story.boss.BossFight.START_Y : d0.getSpawnY();
+            Door d0 = r.getDoors().get(0);
+            int fx = d0.getSpawnX(), fy = d0.getSpawnY();
             for (int key : flood(r, fx, fy)) {
                 Rectangle box = new Rectangle(key / 1000 + ox, key % 1000 + oy, 10, 10);
                 boolean full = r.getWidth() >= game.ui.Screen.VIEW_W;   // a room the size of the view: the column reaches its floor, and steps aside (below)
-                if ((!full && box.intersects(band)) || box.intersects(bandR)) { clearFloor = false; System.out.println("    covers floor in " + r.getId() + " at " + box); break; }
+                if (!full && box.intersects(band)) { clearFloor = false; System.out.println("    covers floor in " + r.getId() + " at " + box); break; }
             }
         }
-        check(fits && clearFloor, "the goal line is a narrow side column (" + band.width + "x" + band.height + " px at most) that covers no floor in the smaller rooms; the fights' title (right) covers none anywhere");
+        check(fits && clearFloor, "the goal line is a narrow side column (" + band.width + "x" + band.height + " px at most) that covers no floor in the smaller rooms");
         game.ui.hud.GoalLine line = new game.ui.hud.GoalLine();
         Rectangle him = new Rectangle(band.x + 20, 0, 16, 32);
         for (int i = 0; i < 60; i++) { line.draw(gg, longest, longSub, false, null, true); line.tick(0.016); }
@@ -152,6 +114,23 @@ final class GoalChecks {
         check(over < clear * 0.3, "standing under it, the goal line fades almost away (" + Math.round(clear * 100) + "% -> " + Math.round(over * 100) + "%)");
         gg.dispose();
     }
+    /** Objectives: every room has one, it is given once only (first visit); the notebook shows it only after that, as a bookmark per room. */
+    static void objectiveChecks(World house) {
+        System.out.println("9) objectives: once per room; the notebook shows them only after the notification, a bookmark per room");
+        Objectives obj = new Objectives();
+        check(obj.pages().isEmpty(), "nothing is in the notebook before any notification");
+        int n = 0;
+        for (String id : house.roomIds()) {
+            check(Objectives.has(id), id + " has an objective");
+            Objectives.Objective first = obj.firstVisit(id);
+            check(first != null && obj.firstVisit(id) == null, id + ": announced the first time only");
+            check(first != null && !first.title().isBlank() && !first.questions().isEmpty() && noBlank(first.questions()), id + ": it has a title and at least one hint (statement or question)");
+            check(obj.pages().size() == ++n && obj.pages().contains(first), id + ": its bookmark appears only after its notification");
+        }
+        check(obj.pages().size() == house.roomIds().size() && shortTabs(obj.pages()), "every room has its own bookmark with a short label");
+        check(obj.firstVisit("No_Such_Room") == null, "a room without an objective says nothing");
+    }
+
     /** The tags beside the tab: "In use" follows the selected item (and hides when it is scrolled out of view); "Notes updated" stays until the book is opened. */
     static void tagChecks() {
         System.out.println("10) tags beside the tab: In use, Notes updated");

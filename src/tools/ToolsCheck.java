@@ -19,10 +19,10 @@ import java.util.regex.Pattern;
  *     java -Djava.awt.headless=true -cp out tools.ToolsCheck        (from the project folder; exit code 1 if anything differs)
  *
  * COMPOSITION: the check HAS the real folder and the temporary copy and the tools it runs.   POLYMORPHISM: every tool is run through the same run() call.
- * DSA: a List of the tools run in order (the endgame art cuts from the others); a sorted walk of a folder gives the files to compare.
+ * DSA: a List of the tools run in order; a sorted walk of a folder gives the files to compare.
  */
 public final class ToolsCheck {
-    private static final String[] MADE = {"story", "items", "ui", "endgame", "title", "ending"};      // folders of res/ that only the tools write (npc also has the two walk sheets)
+    private static final String[] MADE = {"items", "ui", "endgame", "memory"};      // folders of res/ that only the tools write (npc also has the two walk sheets)
 
     public static void main(String[] args) throws Exception {
         Path real = Path.of("").toAbsolutePath().resolve("res");
@@ -34,11 +34,11 @@ public final class ToolsCheck {
             if (!n.equals("father_walk.png") && !n.equals("mother_walk.png")) Files.delete(p);
         }
         System.setProperty("art.root", tmp.toString());                            // before any tool class is loaded
-        List<ArtTool> tools = List.of(new MakeStoryArt(), new MakePuzzleArt(), new MakeRemnantArt(), new MakeEndgameArt(), new MakeTitleArt(), new MakeEndingArt());
+        List<ArtTool> tools = List.of(new MakePuzzleArt(), new MakeRemnantArt(), new MakeEndgameArt(), new MakeMemoryArt());
         for (ArtTool t : tools) t.run(new String[0]);
 
         int bad = 0, files = 0;
-        for (String d : new String[]{"story", "items", "ui", "npc", "endgame", "title", "ending"}) {
+        for (String d : new String[]{"items", "ui", "npc", "endgame", "memory"}) {
             for (Path p : FileList.listFiles(real.resolve("images").resolve(d))) {
                 String name = p.getFileName().toString();
                 if (!name.endsWith(".png") && !name.endsWith(".txt")) continue;
@@ -72,14 +72,15 @@ public final class ToolsCheck {
     /**
      * A wrong sound name plays nothing and says nothing, so the names are checked here, both ways: every name the game asks for is one
      * MakeSounds makes, and every name MakeSounds makes is asked for somewhere. A name in the game is any literal in the statement of a
-     * Sound.x(...), a withSound(...) or a walk(...) (Session's footsteps), the literal of a xSound() { return "..." }, a literal in an
+     * Sound.x(...), a withSound(...) or a walk(...) (Session's footsteps), a scene's .sound("..."), the literal of a xSound() { return "..." }, a literal in an
      * array called ..._SOUNDS, or a literal that starts with "music/".
      */
     private static int soundNameCheck() throws IOException {
         Set<String> made = new TreeSet<>();
         for (MakeSounds.Sound s : MakeSounds.SOUNDS) made.add(s.name());
         for (MakeSounds.Variant v : MakeSounds.VARIANTS) made.add(v.name());
-        Pattern[] holders = {Pattern.compile("(?:Sound\\.\\w+|withSound|walk)\\(([^;]*)"), Pattern.compile("[Ss]ound\\(\\)\\s*\\{\\s*return\\s*(\"[^\"]+\")"),
+        Pattern[] holders = {Pattern.compile("(?:Sound\\.\\w+|withSound|(?<![.\\w])walk)\\(([^;]*)"), Pattern.compile("[Ss]ound\\(\\)\\s*\\{\\s*return\\s*(\"[^\"]+\")"),
+                Pattern.compile("\\.sound\\(\\s*(\"[^\"]+\")"),                                     // a scene's shot: .sound("gunshot")
                 Pattern.compile("_SOUNDS\\s*=\\s*\\{([^}]*)\\}"), Pattern.compile("(\"music/[^\"]+\")")};
         Pattern literal = Pattern.compile("\"([^\"]+)\"");
         Set<String> asked = new TreeSet<>();
@@ -103,11 +104,15 @@ public final class ToolsCheck {
 
     /**
      * MakeSounds' budget, against a pretend account whose balance shows each charge one call late (as the real one did): at the published
-     * price every sound fits in 8,191 credits and nothing is counted twice; at a higher price it learns the price and stops in time.
+     * price every sound fits in a tenth more than their total and nothing is counted twice; at a higher price it learns the price and
+     * stops in time.
      */
     private static int budgetCheck() {
-        int[] fair = runBudget(40, 8191), dear = runBudget(60, 8191);
-        boolean ok = fair[0] == MakeSounds.SOUNDS.size() && fair[1] <= 8191 && dear[0] < MakeSounds.SOUNDS.size() && dear[1] <= 8191 + 30 * 60;
+        int total = 0;
+        for (MakeSounds.Sound s : MakeSounds.SOUNDS) total += s.cost(40);
+        int cap = total + total / 10;
+        int[] fair = runBudget(40, cap), dear = runBudget(60, cap);
+        boolean ok = fair[0] == MakeSounds.SOUNDS.size() && fair[1] <= cap && dear[0] < MakeSounds.SOUNDS.size() && dear[1] <= cap + 30 * 60;
         System.out.println("MakeSounds.Budget with a late balance: " + fair[0] + " made for " + fair[1] + " credits at 40/s; " + dear[0] + " made for "
                 + dear[1] + " at 60/s" + (ok ? ": OK" : ": WRONG"));
         return ok ? 0 : 1;

@@ -26,24 +26,25 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The shadow chase, after the 3rd memory fragment.
+ * The chase, after the memory in the office: the shadow is Trauma.
  *
- *  INTRO   the lights flicker, the MC's shadow rises out of the floor next to the MC and lunges. Blackout. The MC is in the Living Room.
+ *  START   a moment of black (the office memory has just ended with Trauma lunging), then the room fades in: the MC is in the
+ *          Living Room and the shadow waits across it.
  *  RUN     three rounds, about a minute each. The house is SCRAMBLED: every door leads to a door of another room (both ways, so
  *          it can be learned), and every door works the same. Directions stay true: out through a west door, the MC comes in
  *          through an east door, still facing west. Each round:
  *            - 3 light shards lie in 3 rooms, each with a faint glow that shows through the dark. The MC's light (Lantern) shrinks slowly;
  *              a shard makes it bigger again.
  *            - after the 3rd, the way on opens: rounds 1 and 2, one door glows somewhere (through it: the house is scrambled
- *              again, the next round); round 3, the door that was never there appears in the MC's bedroom (through it: the chase ends, and story/scenes/ThatNight plays).
+ *              again, the next round); round 3, the door that was never there appears in the MC's bedroom (through it: the chase ends, and the final encounter starts).
  *            - the shadow hunts the MC (faster than walking, slower than a sprint) and comes through every door after the MC.
  *              Close and in line with the MC, it stops, flickers, and lunges straight ahead; after a lunge it is dazed for a moment.
  *            - furniture falls where the MC walks: it blinks, then lands. On the shadow: it is stunned. On the MC: a heart.
  *            - Shift sprints while there is stamina; run out of it and the MC is winded until it is partly back.
  *  HIT     a touch, a lunge or furniture costs a heart (Hurt); the shadow then stands dazed for a moment. No hearts left:
- *          the round starts over (its shards back, the same doors, all the hearts). The intro is not shown again.
+ *          the round starts over (its shards back, the same doors, all the hearts). Its first line is not said again.
  *
- * Session calls steer() and update() every tick, travel() when the player walks into a door, and draws with draw(),
+ * story/ChaseScene calls steer() and update() every tick, travel() when the player walks into a door, and draws with draw(),
  * drawLantern() and drawHud(). The lines given to `message` are in res/script/script.txt (CHASE_*).
  *
  * ENCAPSULATION: the round, the scrambled doors, the shards, the drops, the stamina and the shadow's state are private.
@@ -90,8 +91,8 @@ public final class Chase {
     private static final int STEP_TICKS = 20;                        // the shadow's footstep sounds every this many ticks while it hunts the MC,
     private static final double STEP_HEARD = 160;                    // and fades out over this many px
     // ---- furniture ----
-    // ---- the intro and the blackouts ----
-    private static final double DIM_TIME = 1.2, RISE_TIME = 1.7;     // seconds the lights flicker, then the shadow rises (cumulative)
+    // ---- the blackouts ----
+    private static final double START_BLACK = 0.6;                   // seconds of black before round 1 (the office has just faded to black)
     private static final double RUN_DARK = 0.12;                     // the house stays a little darker while the shadow is out
     private static final int HEARTS = 3;
     private static final String[] SHARD_SOUNDS = {"frag_land_1", "frag_land_2", "frag_land_3"};   // a higher glass tink for each
@@ -99,13 +100,14 @@ public final class Chase {
     private static final BufferedImage DOOR = Images.load("res/images/endgame/door_west.png"), DOOR_EAST = Images.load("res/images/endgame/door_east.png");
     private static final BufferedImage SHARD = Images.load("res/images/endgame/shard.png");
 
-    private static final int OFF = 0, DIM = 1, RISE = 2, LUNGE = 3, BLACK = 4, FADE_IN = 5, RUN = 6, CAUGHT = 7, SHUFFLE = 8, DONE = 9;
+    private static final int OFF = 0, BLACK = 1, FADE_IN = 2, RUN = 3, CAUGHT = 4, SHUFFLE = 5, DONE = 6;
     /** What the shadow is doing while it is in the MC's room. */
     private enum Hunt { HUNT, WARN, DASH, DAZED }
 
     private int step = OFF;
-    private double t, clock, dark;
-    private int round;                                  // 1..3
+    private double t, clock;
+    private double dark = 1;                            // black from the first frame: the room is not seen before round 1 fades in
+    private int round;                                 // 1..3
     private final Shadow shadow = new Shadow();
     private final Hurt hurt = new Hurt(HEARTS);
     private String shadowRoom;                          // the room the shadow is in, or null while it is coming through a door
@@ -129,9 +131,9 @@ public final class Chase {
     private Script.Line message;
 
     // ------------------------------------------------------------------ questions from the Session
-    /** The chase is on (from the intro until the MC goes through the door that was never there). */
+    /** The chase is on (from its first black until the MC goes through the door that was never there). */
     public boolean active() { return step != OFF && step != DONE; }
-    /** The player can run (not during the intro or a blackout). */
+    /** The player can run (not during a blackout). */
     public boolean running() { return step == RUN; }
     public boolean finished() { return step == DONE; }
     public int round() { return round; }
@@ -139,7 +141,7 @@ public final class Chase {
     public String shadowRoom() { return followT > 0 ? null : shadowRoom; }
     public int darkness() { return Fx.darkAlpha(dark); }
     public Script.Line takeMessage() { Script.Line m = message; message = null; return m; }
-    /** True once, when the MC has gone through the door that was never there (Session then plays story/scenes/ThatNight). */
+    /** True once, when the MC has gone through the door that was never there. */
     public boolean takeEscaped() { boolean e = escaped; escaped = false; return e; }
     public int hearts() { return hurt.hearts(); }
     public int shardsFound() { int n = 0; for (boolean f : found) if (f) n++; return n; }
@@ -168,21 +170,11 @@ public final class Chase {
     public int flash() { return hurt.flash(); }
     public boolean blinkedOut() { return active() && hurt.blinkedOut(); }
 
-    /** The 3rd fragment has landed: the intro begins in the room the MC is in. */
-    public void start() { step = DIM; t = 0; round = 1; shadowRoom = null; message = null; said.clear(); }
+    /** The office memory is over: black, then round 1. */
+    public void start() { step = BLACK; t = 0; dark = 1; round = 1; shadowRoom = null; message = null; said.clear(); }
 
     /** Says a line, unless it was said before this game: a retry never repeats what the player has already read. */
     private void sayOnce(String id) { if (said.add(id)) message = Script.line(id); }
-
-    /** A loaded save point: round `r` from its start, in a house scrambled for it; the intro was already seen, so it is not played. */
-    public void resume(int r, Player p, World w) {
-        start();
-        addExtras(w);
-        house.scramble(r);
-        restart(p, w, r);
-        dark = 1;
-        begin(FADE_IN);
-    }
 
     /** For testing: skip the whole chase. */
     public void skip(World w) { step = DONE; dark = 0; clearExtras(w); }
@@ -210,34 +202,12 @@ public final class Chase {
         hurt.tick(dt);
         Room room = w.getCurrent();
         switch (step) {
-            case DIM:                                           // the lights flicker
-                dark = ((int) (clock * 9)) % 3 == 0 ? 0.55 : 0.25;
-                if (t >= DIM_TIME) {
-                    int[] spot = riseSpot(p, room);
-                    shadow.place(spot[0], spot[1]);
-                    shadow.setRise(0);
-                    shadowRoom = room.getId();
-                    sayOnce("CHASE_APPEAR");                    // the shadow appears
-                    Sound.play("shadow_appear");
-                    begin(RISE);
-                }
-                break;
-            case RISE:                                          // it comes up out of the floor
-                dark = 0.35;
-                shadow.setRise(t / DIM_TIME);
-                if (t >= RISE_TIME) begin(LUNGE);
-                break;
-            case LUNGE:
-                shadow.lunge(p.getX(), p.getY(), 3);
-                dark = Math.min(1, dark + dt);
-                if (shadow.touches(p) || t >= 0.8) begin(BLACK);
-                break;
             case BLACK:
-                dark = Math.min(1, dark + dt / 0.4);
-                if (t >= 1.4) {
+                if (t >= START_BLACK) {
                     addExtras(w);
                     house.scramble(1);
-                    restart(p, w, 1);                           // no line: the Shift card and the goal line say what to do
+                    restart(p, w, 1);
+                    sayOnce("CHASE_APPEAR");                    // said as the room fades in, with the shadow there
                     begin(FADE_IN);
                 }
                 break;
@@ -254,8 +224,7 @@ public final class Chase {
                 dark = Math.min(1, t / 0.5);
                 if (t >= 1.3) {
                     restart(p, w, round);
-                    if (step == CAUGHT) message = Script.line("CHASE_CAUGHT");
-                    else sayOnce(round == 3 ? "CHASE_ROUND_3" : "CHASE_ROUND_2");
+                    if (step != CAUGHT) sayOnce(round == 3 ? "CHASE_ROUND_3" : "CHASE_ROUND_2");
                     begin(FADE_IN);
                 }
                 break;
@@ -373,7 +342,7 @@ public final class Chase {
         p.face(door.getSide());                                 // still facing the way the MC walked through it
     }
 
-    /** The door that was never there: the chase is over, and Session plays that night (story/scenes/ThatNight). */
+    /** The door that was never there: the chase is over. */
     private void finish(World w) {
         Sound.play("door_slam");                            // and the chase music cuts out
         escaped = true;
@@ -421,7 +390,6 @@ public final class Chase {
         hurt.refill();
         stamina.refill();
         light = LIGHT_MAX[level()];
-        shadow.setRise(1);
         shadow.setSpeed(SHADOW_SPEED[level()]);
         w.enterAt(LivingRoom.ID, p, START_X, START_Y);
         shadow.place(SHADOW_X, SHADOW_Y);
@@ -447,7 +415,7 @@ public final class Chase {
 
     /** What a falling thing does when it lands: stuns the shadow, hurts the MC, and tells whether the round is still running. */
     private final class DropHits implements FallingFurniture.Impact {
-        @Override public void onShadow() { daze(STUN); Sound.play("boss_stagger"); sayOnce("CHASE_STUN"); }
+        @Override public void onShadow() { daze(STUN); Sound.play("boss_stagger"); }
         @Override public void onPlayer() { hitPlayer(); }
         @Override public boolean roundRuns() { return step == RUN; }
     }
@@ -528,14 +496,4 @@ public final class Chase {
     }
 
     private double distance(Player p) { return Math.hypot(p.getX() - shadow.getX(), p.getY() - shadow.getY()); }
-
-    /** A free spot right next to the player for the shadow to rise from. */
-    private static int[] riseSpot(Player p, Room room) {
-        int[][] tries = {{26, 0}, {-26, 0}, {0, -24}, {0, 24}, {18, 18}, {-18, -18}};
-        for (int[] o : tries) {
-            int x = p.getX() + o[0], y = p.getY() + o[1];
-            if (!room.isBlocked(new Rectangle(x, y, 10, 10))) return new int[]{x, y};
-        }
-        return new int[]{p.getX(), p.getY()};
-    }
 }

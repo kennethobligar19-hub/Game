@@ -27,7 +27,7 @@ abstract class ArtTool {
     }
 
 
-    /** The lines of a depth-layer file, one per object: "x y w h baseY" (a few tools write them, MakeEndgameArt reads them). */
+    /** The lines of a depth-layer file, one per object: "x y w h baseY" (a few tools write them). */
     static String joinLines(java.util.List<String> lines) {
         return String.join("\n", lines) + "\n";
     }

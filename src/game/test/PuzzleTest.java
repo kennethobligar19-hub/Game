@@ -1,27 +1,8 @@
 package game.test;
 
-import game.story.boss.BossFight;
-import game.story.Tutorial;
-import game.ui.TitleScreen;
-import game.story.scenes.ThatNight;
-import game.story.scenes.Aftermath;
-import game.story.scenes.Ending;
-import game.ui.hud.DialogueBox;
-import game.ui.hud.GoalLine;
-import game.ui.hud.InventoryPanel;
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.hud.Tag;
-import game.story.scenes.Prologue;
-import game.story.scenes.SirenIntro;
-import game.ui.Input;
-import game.story.Keepsake;
-import game.story.Script;
-
 import game.Sound;
-import game.entity.Player;
+import game.engine.Session;
 import game.entity.Remnant;
-import game.entity.Shadow;
 import game.puzzle.*;
 import game.puzzle.dots.*;
 import game.puzzle.radio.Radio;
@@ -30,16 +11,11 @@ import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
-import game.rooms.EmptyLivingRoom;
-import game.rooms.PresentLivingRoom;
-import game.rooms.TangledRoom;
-import game.story.Chase;
 import game.story.Objectives;
 import game.world.Door;
 import game.world.Hotspot;
 import game.world.Room;
 import game.world.World;
-import game.engine.Session;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.lang.reflect.Field;
@@ -47,16 +23,10 @@ import java.lang.reflect.Method;
 import java.util.*;
 import static game.test.PastHouseChecks.*;
 import static game.test.SoundChecks.*;
-import static game.test.EndgameChecks.*;
-import static game.test.StartChecks.*;
-import static game.test.ScriptChecks.*;
-import static game.test.NightChecks.*;
-import static game.test.SaveChecks.*;
-import static game.test.HomeChecks.*;
 import static game.test.TextChecks.*;
 import static game.test.HelpChecks.*;
 import static game.test.GoalChecks.*;
-import static game.test.PrologueChecks.*;
+import static game.test.StoryChecks.*;
 
 /**
  * No window needed. Checks that every puzzle spot can be reached, and plays the whole chain through the rules.
@@ -76,26 +46,12 @@ public class PuzzleTest {
 
     static final Item radioPiece = Fragments.item(Fragments.RADIO, 1), mirrorPiece = Fragments.item(Fragments.MIRROR, 2);
 
-    /** The player's own save file is never written by a test run: every save goes to a temp file (SaveGame reads save.file). */
-    static final java.nio.file.Path TEST_SAVE;
-    static final String realSave = saveStamp(java.nio.file.Path.of("save.txt"));
     static {
-        try { TEST_SAVE = java.nio.file.Files.createTempFile("tuktok_save", ".txt"); } catch (java.io.IOException e) { throw new RuntimeException(e); }
-        System.setProperty("save.file", TEST_SAVE.toString());
-        System.setProperty("debug", "true");                  // the F9-F12 jumps the tests press (Session.DEBUG_SKIP is off in a real game)
-    }
-    /** "none", or the file's size and time: enough to see whether it was written. */
-    static String saveStamp(java.nio.file.Path p) {
-        try { return java.nio.file.Files.exists(p) ? java.nio.file.Files.size(p) + "@" + java.nio.file.Files.getLastModifiedTime(p) : "none"; }
-        catch (java.io.IOException e) { return "?"; }
+        System.setProperty("debug", "true");                  // (kept for tests that read it)
     }
 
     public static void main(String[] args) throws Exception {
-        java.nio.file.Files.deleteIfExists(TEST_SAVE);                       // no save yet: the menus below show Play / Quit
-        World world = new World();
-        world.addRoom(new LivingRoom()); world.addRoom(new Bathroom()); world.addRoom(new Kitchen());
-        world.addRoom(new FathersOffice()); world.addRoom(new MCBedroom());
-        world.start(LivingRoom.ID);
+        World world = house();
         Room living = world.getRoom(LivingRoom.ID);
         Door office = living.doorTo(FathersOffice.ID);
 
@@ -110,25 +66,87 @@ public class PuzzleTest {
         fragmentChecks();
         fragmentLockChecks();
 
-        prologueChecks(world);
         objectiveChecks(world);
         tagChecks();
-        endgameChecks();
         soundChecks();
         goalChecks();                // after the sounds: it plays a game, which leaves its music on
         helpChecks();
-        scriptChecks();
-        startChecks();
-        nightChecks();
         textChecks();
-        homeChecks();
-        saveChecks();
+        storyChecks();
 
-        check(realSave.equals(saveStamp(java.nio.file.Path.of("save.txt"))), "the tests never touched the player's own save.txt");
         System.out.println(fails == 0 ? "ALL OK" : fails + " PROBLEM(S)");
         if (fails > 0) System.exit(1);
     }
 
+    /** The house as Main builds it: the living room is the hub, the other four rooms open off it. */
+    static World house() {
+        World w = new World();
+        w.addRoom(new LivingRoom()); w.addRoom(new Bathroom()); w.addRoom(new Kitchen()); w.addRoom(new FathersOffice()); w.addRoom(new MCBedroom());
+        w.start(LivingRoom.ID);
+        return w;
+    }
+
+    /** A new game, with the controls card closed by ENTER (as a player would), so the test starts in free play. */
+    static Session freshGame() {
+        Session s = new Session(house());
+        game.ui.Input in = new game.ui.Input();
+        closeControls(s, in);
+        return s;
+    }
+
+    /** ENTER closes the controls card. */
+    static void closeControls(Session s, game.ui.Input in) {
+        if (!s.controlsUp()) return;
+        in.keyPressed(key(true, KeyEvent.VK_ENTER));
+        in.poll(); s.update(0.016, in);
+        in.keyReleased(key(false, KeyEvent.VK_ENTER));
+        in.poll(); s.update(0.016, in);
+    }
+
+    /** One tap of E, as the window would send it. */
+    static void tapE(Session s, game.ui.Input in) {
+        in.keyPressed(key(true, KeyEvent.VK_E));
+        in.poll(); s.update(0.016, in);
+        in.keyReleased(key(false, KeyEvent.VK_E));
+        in.poll(); s.update(0.016, in);
+    }
+
+    /** `frames` ticks of 1/60 s with no key held. */
+    static void idle(Session s, game.ui.Input in, int frames) {
+        for (int i = 0; i < frames; i++) { in.poll(); s.update(1 / 60.0, in); }
+    }
+
+    /** The room as it is drawn with the player's feet at `feetY`. */
+    static java.awt.image.BufferedImage frame(Room rm, int feetY) {
+        java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = im.createGraphics();
+        rm.draw(g); rm.drawRemnants(g, feetY, false); rm.drawFront(g, feetY); rm.drawRemnants(g, feetY, true);
+        g.dispose();
+        return im;
+    }
+
+    /** Every position (key x*1000+y) the 10x10 box can stand on, walking 2 px steps from (x, y). */
+    static Set<Integer> flood(Room room, int x, int y) {
+        Set<Integer> seen = new HashSet<>(); Deque<int[]> q = new ArrayDeque<>();
+        q.add(new int[]{x, y}); seen.add(x * 1000 + y);
+        while (!q.isEmpty()) {
+            int[] p = q.poll();
+            for (int[] d : new int[][]{{2,0},{-2,0},{0,2},{0,-2}}) {
+                int nx = p[0] + d[0], ny = p[1] + d[1];
+                if (seen.contains(nx * 1000 + ny) || room.isBlocked(new Rectangle(nx, ny, 10, 10))) continue;
+                seen.add(nx * 1000 + ny); q.add(new int[]{nx, ny});
+            }
+        }
+        return seen;
+    }
+
+    /** Every item the game defines: the ones in Items and the memory fragments. */
+    static List<Item> allItems() throws Exception {
+        List<Item> out = new ArrayList<>();
+        for (Field f : Items.class.getFields()) if (f.getType() == Item.class) out.add((Item) f.get(null));
+        out.addAll(Arrays.asList(Fragments.ITEMS));
+        return out;
+    }
 
     /** Adds every .java file below `dir` to `out` (plain recursion). */
     static void javaFiles(java.io.File dir, List<java.io.File> out) {
@@ -136,25 +154,6 @@ public class PuzzleTest {
         if (found == null) return;
         for (java.io.File f : found) {
             if (f.isDirectory()) javaFiles(f, out); else if (f.getName().endsWith(".java")) out.add(f);
-        }
-    }
-
-    // ------------------------------------------------------------------ small classes the checks hand to the game (in place of lambdas)
-    /** Always gives the same game (what GameFlow's "new game" hands out in a test that only needs one). */
-    static final class FixedSession implements java.util.function.Supplier<Session> {
-        private final Session session;
-        FixedSession(Session session) { this.session = session; }
-        @Override public Session get() { return session; }
-    }
-
-    /** A fresh present + past each time; remembers the last present world it made. */
-    static final class FreshSessions implements java.util.function.Supplier<Session> {
-        private final boolean endgame;
-        World lastPresent;
-        FreshSessions(boolean endgame) { this.endgame = endgame; }
-        @Override public Session get() {
-            lastPresent = SaveChecks.presentWorld();
-            return new Session(lastPresent, endgame ? EndgameChecks.endgameWorld() : NightChecks.pastWorld());
         }
     }
 
@@ -175,15 +174,6 @@ public class PuzzleTest {
         return false;
     }
 
-    static boolean allMc(List<game.story.Script.Line> lines) {
-        for (game.story.Script.Line l : lines) if (!l.isMc()) return false;
-        return true;
-    }
-
-    static boolean allParent(List<game.story.Script.Line> lines) {
-        for (game.story.Script.Line l : lines) if (!l.isParent()) return false;
-        return true;
-    }
 
     static boolean noBlank(List<String> texts) {
         for (String t : texts) if (t.isBlank()) return false;
@@ -215,8 +205,5 @@ public class PuzzleTest {
         Field f = fld(Session.class, "panel"); return ((game.ui.hud.InventoryPanel) f.get(s)).notesOpen();
     }
 
-    static Field chaseField() throws Exception {
-        Field f = fld(Session.class, "chase"); return f;
-    }
 
 }

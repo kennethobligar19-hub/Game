@@ -53,13 +53,9 @@ public final class Pal {
             GOLD = new Color(0xb39d7d), MID = new Color(0x786c6c);
     /** Colours several puzzle screens share (nearest palette colour to the RGB). */
     public static final Color PAGE_INK = c(0xc8c0d4), OUTLINE = c(0x2a1e24), ORANGE = c(0xc9a15a), BLUE = c(0x475a5c);
-    /**
-     * The siren's light in the siren scene (story/scenes/SirenIntro). Like the shadow's red eyes (ui/fx/ShadowVeil.EYE) these are on purpose
-     * OUTSIDE the palette (docs/ART_AND_SOUND.md, "Accent exceptions"): nothing else in the game is this red or this blue.
-     */
-    public static final Color SIREN_RED = new Color(0xd8283a), SIREN_BLUE = new Color(0x2f5fe0);
-    /** The eyes of the stranger at the door (story/scenes/ThatNight): the siren's blue, and a deep blue glow. Also outside the palette. */
-    public static final Color STRANGER_EYE = SIREN_BLUE, STRANGER_GLOW = new Color(0x14266a);
+
+    /** The eyes of the stranger at the door the night Tatay died: the only blue like this in the game. */
+    public static final Color STRANGER_EYE = new Color(0x2f5fe0), STRANGER_GLOW = new Color(0x14266a);
 
     /** The palette colour (graded) nearest to this RGB. */
     public static Color c(int rgb) {

@@ -7,20 +7,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The memory fragments: pieces of one pane of glass. The three main puzzles give the first three (the kitchen's water puzzle
- * gives the key instead); the fourth lies by the front door of the emptied living room, after the chase and that night. There the four
- * are put back together in the photo frame (puzzle/PicturePuzzle). No drawing here: see ui/fx/FragmentFx for the animation.
+ * The memory fragments: pieces of one pane of glass. The three main puzzles give one each (the kitchen's water puzzle gives the
+ * key instead). The radio's and the mirror's pieces drive the shadows off the doors and the table. No drawing here: see ui/fx/FragmentFx
+ * for the animation.
  *
  * Which puzzle gives which fragment is the order of SOURCE below (index 0 = fragment 1).
  */
 public final class Fragments {
     public static final int TOTAL = 4;
     /** Which piece comes from which puzzle (the index into ITEMS and SOURCE). The shadows are lifted by RADIO (the living room's bathroom and kitchen doors) and MIRROR (the kitchen table). */
-    public static final int MIRROR = 0, RADIO = 1, VAULT = 2, HIDDEN = 3;
+    public static final int MIRROR = 0, RADIO = 1, VAULT = 2, TRAUMA = 3;   // TRAUMA: given by the story, not by a puzzle
     /* One per puzzle (index 0 = the mirror, 1 = the radio, 2 = the vault): which piece of the pane it is, and its sprite. Its NUMBER is not fixed: see nextNumber. */
     /**
      * Each piece's description says where it is from and WHICH SHADOW FEARS IT (the radio's piece: the two living room doors; the
-     * mirror's: the kitchen table), and its clue points there. The vault's piece has no clue: the chase starts as it lands.
+     * mirror's: the kitchen table), and its clue points there. The vault's piece has no clue: nothing is left to point to.
      * STORY: placeholder words.
      */
     public static final Item[] ITEMS = {
@@ -31,13 +31,12 @@ public final class Fragments {
             "Glass from the bedroom radio. The shadow on the living room's two lower doors fears it: select it, press E on one.",
             "Where we sat together, two doors are choked with shadow. This light can open them."),
         new Item("frag3", "Memory fragment", "frag3", false,
-            "Glass from the vault behind Father's picture. No shadow here fears it... something else is coming.", null),
+            "Glass from the vault behind Tatay's picture.", null),
         new Item("frag4", "Memory fragment", "frag4", false,
-            "The last piece of the pane. With the other three it makes one glass again.",
-            "Four pieces of one pane. Which frame here is missing its glass?"),
+            "The last piece. It was inside Trauma, with the child.", null),
     };
     /** Where each fragment comes from (shown under the animation). */
-    public static final String[] SOURCE = {"the bathroom mirror", "the bedroom radio", "the vault behind the office picture", "the floor by the front door"};
+    public static final String[] SOURCE = {"the bathroom mirror", "the bedroom radio", "the vault behind the office picture", "inside Trauma"};
     private final boolean[] earned = new boolean[ITEMS.length];
     private int delivered;
 
@@ -57,8 +56,8 @@ public final class Fragments {
 
 
     /** The fragments whose puzzle has been solved since the last call (each is returned once). */
-    public List<Integer> newlyEarned(MirrorPuzzle mirror, Radio radio, PegPuzzle pegs, boolean hiddenFound) {
-        boolean[] solved = {mirror.solved(), radio.isSolved(), pegs.solved(), hiddenFound};
+    public List<Integer> newlyEarned(MirrorPuzzle mirror, Radio radio, PegPuzzle pegs) {
+        boolean[] solved = {mirror.solved(), radio.isSolved(), pegs.solved()};
         List<Integer> out = new ArrayList<>();
         for (int i = 0; i < solved.length; i++) if (solved[i] && !earned[i]) { earned[i] = true; out.add(i); }
         return out;

@@ -1,6 +1,5 @@
 package game.story;
 
-import game.story.Tutorial.Row;
 import game.ui.Input;
 import game.ui.Screen;
 import game.ui.fx.Fx;
@@ -12,14 +11,23 @@ import java.awt.event.KeyEvent;
 import java.util.List;
 
 /**
- * The controls, shown once over the game right after the opening scene. The game waits behind it, and it goes only when the player
+ * The controls, shown once over the game when it starts. The game waits behind it, and it goes only when the player
  * presses ENTER (nothing else, not a click and not E, closes it).
  *
  * ENCAPSULATION: whether it is up is private; callers use show(), update() and active().
- * ABSTRACTION: the lines are Rows (key caps and words), drawn with the same helpers as the Run card.
+ * ABSTRACTION: the lines are Rows (key caps and words), drawn by drawRow.
  * DSA: a fixed ordered list of rows, drawn top to bottom; one boolean.
  */
 public final class ControlsCard {
+    /** A row of the card: key caps, then words. */
+    public static final class Row {
+        private final List<String> keys;
+        private final String words;
+        public Row(List<String> keys, String words) { this.keys = keys; this.words = words; }
+        public List<String> keys() { return keys; }
+        public String words() { return words; }
+    }
+
     /** The key that closes it. */
     public static final int CLOSE_KEY = KeyEvent.VK_ENTER;
 
@@ -29,13 +37,14 @@ public final class ControlsCard {
             new Row(List.of("1-5"), "or click: hold an item from the bag"),
             new Row(List.of("Esc"), "put the held item away"),
             new Row(List.of("Q"), "open the notebook"),
-            new Row(List.of("Tab"), "turn its pages"),
-            new Row(List.of("Shift"), "run (when something chases you)"));
+            new Row(List.of("Tab"), "turn its pages"));
     private static final Color SHADE = new Color(Pal.DARK.getRed(), Pal.DARK.getGreen(), Pal.DARK.getBlue(), 225);
-    private static final int ROW_H = 13;
+    private static final int ROW_H = 13, CAP_H = 9;
 
     private boolean active;
 
+    /** Puts it away without showing it (the introduction comes first). */
+    public void hide() { active = false; }
     public void show() { active = true; }
     public boolean active() { return active; }
 
@@ -52,10 +61,32 @@ public final class ControlsCard {
         g.fillRect(0, 0, Screen.VIEW_W, Screen.VIEW_H);
         g.setFont(Fx.TINY);
         int w = 0;
-        for (Row r : ROWS) w = Math.max(w, Tutorial.rowWidth(g, r));
+        for (Row r : ROWS) w = Math.max(w, rowWidth(g, r));
         int x = (Screen.VIEW_W - w) / 2, top = (Screen.VIEW_H - ROWS.size() * ROW_H) / 2 - 4;
         Fx.textC(g, "CONTROLS", Screen.VIEW_W / 2.0, top - 14, Pal.GOLD);
-        for (int i = 0; i < ROWS.size(); i++) Tutorial.drawRow(g, ROWS.get(i), x, top + i * ROW_H);
+        for (int i = 0; i < ROWS.size(); i++) drawRow(g, ROWS.get(i), x, top + i * ROW_H);
         Fx.textC(g, "press ENTER to start", Screen.VIEW_W / 2.0, top + ROWS.size() * ROW_H + 14, Pal.LIGHT);
+    }
+
+    /** The width of a row: its key caps and its words (the font must already be set). */
+    private static int rowWidth(Graphics2D g, Row r) {
+        int w = 0;
+        for (String k : r.keys()) w += capWidth(g, k) + 2;
+        return w + (int) Math.ceil(Fx.width(g, r.words()));
+    }
+
+    private static int capWidth(Graphics2D g, String k) { return (int) Math.ceil(Fx.width(g, k)) + 5; }
+
+    /** One row at (x, y): pixel key caps (a lit top, a dark bottom edge), then the words. */
+    private static void drawRow(Graphics2D g, Row r, int x, int y) {
+        for (String k : r.keys()) {
+            int cw = capWidth(g, k);
+            g.setColor(Pal.DARK); g.fillRect(x, y, cw, CAP_H);
+            g.setColor(Pal.INK);  g.fillRect(x + 1, y, cw - 2, CAP_H - 2);
+            g.setColor(Pal.MID);  g.fillRect(x + 1, y, cw - 2, 1);
+            Fx.plain(g, k, x + 3, y + CAP_H - 3, Pal.LIGHT);
+            x += cw + 2;
+        }
+        Fx.text(g, r.words(), x + (r.keys().isEmpty() ? 0 : 1), y + CAP_H - 3, Pal.LIGHT);
     }
 }

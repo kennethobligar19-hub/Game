@@ -15,6 +15,8 @@ import javax.sound.sampled.AudioSystem;
  * It needs the network and a key, so ToolsCheck does not run it (like MakeLivedInArt). From the project folder:
  *     java -cp out tools.MakeSounds --dry          list every sound and what it would cost; calls nothing, needs no key
  *     java -cp out tools.MakeSounds [budget]       make the missing ones, never spending more than `budget` credits (default 10000)
+ *     java -cp out tools.MakeSounds --free         make only the copies that cost nothing (the pitch variants); needs no key
+ *     java -cp out tools.MakeSounds --again NAME   make one sound again over the old file, e.g. --again music/past
  * The key is read from the ELEVENLABS_API_KEY environment variable. A file that is already there is skipped, so running it again never
  * pays twice: delete a file to make it again.
  *
@@ -60,7 +62,6 @@ final class MakeSounds extends ArtTool {
 
     /** In the order of docs/ART_AND_SOUND.md, "Start here" first. */
     static final List<Sound> SOUNDS = List.of(
-            // ---- start here ----
             sfx("step_wood", 0.5, "a single soft footstep on an old wooden floorboard indoors, close, dry"),
             sfx("door_open", 1.5, "an old wooden interior door opening slowly with a short creak and a latch click"),
             sfx("door_locked", 0.8, "a locked wooden door handle rattled briefly, then a dull thunk, the door does not open"),
@@ -71,32 +72,20 @@ final class MakeSounds extends ArtTool {
             sfx("frag_fly", 1.0, "a rising airy whoosh with a trail of tiny tinkling glass sparkles"),
             sfx("frag_land_1", 0.6, "one clean delicate glass tink, a single small crystal note, short decay"),
             loop("radio_static", 3.0, "old radio static hiss between stations, steady soft white noise with faint crackles"),
-            loop("siren", 8, "a police siren wailing at night, heard from inside a house down the street, slow rising and falling wail, distant, light echo, no voices"),
             sfx("radio_music", 3.5, "clean warm soft piano music from a small old radio speaker, starting at once with no click or static before it"),
             sfx("safe_beep", 0.5, "a single short electronic keypad beep of a small safe"),
-            loop("music/past", 15, "warm faded dreamy music box melody with soft piano and a gentle hum, a nostalgic childhood memory, slow"),
-            loop("music/chase", 10, "fast heavy low pulse with a deep breathing growl, rising horror tension, dark chase ambience"),
-            loop("music/boss", 12, "a huge low distorted drone, deep rumbling sub bass, menacing horror boss ambience"),
-            // ---- music and ambience ----
-            loop("music/present_room", 10, "near silence, quiet empty room tone, a distant slow clock ticking, faint wind outside, cold and lonely"),
-            loop("music/darkening", 8, "a heartbeat getting louder and faster with a low muffled ringing in the ears, unsettling"),
-            loop("music/hidden_room", 10, "a cold hollow drone with a faint glass shimmer, an empty dark room, eerie ambience"),
-            loop("music/ending", 12, "slow warm gentle resolution, soft piano chords and strings, peaceful, a low drone fading away"),
-            // ---- player and house ----
-            sfx("step_run", 0.5, "a single quick running footstep on a wooden floor, close"),
-            sfx("step_present", 0.6, "a single heavy slow footstep on an old wooden floor in a silent empty house"),
+            loop("music/past", 30, "warm faded dreamy music box melody with soft piano and a gentle hum, a nostalgic childhood memory, slow, "
+                    + "the melody slowly developing and changing as it goes"),
             sfx("door_close", 1.0, "a wooden interior door closing with a soft thud and a latch click"),
             loop("shadow_whisper", 3.0, "faint eerie overlapping whispers, breathy and unintelligible, a dark presence"),
             sfx("shadow_lifted", 2.0, "a dark shadow crumbling away into dust with a soft rush, ending with a gentle glass chime"),
             sfx("remnant_fade", 2.0, "a soft breathy sigh with a quiet warm chord that drifts away and fades out"),
             sfx("prompt_tick", 0.5, "a tiny quiet soft interface tick, very short and subtle"),
-            // ---- bag, notebook and messages ----
             sfx("bag_putaway", 0.5, "a soft low click of a small bag clasp closing, quiet"),
             sfx("bag_drag", 0.5, "a short soft cloth slide, an item pulled out of a small bag"),
             sfx("bag_drop", 0.5, "a small object set down on glass, a soft light tap"),
             sfx("objective_chime", 1.2, "a low soft warm chime, a single calm gentle bell tone"),
             sfx("text_tick", 0.5, "one faint single typewriter key tick, very quiet and short, only one click"),
-            // ---- puzzles ----
             sfx("radio_dial", 0.5, "a single small plastic radio dial click, one notch"),
             sfx("radio_crackle", 0.7, "a short harsh radio crackle, a burst of static"),
             sfx("mirror_wipe", 1.0, "a cloth wiping a glass mirror, a short squeak on glass"),
@@ -112,22 +101,29 @@ final class MakeSounds extends ArtTool {
             sfx("peg_reset", 0.8, "several small wooden pegs rattling back into place, a quick wooden clatter"),
             sfx("painting_open", 2.0, "a hidden mechanism clicks, then a heavy framed painting swings open on old creaking hinges"),
             sfx("paper_read", 0.8, "a sheet of paper picked up and unfolded, paper rustle"),
-            sfx("frame_place", 0.5, "a small piece of glass placed into a photo frame, a light glass click"),
-            sfx("frame_whole", 3.0, "a clear bright glass chime, then a deep low rumble growing underneath"),
-            // ---- fragments ----
             sfx("frag_crack", 1.5, "a soft glass crack slowly spreading, quiet creaking glass under pressure, tense"),
             loop("frag_shimmer", 2.0, "a quiet airy magical shimmer with tiny twinkling sparkles, soft"),
-            sfx("frag3_drone", 4.0, "a dark low ominous drone swelling up, horror, a threat arriving"),
-            // ---- prologue ----
-            sfx("keepsake_photo", 1.5, "a short cold low tone, sad and quiet, a faint sustained note"),
-            sfx("keepsake_slippers", 1.5, "a short cold hollow tone, sad and quiet, a soft sustained low note"),
-            sfx("keepsake_clipping", 1.0, "old newspaper rustle, dry and brittle, with a faint cold low tone"),
+            // ---- the story's own moments (story/StoryScenes) ----
             sfx("headache", 1.7, "a high thin ringing in the ears that swells and then fades, a dull throbbing pressure, no voice"),
             sfx("step_stumble", 0.8, "a slow uneven heavy footstep stumbling on a wooden floor, a foot dragging"),
             sfx("collapse_thud", 1.0, "a body collapsing onto a wooden floor, a heavy dull thud, then silence"),
             sfx("blackout_swell", 4.0, "a long low deep swell rising then fading into silence, dark and dreamlike"),
+            sfx("ear_ringing", 3.0, "a high thin ringing in the ears that swells and then slowly fades, muffled, no voice"),
+            sfx("breath_uneven", 3.0, "slow uneven heavy breathing, soft and breathy, no voice or vocal sound, gender neutral"),
+            sfx("name_call", 2.0, "a man's warm voice calling out from far away, muffled and echoing, completely unintelligible, no real words"),
+            sfx("lullaby", 12.0, "a gentle slow lullaby on a music box from a small old radio, soft humming along, warm, no lyrics"),
+            sfx("memory_glitch", 1.5, "a digital glitch distortion, stuttering broken electronic noise, a memory breaking apart"),
+            sfx("static_screech", 1.5, "a sudden piercing static screech, harsh distorted noise, horror"),
+            sfx("child_crying", 4.0, "a very young child crying quietly, soft sniffles and small sobs, gender neutral, no words"),
+            sfx("particles_rise", 4.0, "soft glittering particles of light rising, a gentle airy shimmer with warm chimes, peaceful"),
+            // ---- the chase and the final encounter ----
+            sfx("boss_knock_1", 1.0, "a single very deep loud knock on a heavy wooden door, booming"),
+            loop("music/chase", 10, "fast heavy low pulse with a deep breathing growl, rising horror tension, dark chase ambience"),
+            loop("music/boss", 12, "a huge low distorted drone, deep rumbling sub bass, menacing horror boss ambience"),
+            loop("music/darkening", 8, "a heartbeat getting louder and faster with a low muffled ringing in the ears, unsettling"),
+            loop("music/ending", 12, "slow warm gentle resolution, soft piano chords and strings, peaceful, a low drone fading away"),
+            sfx("step_run", 0.5, "a single quick running footstep on a wooden floor, close"),
             sfx("stand_up", 1.5, "clothes rustling as someone slowly stands up from the floor, a quiet breath"),
-            // ---- endgame ----
             sfx("shadow_appear", 3.0, "a slow deep monstrous growl with a heavy sub bass hit, a dark creature appears, horror"),
             sfx("shadow_steps", 0.7, "a single heavy dragging monstrous footstep on wood, low and menacing"),
             sfx("furniture_crash", 1.5, "a heavy wooden piece of furniture falling over and crashing onto a wooden floor"),
@@ -138,7 +134,6 @@ final class MakeSounds extends ArtTool {
             sfx("boss_debris", 1.2, "wood and plaster debris scattering across a floor, small pieces clattering"),
             sfx("boss_flash_charge", 1.5, "a rising electronic whine of an old camera flash charging up"),
             sfx("boss_flash", 0.8, "a loud old camera shutter click with a flash pop"),
-            sfx("boss_knock_1", 1.0, "a single very deep loud knock on a heavy wooden door, booming"),
             sfx("boss_paper", 2.0, "a rushing wave of many paper sheets flapping and sweeping past, a papery whoosh"),
             sfx("player_hurt", 0.7, "a dull body thump with a short high ringing, getting hit"),
             loop("chase_heartbeat", 1.5, "a single deep loud heartbeat, lub dub, low and close"),
@@ -147,37 +142,54 @@ final class MakeSounds extends ArtTool {
             sfx("memory_give", 2.0, "a warm gentle rising swell, soft and emotional"),
             sfx("boss_stagger", 1.5, "a huge monstrous creature staggering, a pained deep groan and a heavy stumble"),
             sfx("boss_shrink", 4.0, "a monstrous roar fading down into a soft gentle exhale"),
-            sfx("shadow_friend", 2.5, "a calm soft warm tone, peaceful, a gentle sustained pad"),
-            // ---- the harder chase ----
             sfx("shadow_lunge", 0.8, "a fast dark whoosh with a short monstrous snarl, a creature lunging forward"),
             sfx("winded", 1.5, "ragged heavy breathing after a sprint, soft and breathy, no voice or vocal sound, gender neutral"),
-            // that night (story/scenes/ThatNight): the knock, the shot, and what came after
             sfx("front_knock", 2.0, "three firm knocks on a wooden front door at night, heard from inside a quiet house, short pause between knocks"),
             sfx("gunshot", 2.0, "a single gunshot at a front door at night, sharp loud crack with a short echo in a small house, no voices"),
-            sfx("gun_set", 0.8, "a small metal gun set down on a wooden floor, a quiet heavy clack"),
-            sfx("sofa_stuff", 1.5, "hands pushing something deep into old sofa cushions, fabric rustle and springs creaking"),
-            sfx("phone_dial", 3.0, "an old rotary phone being dialed in a quiet room at night, the dial clicking back after each number"),
-            sfx("phone_ring", 2.5, "an old landline telephone ringing twice in a quiet empty house, a harsh bell ring with a short pause"),
-            sfx("key_drop", 1.0, "a small brass key falling onto a wooden floor, a bright metal clink and one small bounce"));
+            sfx("phone_ring", 2.5, "an old landline telephone ringing twice in a quiet empty house, a harsh bell ring with a short pause"));
 
     /** Made from the sounds above by resampling: free, and always in tune with each other. */
     static final List<Variant> VARIANTS = List.of(
             new Variant("frag_land_2", "frag_land_1", 2, 1), new Variant("frag_land_3", "frag_land_1", 4, 1),
             new Variant("frag_land_4", "frag_land_1", 7, 1),
             new Variant("boss_knock_2", "boss_knock_1", -3, 1), new Variant("boss_knock_3", "boss_knock_1", -6, 1),
-            new Variant("music/boss_2", "music/boss", -1, 0.85), new Variant("music/boss_3", "music/boss", -2, 0.7));
+            new Variant("music/boss_2", "music/boss", -1, 0.85), new Variant("music/boss_3", "music/boss", -2, 0.7),
+            // two more takes of each footstep, so walking does not repeat one file (game/Sound picks among them)
+            new Variant("step_wood_2", "step_wood", 1.5, 0.85), new Variant("step_wood_3", "step_wood", -1.5, 1),
+            new Variant("step_run_2", "step_run", 1.5, 0.85), new Variant("step_run_3", "step_run", -1.5, 1));
 
     public static void main(String[] args) throws Exception { new MakeSounds().run(args); }
 
     @Override
     void run(String[] args) throws Exception {
-        boolean dry = args.length > 0 && args[0].equals("--dry");
-        int budget = !dry && args.length > 0 ? Integer.parseInt(args[0]) : DEFAULT_BUDGET;
-        if (dry) { dryRun(budget); return; }
+        String first = args.length > 0 ? args[0] : "";
+        if (first.equals("--dry")) { dryRun(DEFAULT_BUDGET); return; }
         tidyOld();
+        if (first.equals("--free")) { makeVariants(); return; }
+        if (first.equals("--again")) {
+            if (args.length < 2) throw new IllegalArgumentException("say which sound, for example: --again music/past");
+            remake(args[1]);
+            return;
+        }
+        generate(new ElevenLabs(key()), args.length > 0 ? Integer.parseInt(first) : DEFAULT_BUDGET);
+        makeVariants();
+    }
+
+    private static String key() {
         String key = System.getenv("ELEVENLABS_API_KEY");
         if (key == null || key.isBlank()) throw new IllegalStateException("set ELEVENLABS_API_KEY first (see the class comment)");
-        generate(new ElevenLabs(key), budget);
+        return key;
+    }
+
+    /** Makes one sound again, over the old file (which stays if the call fails), and the free copies made from it. */
+    private static void remake(String name) throws Exception {
+        Sound wanted = null;
+        for (Sound s : SOUNDS) if (s.name().equals(name)) wanted = s;
+        if (wanted == null) throw new IllegalArgumentException("no sound called " + name + " (--dry lists them)");
+        System.out.println("making " + name + " again: " + wanted.seconds() + " s, about " + wanted.cost(CREDITS_PER_SECOND) + " credits");
+        save(file(name), new ElevenLabs(key()).sound(wanted.prompt(), wanted.seconds(), wanted.loop()));
+        System.out.println("made " + name);
+        for (Variant v : VARIANTS) if (v.from().equals(name)) Files.deleteIfExists(file(v.name()));
         makeVariants();
     }
 
