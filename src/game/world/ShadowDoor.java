@@ -27,6 +27,8 @@ public class ShadowDoor extends Door {
         super.unlock();
     }
     @Override public String label() { return "Shadowed door"; }
+    @Override public String unlockSound() { return "shadow_lifted"; }
+    @Override public boolean whispers() { return isLocked(); }
     @Override public boolean usesUpItem() { return false; }
     @Override public String unlockedMessage() { return FREED; }
     @Override public String wrongItemMessage() { return UNMOVED; }

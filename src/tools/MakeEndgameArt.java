@@ -22,8 +22,8 @@ import tools.Canvas.P;
  *     shadow.png            the chasing shadow: an unnameable wobbling mass with mismatched red eyes (same layout as mc.png)
  *     boss.png              the giant shadow: the same mass, 4 frames of 64x96 side by side
  *     mc_shadow.png         the MC's own shadow (his front frame, flat dark, 16x32): what the boss shrinks into when it is beaten
- *     hand.png              a shadow hand rising from the floor
- *     crate.png, chair.png  furniture that falls / is thrown
+ *     crate.png, chair.png  furniture that falls (the chase)
+ *     shard.png             a light shard of the chase (8x8)
  *     door_west.png, door_east.png   a door in a side wall (cut from the Past living room)
  *     memory_room.png (+ _over.png/.txt)   the hidden room, 160x112, with the table and the photo frame
  *     tangled.png (+ _over.png/.txt)       the boss room, 320x192: pieces of every room, mixed up
@@ -186,24 +186,15 @@ public final class MakeEndgameArt extends ArtTool {
         return out;
     }
 
-
-    private static final String[] HAND = {   // 12x16: a shadow hand reaching up out of the floor
-        "..k..k..k...",
-        "..kj.kj.kj..",
-        "..jj.jj.jj..",
-        "k.jj.jj.jj..",
-        "kjjj.jj.jj..",
-        ".jjjkjjkjj..",
-        ".jjjjjjjjj..",
-        ".jjjjjjjjjk.",
-        "..jjjjjjjjj.",
-        "..jjjjjjjj..",
-        "...jjjjjj...",
-        "...jjjjjj...",
-        "...jjjjjj...",
-        "..jjjjjjjj..",
-        ".jjjjjjjjjj.",
-        "jjjjjjjjjjjj",
+    private static final String[] SHARD = {   // 8x8 light shard of the chase: pale glass, a cool shade on the right
+        "...O....",
+        "..OuO...",
+        "..OuCO..",
+        ".OuuCBO.",
+        ".OuCCBO.",
+        "..OCBO..",
+        "..OBO...",
+        "...O....",
     };
 
     private static final String[] CRATE = {   // 16x16 wooden crate, light from the top-left
@@ -493,8 +484,8 @@ public final class MakeEndgameArt extends ArtTool {
         shadowSheet().save(OUT.resolve("shadow.png"));
         boss().save(OUT.resolve("boss.png"));
         mcShadow().save(OUT.resolve("mc_shadow.png"));
-        fromMap(HAND).save(OUT.resolve("hand.png"));
         fromMap(CRATE).save(OUT.resolve("crate.png"));
+        fromMap(SHARD).save(OUT.resolve("shard.png"));
         overOf("kitchen").crop(82, 86, 98, 118).save(OUT.resolve("chair.png"));
         Img lr = past("living_room.png");
         lr.crop(0, 48, 8, 80).save(OUT.resolve("door_west.png"));

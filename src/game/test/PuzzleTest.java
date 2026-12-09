@@ -1,5 +1,6 @@
 package game.test;
 
+import game.Sound;
 import game.entity.Player;
 import game.entity.Remnant;
 import game.entity.Shadow;
@@ -14,12 +15,15 @@ import game.rooms.MCBedroom;
 import game.rooms.MemoryRoom;
 import game.rooms.PresentLivingRoom;
 import game.rooms.TangledRoom;
+import game.story.Chase;
+import game.story.Objectives;
 import game.world.Door;
 import game.world.Hotspot;
 import game.world.Room;
 import game.world.World;
 import java.awt.Rectangle;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /**
  * No window needed. Checks that every puzzle spot can be reached, and plays the whole chain through the rules.
@@ -54,6 +58,9 @@ public class PuzzleTest {
         objectiveChecks(world);
         tagChecks();
         endgameChecks();
+        soundChecks();
+        goalChecks();                // after the sounds: it plays a game, which leaves its music on
+        helpChecks();
 
         System.out.println(fails == 0 ? "ALL OK" : fails + " PROBLEM(S)");
         if (fails > 0) System.exit(1);
@@ -305,6 +312,61 @@ public class PuzzleTest {
         check(s.player().getX() != x || s.player().getY() != y, "after that he can walk again");
     }
 
+    /**
+     * Without a screen game.Sound opens no audio line, but it logs every request: so the hooks can be checked even before the files exist.
+     * (That every name is one tools/MakeSounds makes is checked by tools.ToolsCheck.)
+     */
+    @SuppressWarnings("unchecked")
+    static void soundChecks() throws Exception {
+        System.out.println("11) sounds: a missing file plays nothing, loops end with their reason, and the game asks for its sounds");
+        Sound.clearLog();
+        Sound.play("no_such_sound");
+        check(Sound.recent().contains("no_such_sound"), "a sound with no file is asked for, and nothing breaks");
+        Sound.loop("radio_static"); Sound.endFrame();
+        boolean on = Sound.loopsNow().contains("radio_static");
+        Sound.endFrame();
+        check(on && Sound.loopsNow().isEmpty(), "a loop runs while it is asked for every frame, and stops the frame it is not");
+        Sound.clearLog(); Sound.music("music/past"); Sound.music("music/past");
+        check(Sound.recent().size() == 1 && "music/past".equals(Sound.musicNow()), "asking for the music that plays changes nothing");
+
+        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
+        World past = new World(); past.addRoom(new LivingRoom()); past.start(LivingRoom.ID);
+        game.engine.Session s = new game.engine.Session(present, past);
+        game.ui.Input in = new game.ui.Input();
+        s.update(0.016, in);
+        check("music/present_room".equals(Sound.musicNow()), "the Present starts near silent (its room tone)");
+        java.lang.reflect.Field q = game.engine.Session.class.getDeclaredField("fragQueue"); q.setAccessible(true);
+        ((ArrayDeque<Integer>) q.get(s)).add(Fragments.RADIO);
+        Sound.clearLog();
+        boolean shimmered = false;
+        for (int i = 0; i < 400; i++) { s.update(0.016, in); shimmered |= Sound.loopsNow().contains("frag_shimmer"); }
+        List<String> heard = Sound.recent();
+        check(heard.containsAll(List.of("frag_crack", "frag_burst", "frag_fly", "frag_land_1")) && heard.indexOf("frag_burst") < heard.indexOf("frag_land_1"),
+                "a fragment: crack, burst, flight, then the landing tink " + heard);
+        check(shimmered && !Sound.loopsNow().contains("frag_shimmer"), "its shimmer loops while it hangs and stops once it is gone");
+        in.keyPressed(new java.awt.event.KeyEvent(new javax.swing.JPanel(), java.awt.event.KeyEvent.KEY_PRESSED, 0, 0, java.awt.event.KeyEvent.VK_LEFT, '\0'));
+        Sound.clearLog();
+        for (int i = 0; i < 40; i++) s.update(0.016, in);
+        check(Collections.frequency(Sound.recent(), "step_present") >= 2, "walking in the Present: a heavy footstep every few ticks");
+
+        Inventory bag = new Inventory();
+        Interactions r = new Interactions(bag, new WaterPuzzle());
+        Door locked = new Door(0, 0, 8, 32, game.world.Direction.WEST, "x", 0, 0).lockedWith("officekey", "Locked.");
+        check("door_locked".equals(r.door(locked, null).sound) && "door_open".equals(r.door(locked, Items.OFFICE_KEY).sound), "a locked door rattles; the key opens it with a creak");
+        Door shadowed = new game.world.ShadowDoor(0, 0, 8, 32, game.world.Direction.WEST, "x", 0, 0, radioPiece.id, "A shadow.");
+        check("shadow_lifted".equals(r.door(shadowed, radioPiece).sound), "a shadowed door crumbles away with its own sound (Door.unlockSound is overridden)");
+        check("item_pickup".equals(r.use("dishes", null).sound), "taking the glass from the drawer makes a pickup sound");
+
+        game.story.BossFight boss = new game.story.BossFight();
+        World ew = endgameWorld();
+        ew.enterAt(TangledRoom.ID, s.player(), game.story.BossFight.START_X, game.story.BossFight.START_Y);
+        Set<String> fight = new HashSet<>();
+        boss.start(s.player());
+        for (int i = 0; i < 1500; i++) { Sound.clearLog(); boss.update(0.016, s.player(), ew.getCurrent()); fight.addAll(Sound.recent()); }
+        check(fight.containsAll(List.of("shadow_appear", "boss_flash_charge", "boss_flash", "player_hurt")),
+                "the boss (he stands still): it appears with a growl, the camera charges and flashes, and he is hurt " + fight);
+    }
+
     // ------------------------------------------------------------------ helpers for the endgame checks
     /** Every position a 10x10 box can walk to from (x, y), in 2 px steps (key x*1000+y). */
     static Set<Integer> flood(Room room, int x, int y) {
@@ -349,91 +411,225 @@ public class PuzzleTest {
         return im;
     }
 
+    /** The chase's pairing of its doors, as an array (door i leads to door a[i]). */
+    static int[] pairs(Chase c) {
+        int[] a = new int[c.doors().size()];
+        for (int i = 0; i < a.length; i++) a[i] = c.pairOf(i);
+        return a;
+    }
+
+    /** A fair scramble: a perfect matching, west doors to east doors, never into its own room, and every room reachable (BFS over the rooms). */
+    static boolean scrambled(Chase c) {
+        int n = c.doors().size();
+        for (int i = 0; i < n; i++) if (c.pairOf(c.pairOf(i)) != i || c.pairOf(i) == i || c.roomOfDoor(i).equals(c.roomOfDoor(c.pairOf(i)))
+                || c.doors().get(i).getSide() == c.doors().get(c.pairOf(i)).getSide()) return false;
+        Set<String> seen = new HashSet<>(List.of(LivingRoom.ID));
+        Deque<String> q = new ArrayDeque<>(seen);
+        while (!q.isEmpty()) {
+            String r = q.poll();
+            for (int i = 0; i < n; i++) if (c.roomOfDoor(i).equals(r) && seen.add(c.roomOfDoor(c.pairOf(i)))) q.add(c.roomOfDoor(c.pairOf(i)));
+        }
+        return seen.size() == Chase.ROOMS.length;
+    }
+
+    /** Plays `secs` of the chase; each time the shadow comes into his room he goes through a door at once, so it never reaches him. */
+    static void keepAway(Chase c, Player p, World w, double secs) { keepAway(c, p, w, secs, false, () -> false); }
+
+    /** The same, with Shift held or not (he is always trying to move then), stopping early once `stop` is true. */
+    static void keepAway(Chase c, Player p, World w, double secs, boolean sprint, BooleanSupplier stop) {
+        for (int tick = 0; tick * 0.016 < secs && !stop.getAsBoolean(); tick++) {
+            c.steer(sprint, sprint);
+            c.update(0.016, p, w);
+            if (w.getCurrent().getId().equals(c.shadowRoom())) hop(c, p, w);   // the moment it is in his room, he goes through a door
+        }
+    }
+
+    /** He goes through a door of the room he is in (not the way on). */
+    static void hop(Chase c, Player p, World w) {
+        List<Door> doors = c.doors();
+        for (int i = 0; i < doors.size(); i++) {
+            if (!c.roomOfDoor(i).equals(w.getCurrent().getId()) || doors.get(i) == c.wayOn()) continue;
+            c.travel(doors.get(i), p, w);
+            return;
+        }
+    }
+
+    /** He walks onto shard k of this round (and stays a tick). */
+    static void pickShard(Chase c, Player p, World w, int k) {
+        Object[] s = Chase.SHARDS[c.round() - 1][k];
+        w.enterAt((String) s[0], p, (int) s[1], (int) s[2]);
+        c.update(0.016, p, w);
+    }
+
     static void endgameChecks() {
         System.out.println("6) the shadow chase");
         World w = endgameWorld();
         Room hub = w.getRoom(LivingRoom.ID);
-        check(!hub.isBlocked(new Rectangle(game.story.Chase.START_X, game.story.Chase.START_Y, 10, 10))
-              && !hub.isBlocked(new Rectangle(game.story.Chase.SHADOW_X, game.story.Chase.SHADOW_Y, 10, 10)), "the chase start and the shadow's place are free floor");
-        int[][] arrive = {
-            {game.story.Chase.START_X, game.story.Chase.START_Y},
-            {hub.doorTo(game.story.Chase.COME_OUT[0]).getSpawnX(), hub.doorTo(game.story.Chase.COME_OUT[0]).getSpawnY()},
-            {hub.doorTo(game.story.Chase.COME_OUT[1]).getSpawnX(), hub.doorTo(game.story.Chase.COME_OUT[1]).getSpawnY()},
-        };
-        for (int r = 0; r < 3; r++) {
-            hub.clearTempSolids();
-            for (int[] d : game.story.Chase.DROPS[r]) hub.addTempSolid(game.story.Chase.foot(d));
-            Rectangle glow = hub.doorTo(game.story.Chase.GLOW[r]).getBounds();
-            check(reaches(hub, arrive[r][0], arrive[r][1], glow), "round " + (r + 1) + ": with the furniture fallen, the glowing door can be reached from where he comes in");
-            boolean all = true;
-            for (Door d : hub.getDoors()) all &= reaches(hub, d.getSpawnX(), d.getSpawnY(), glow);
-            check(all, "round " + (r + 1) + ": ... and from every door he can be shuffled out of");
-        }
-        hub.clearTempSolids();
-        Room bedroom = w.getRoom(MCBedroom.ID);
-        Door bedIn = bedroom.doorTo(LivingRoom.ID);
-        check(reaches(bedroom, bedIn.getSpawnX(), bedIn.getSpawnY(), new Rectangle(game.story.Chase.ESCAPE_X, game.story.Chase.ESCAPE_Y, 8, 32)),
-              "in the bedroom, the door that was never there can be reached");
+        check(!hub.isBlocked(new Rectangle(Chase.START_X, Chase.START_Y, 10, 10)) && !hub.isBlocked(new Rectangle(Chase.SHADOW_X, Chase.SHADOW_Y, 10, 10)),
+              "the chase start and the shadow's place are free floor");
 
-        // the shadow is slower than the player
+        // the shadow: faster than walking, slower than a sprint
         Shadow sh = new Shadow(); sh.place(30, 64);
-        Player far = new Player(290, 64);
+        Player far = new Player(296, 64);
         for (int i = 0; i < 120; i++) sh.chase(far, hub);
         int moved = Math.abs(sh.getX() - 30) + Math.abs(sh.getY() - 64);
-        check(moved > 100 && moved < 240, "the shadow moves about 1.5 px a tick (" + moved + " px in 120 ticks; the player does 240)");
+        check(moved > 150 && moved < 240, "a shadow at the old speed does about 1.5 px a tick (" + moved + " px in 120 ticks)");
+        Shadow fast = new Shadow(); fast.place(30, 64); fast.setSpeed(2.2);
+        for (int i = 0; i < 100; i++) fast.chase(far, hub);
+        moved = Math.abs(fast.getX() - 30);
+        check(moved > 100 * Player.SPEED && moved < 100 * Player.SPRINT, "round 1's shadow (2.2 px a tick) outruns a walk and loses to a sprint (" + moved + " px in 100 ticks)");
+        Player walker = new Player(100, 64);
+        Shadow chaser = new Shadow(); chaser.place(60, 64); chaser.setSpeed(2.4);
+        for (int i = 0; i < 80; i++) { walker.step(1, 0, hub); chaser.chase(walker, hub); }
+        check(walker.getX() - chaser.getX() < 25, "... and it closes in on him while he walks away (" + (walker.getX() - chaser.getX()) + " px behind after 80 ticks, from 40)");
 
-        // play it: intro, then caught, then the three rounds
-        game.story.Chase c = new game.story.Chase();
+        // play it: the intro, then the run
+        Chase c = new Chase();
         Player p = new Player(60, 60);
         w.enterAt(MCBedroom.ID, p, 60, 100);
         c.start();
-        boolean ran = false;
-        for (int i = 0; i < 600 && !ran; i++) { c.update(0.016, p, w); ran = c.running(); }
-        check(ran && w.getCurrent() == hub && p.getX() == game.story.Chase.START_X, "after the intro he is in the Living Room, running");
-        p.moveTo(200, 70);                                      // go on in the round a bit, then stand still and get caught
-        c.travel(hub.doorTo(game.story.Chase.GLOW[0]), p, w);
-        check(c.round() == 2 && w.getCurrent() == hub, "the glowing door of round 1 brings him back into the Living Room (round 2)");
+        for (int i = 0; i < 600 && !c.running(); i++) c.update(0.016, p, w);
+        check(c.running() && w.getCurrent() == hub && p.getX() == Chase.START_X && c.round() == 1 && c.hearts() == 3,
+              "after the intro he is in the Living Room, running, with 3 hearts");
+
+        // the scrambled house
+        List<Door> doors = c.doors();
+        check(doors.size() == 12, "12 doors: the Living Room's 4, and 2 in each side room (one extra)");
+        int[] round1 = pairs(c);
+        check(scrambled(c), "round 1: every door leads to a door of another room and back, a west door to an east door, and every room can be reached");
+        for (Object[] d : Chase.DROPS) w.getRoom((String) d[0]).addTempSolid(Chase.foot(d));
+        for (String id : Chase.ROOMS) {
+            Room r = w.getRoom(id);
+            List<Rectangle> targets = new ArrayList<>();
+            for (int i = 0; i < doors.size(); i++) if (c.roomOfDoor(i).equals(id)) targets.add(doors.get(i).getBounds());
+            for (Object[][] round : Chase.SHARDS) for (Object[] s : round) if (s[0].equals(id)) targets.add(new Rectangle((int) s[1], (int) s[2], 8, 8));
+            if (id.equals(MCBedroom.ID)) targets.add(new Rectangle(Chase.ESCAPE_X, Chase.ESCAPE_Y, 8, 32));
+            boolean ok = true;
+            for (int i = 0; i < doors.size(); i++) {
+                if (!c.roomOfDoor(i).equals(id)) continue;
+                Door d = doors.get(i);
+                ok &= !r.isBlocked(new Rectangle(d.getSpawnX(), d.getSpawnY(), 10, 10));
+                for (Rectangle tg : targets) ok &= reaches(r, d.getSpawnX(), d.getSpawnY(), tg);
+            }
+            check(ok, id + ": with every piece of furniture fallen, each door lands him on free floor, and from it every door and shard can be reached");
+        }
+        for (String id : Chase.ROOMS) w.getRoom(id).clearTempSolids();
+        int i0 = 0, back;
+        Door d0 = doors.get(i0), to = doors.get(c.pairOf(i0));
+        c.travel(d0, p, w);
+        check(w.getCurrent().getId().equals(c.roomOfDoor(c.pairOf(i0))) && p.getX() == to.getSpawnX() && p.getY() == to.getSpawnY(),
+              "a door leads where the scramble says, and he comes out in front of the other door");
+        check(to.getSide() != d0.getSide() && p.facing() == d0.getSide(), "out through a " + d0.getSide() + " door, in through a " + to.getSide() + " door, still facing " + d0.getSide());
+        back = c.pairOf(i0);
+        c.travel(doors.get(back), p, w);
+        check(w.getCurrent() == hub && p.getX() == d0.getSpawnX(), "and that door leads back");
+
+        // shards, and the light
+        int light0 = c.lightRadius();
+        keepAway(c, p, w, 3);
+        check(c.running() && c.lightRadius() < light0, "his light shrinks as the round goes on (" + light0 + " -> " + c.lightRadius() + " px)");
+        int lightBefore = c.lightRadius();
+        pickShard(c, p, w, 0);
+        check(c.shardsFound() == 1 && c.lightRadius() > lightBefore && !c.wayOpen(), "a shard makes his light bigger again; one is not enough");
+
+        // the sprint
+        keepAway(c, p, w, 0.5, true, () -> false);
+        check(c.sprinting() && c.playerSpeed() == Player.SPRINT && c.stamina() < 1, "Shift: he sprints, and it costs stamina");
+        keepAway(c, p, w, 5, true, c::winded);
+        check(c.winded() && !c.sprinting() && c.playerSpeed() == Player.SPEED, "out of stamina: he is winded and can only walk, even with Shift held");
+        keepAway(c, p, w, 0.5, true, () -> false);
+        check(c.winded() && !c.sprinting(), "... until enough of it is back");
+        keepAway(c, p, w, 5, false, () -> !c.winded());
+        check(!c.winded() && c.stamina() >= 0.4 && c.stamina() < 0.45, "it comes back while he walks; he can sprint again once it is partly back");
+        c.steer(false, false);
+
+        // the lunge: in line with him it flickers, then dashes; out of its line he is safe, in it he is hit
+        check(!hub.isBlocked(new Rectangle(100, 176, 10, 10)) && !hub.isBlocked(new Rectangle(60, 176, 10, 10)) && !hub.isBlocked(new Rectangle(100, 150, 10, 10)), "(the lunge test stands on free floor)");
+        w.enterAt(LivingRoom.ID, p, 100, 176);
+        c.putShadow(60, 176, w);
+        c.update(0.016, p, w);
+        check(c.shadowLunging(), "close and in line: the shadow gets ready to lunge");
+        p.moveTo(100, 150);
+        boolean dazed = false;
+        for (int i = 0; i < 80 && !dazed; i++) { c.update(0.016, p, w); dazed = c.shadowDazed(); }
+        check(dazed && c.hearts() == 3, "he steps out of its line: it lunges past, misses, and is dazed");
+        p.moveTo(100, 176);
+        c.putShadow(60, 176, w);
+        for (int i = 0; i < 80 && c.hearts() == 3; i++) c.update(0.016, p, w);
+        check(c.hearts() == 2 && c.shadowDazed(), "he stays in its line: the lunge costs a heart, and the shadow backs off dazed");
+
+        // falling furniture: it falls when he comes near; it stuns the shadow, hurts him, or stays and blocks
+        Object[] dropA = Chase.DROPS[0], dropB = Chase.DROPS[1], dropC = Chase.DROPS[2];
+        p.moveTo(150, 64);
+        c.putShadow(24, 166, w);
+        for (int i = 0; i < 70; i++) c.update(0.016, p, w);
+        check(hub.isBlocked(Chase.foot(dropA)), "near a drop spot it falls, and on bare floor it stays and blocks the way");
+        p.moveTo(200, 80);
+        c.putShadow(24, 166, w);
+        for (int i = 0; i < 58; i++) c.update(0.016, p, w);
+        Rectangle fb = Chase.foot(dropB);
+        c.putShadow(fb.x + 2, fb.y, w);
+        for (int i = 0; i < 12 && !c.shadowDazed(); i++) c.update(0.016, p, w);
+        check(c.shadowDazed() && !hub.isBlocked(fb), "on the shadow: it is stunned, and the furniture breaks");
+        Rectangle fc = Chase.foot(dropC);
+        w.enterAt(LivingRoom.ID, p, fc.x + 2, fc.y);
+        int heartsBefore = c.hearts();
+        c.putShadow(24, 166, w);
+        for (int i = 0; i < 70 && c.hearts() == heartsBefore; i++) c.update(0.016, p, w);
+        check(c.hearts() == heartsBefore - 1 && !hub.isBlocked(fc), "on him: a heart, and it breaks");
+
+        // no hearts left: the round starts over (its shards back, the same doors, all the hearts)
         boolean caught = false;
         for (int i = 0; i < 60 * 30 && !caught; i++) { c.update(0.016, p, w); caught = !c.running(); }
-        check(caught, "standing still, the shadow catches him");
+        check(caught, "standing still, he is hit until no hearts are left");
         for (int i = 0; i < 300 && !c.running(); i++) c.update(0.016, p, w);
-        Door in2 = hub.doorTo(game.story.Chase.COME_OUT[0]);
-        check(c.running() && c.round() == 2 && w.getCurrent() == hub && p.getX() == in2.getSpawnX() && p.getY() == in2.getSpawnY(),
-              "caught in round 2: only that round starts over, where he came in (not the whole chase)");
-        Room kitchenRoom = w.getRoom(Kitchen.ID), officeRoom = w.getRoom(FathersOffice.ID);
-        Door toBed = kitchenRoom.doorTo(MCBedroom.ID), toKitchen = officeRoom.doorTo(Kitchen.ID);
-        check(toBed != null && toKitchen != null, "from round 2 the kitchen and the office have an extra door each");
-        Door kIn = kitchenRoom.doorTo(LivingRoom.ID), oIn = officeRoom.doorTo(LivingRoom.ID);
-        check(reaches(kitchenRoom, kIn.getSpawnX(), kIn.getSpawnY(), toBed.getBounds()) && reaches(officeRoom, oIn.getSpawnX(), oIn.getSpawnY(), toKitchen.getBounds()),
-              "both extra doors can be reached from where he comes in");
-        check(!bedroom.isBlocked(new Rectangle(toBed.getSpawnX(), toBed.getSpawnY(), 10, 10)) && !kitchenRoom.isBlocked(new Rectangle(toKitchen.getSpawnX(), toKitchen.getSpawnY(), 10, 10)),
-              "and they land him on free floor");
-        c.travel(hub.doorTo(Kitchen.ID), p, w);
-        check(w.getCurrent().getId().equals(Kitchen.ID) && c.round() == 2, "a wrong door leads into its room");
-        c.travel(toBed, p, w);
-        check(w.getCurrent() == bedroom && c.round() == 2, "the extra door of the kitchen leads to the bedroom");
-        c.travel(w.getCurrent().doorTo(LivingRoom.ID), p, w);
-        check(w.getCurrent() == hub, "leaving it, he comes out of a Living Room door");
-        c.travel(hub.doorTo(game.story.Chase.GLOW[1]), p, w);
-        check(c.round() == 3 && w.getCurrent() == hub, "the glowing door of round 2 brings him back (round 3)");
+        check(c.running() && c.round() == 1 && c.hearts() == 3 && c.shardsFound() == 0 && Arrays.equals(pairs(c), round1)
+              && w.getCurrent() == hub && p.getX() == Chase.START_X && !hub.isBlocked(Chase.foot(dropA)),
+              "caught: round 1 again, the shards back, the same doors, all the hearts, nothing fallen");
+        c.travel(doors.get(i0), p, w);
+        for (int i = 0; i < 150 && c.shadowRoom() == null; i++) c.update(0.016, p, w);
+        check(w.getCurrent().getId().equals(c.shadowRoom()), "the shadow comes through the door after him");
+        boolean cameOut = false;
+        for (int tick = 0; tick < 200 && !cameOut; tick++) {
+            c.update(0.016, p, w);
+            cameOut = w.getCurrent().getId().equals(c.shadowRoom());
+            if (tick % 10 == 9 && !cameOut) hop(c, p, w);
+        }
+        check(cameOut, "hopping through doors every few steps does not hold it off: it still comes out where he is");
+        hop(c, p, w);
+
+        // the three rounds
+        boolean goalsOk = true;
+        for (int k = 0; k < 3; k++) { goalsOk &= ("Gather the light shards " + c.shardsFound() + "/3").equals(c.goal()); pickShard(c, p, w, k); }
+        check(goalsOk && c.goal().equals("Find the open door: " + w.getRoom(Bathroom.ID).getName()),
+              "the goal line counts the shards (0/3, 1/3, 2/3), then names the room of the open door");
+        Door way = c.wayOn();
+        check(c.wayOpen() && way == doors.get(doors.indexOf(way)) && w.getRoom(Bathroom.ID).getDoors().contains(way), "3 shards: the way on opens (round 1: a door in the bathroom glows)");
+        c.travel(way, p, w);
+        for (int i = 0; i < 300 && !c.running(); i++) c.update(0.016, p, w);
+        check(c.running() && c.round() == 2 && w.getCurrent() == hub && !Arrays.equals(pairs(c), round1) && scrambled(c),
+              "through it: round 2, in the Living Room, and the house is scrambled another way");
+        for (int k = 0; k < 3; k++) pickShard(c, p, w, k);
+        way = c.wayOn();
+        check(c.wayOpen() && w.getRoom(Kitchen.ID).getDoors().contains(way), "round 2's way on is in the kitchen");
+        c.travel(way, p, w);
+        for (int i = 0; i < 300 && !c.running(); i++) c.update(0.016, p, w);
+        check(c.running() && c.round() == 3 && scrambled(c), "through it: round 3");
         java.awt.image.BufferedImage lit = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         java.awt.Graphics2D lg = lit.createGraphics();
-        for (int i = 0; i < 300 && !c.running(); i++) c.update(0.016, p, w);
         c.drawLantern(lg, hub, p); lg.dispose();
         int farX = p.getX() < 160 ? 280 : 40;
         check((lit.getRGB(p.getX() + 5, p.getY() + 5) >>> 24) == 0 && (lit.getRGB(farX, 180) >>> 24) > 150, "the chase: it is light around him and dark far away");
-        for (int i = 0; i < 60 * 30 && c.running(); i++) c.update(0.016, p, w);
-        for (int i = 0; i < 300 && !c.running(); i++) c.update(0.016, p, w);
-        check(c.running() && c.round() == 3, "caught in round 3: round 3 again");
-        Shadow slow = new Shadow(), quick = new Shadow(); slow.place(30, 64); quick.place(30, 64); quick.setPace(7);
-        for (int i = 0; i < 120; i++) { slow.chase(far, hub); quick.chase(far, hub); }
-        check(Math.abs(quick.getX() - 30) + Math.abs(quick.getY() - 64) > Math.abs(slow.getX() - 30) + Math.abs(slow.getY() - 64), "a higher pace makes the shadow faster");
-        c.travel(hub.doorTo(game.story.Chase.GLOW[2]), p, w);
+        Room bedroom = w.getRoom(MCBedroom.ID);
+        for (int k = 0; k < 3; k++) pickShard(c, p, w, k);
         Door escape = null;
         for (Door d : bedroom.getDoors()) if (d.isOneWay()) escape = d;
-        check(c.round() == 4 && w.getCurrent() == bedroom && escape != null, "round 3's door leads to the bedroom, where a new door has appeared");
+        check(c.wayOpen() && escape != null && c.wayOn() == escape, "round 3's shards: the door that was never there appears in his bedroom");
         c.travel(escape, p, w);
         check(c.finished() && c.takeEnteredHidden() && w.getCurrent().getId().equals(MemoryRoom.ID), "through it: the hidden room, and the chase is over");
+        boolean extrasGone = true;
+        for (String id : Chase.ROOMS) extrasGone &= w.getRoom(id).getDoors().size() == (id.equals(LivingRoom.ID) ? 4 : 1);
+        check(extrasGone, "the extra doors are gone again");
 
         System.out.println("7) the hidden room, the 4th fragment and the photo frame");
         MemoryRoom hidden = (MemoryRoom) w.getRoom(MemoryRoom.ID);
@@ -464,30 +660,91 @@ public class PuzzleTest {
         w.travel(hidden.getDoors().get(0), p);
         check(w.getCurrent().getId().equals(TangledRoom.ID) && p.getX() == game.story.BossFight.START_X, "it is a one-way door into the boss room");
 
-        System.out.println("8) the boss");
+        System.out.println("8) the boss: three phases, each its own");
         Room tangled = w.getRoom(TangledRoom.ID);
         int sx = game.story.BossFight.START_X, sy = game.story.BossFight.START_Y;
         check(!tangled.isBlocked(new Rectangle(sx, sy, 10, 10)), "he lands on free floor");
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < game.story.BossFight.SPOTS.length; k++) {
             int[] s = game.story.BossFight.SPOTS[k];
             check(reachesNear(tangled, sx, sy, s[0] + 6, s[1] + 6, 16), "memory " + (k + 1) + " can be reached");
         }
         boolean giveOk = true;
         for (int bx = 90; bx <= 230; bx += 20) giveOk &= reachesNear(tangled, sx, sy, bx, 114, 18);
         check(giveOk, "the spot in front of the boss can be reached wherever it drifts");
+        boolean patchesOk = true;
+        for (int[] d : game.story.BossFight.darkPatches()) patchesOk &= reachesNear(tangled, sx, sy, d[0] + d[2] / 2, d[1] + d[3] / 2, 3);
+        check(patchesOk, "phase 1: every dark patch can be reached");
+        int ts = game.story.BossFight.tileSize();
+        int[][] path = game.story.BossFight.safePath();
+        boolean pathOk = path[0][0] == (sx + 5) / ts && path[0][1] == (sy + 5) / ts, slippersOn = false, giveRow = true;
+        for (int i = 0; i < path.length; i++) {
+            pathOk &= reachesNear(tangled, sx, sy, path[i][0] * ts + ts / 2, path[i][1] * ts + ts / 2, 3);
+            if (i > 0) pathOk &= Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]) == 1;
+            int[] s1 = game.story.BossFight.SPOTS[1];
+            slippersOn |= path[i][0] == (s1[0] + 6) / ts && path[i][1] == (s1[1] + 6) / ts;
+        }
+        for (int bx = 90; bx <= 230; bx += 10) {
+            boolean any = false;
+            for (int[] s : path) any |= Math.hypot(s[0] * ts + ts / 2 - bx, s[1] * ts + ts / 2 - 114) <= 18;
+            giveRow &= any;
+        }
+        check(pathOk && slippersOn && giveRow, "phase 2: the slipper path starts where he lands, is one walk of free tiles, passes the slippers, and reaches the boss wherever it drifts");
+        boolean piecesOk = true;
+        for (int[] h : game.story.BossFight.pieceHomes()) piecesOk &= !tangled.isBlocked(new Rectangle(h[0], h[1], 10, 10)) && reachesNear(tangled, sx, sy, h[0] + 5, h[1] + 5, 3);
+        check(piecesOk, "phase 3: every piece of the clipping starts on free floor he can reach");
 
-        game.story.BossFight b = new game.story.BossFight();
+        // phase 1: the camera
+        game.story.BossFight cam = bossAt(0, tangled);
+        Player seen = new Player(sx, sy);
+        cam.update(0.016, seen, tangled);
+        boolean charged = false;
+        for (int i = 0; i < 60 * 6 && cam.hearts() == 3; i++) { cam.update(0.016, seen, tangled); charged |= cam.cameraCharge() > 0; }
+        check(charged && cam.hearts() == 2, "phase 1: standing in the open, the viewfinder finds him, charges and flashes: a heart is gone");
+        game.story.BossFight cam2 = bossAt(0, tangled);
+        int[] dp = game.story.BossFight.darkPatches()[0];
+        Player hid = new Player(dp[0] + dp[2] / 2 - 5, dp[1] + dp[3] / 2 - 5);
+        double most = 0;
+        for (int i = 0; i < 60 * 20; i++) { cam2.update(0.016, hid, tangled); most = Math.max(most, cam2.cameraCharge()); }
+        check(game.story.BossFight.hidden(hid) && cam2.hearts() == 3 && most == 0, "phase 1: in a dark patch the camera never charges, however long he stays");
+
+        // phase 2: the floor
+        game.story.BossFight fl = bossAt(1, tangled);
+        int oc = 6, or = 9;
+        check(!game.story.BossFight.onSafePath(oc, or), "phase 2: tile " + oc + "," + or + " is off the path");
+        Player off = new Player(oc * ts + ts / 2 - 5, or * ts + ts / 2 - 5);
+        boolean fell = false;
+        for (int i = 0; i < 60 * 5 && fl.hearts() == 3; i++) { fl.update(0.016, off, tangled); fell |= fl.tileFallen(oc, or); }
+        Rectangle ob = off.getBounds();
+        int nc = (int) (ob.getCenterX() / ts), nr = (int) (ob.getCenterY() / ts);
+        check(fell && fl.hearts() == 2 && !fl.tileFallen(nc, nr) && !tangled.isBlocked(ob), "phase 2: standing still off the path, the floor falls under him: a heart, and he is put back on solid floor");
+        off.moveTo(sx, sy);
+        boolean closed = false;
+        for (int i = 0; i < 60 * 8; i++) { fl.update(0.016, off, tangled); closed |= !fl.tileFallen(oc, or); }
+        check(closed && fl.hearts() == 2, "phase 2: on the slipper path nothing falls under him, and the hole closes again");
+
+        // phase 3: the clipping in the wind
+        game.story.BossFight wd = bossAt(2, tangled);
+        Player blown = new Player(sx, sy);
+        int bx0 = -1, by0 = -1; boolean pushed = false;
+        for (int i = 0; i < 60 * 5 && !pushed; i++) {
+            wd.update(0.016, blown, tangled);
+            if (wd.windX() != 0 || wd.windY() != 0) { if (bx0 < 0) { bx0 = blown.getX(); by0 = blown.getY(); } else pushed = blown.getX() != bx0 || blown.getY() != by0; }
+        }
+        check(pushed, "phase 3: a gust pushes him while he stands still");
+        game.story.BossFight pc = bossAt(2, tangled);
+        Player taker = new Player(sx, sy);
+        double p1x = pc.pieceX(1), p1y = pc.pieceY(1);
+        taker.moveTo((int) p1x, (int) p1y); pc.update(0.016, taker, tangled);
+        check(pc.piecesHeld() == 0 && Math.hypot(pc.pieceX(1) - p1x, pc.pieceY(1) - p1y) > 4, "phase 3: piece 2 cannot be taken before piece 1: it flutters away");
+        for (int i = 0; i < 4; i++) { taker.moveTo((int) pc.pieceX(i), (int) pc.pieceY(i)); pc.update(0.016, taker, tangled); }
+        check(pc.piecesHeld() == 4 && pc.carrying(), "phase 3: all 4 pieces in order, and he carries the clipping");
+
+        // the whole fight
+        game.story.BossFight b = bossAt(0, tangled);
         Player hero = new Player(sx, sy);
-        b.start(hero);
-        for (int i = 0; i < 400 && b.playing(); i++) b.update(0.016, hero, tangled);
         for (int k = 0; k < 3; k++) {
-            int[] s = game.story.BossFight.SPOTS[k];
-            hero.moveTo(s[0] + 1, s[1] + 1);
-            b.use(hero);
-            boolean got = b.carrying();
-            hero.moveTo(b.giveX() - 5, b.giveY() - 5);
-            String line = b.use(hero);
-            check(got && line != null && b.phase() == k + 1, "memory " + (k + 1) + " picked up and given back");
+            String line = giveBack(b, hero, k, tangled);
+            check(line != null && b.phase() == k + 1, "memory " + (k + 1) + " won and given back");
             for (int i = 0; i < 200 && k < 2; i++) b.update(0.016, hero, tangled);   // it reels for a moment
         }
         for (int i = 0; i < 200; i++) b.update(0.016, hero, tangled);
@@ -495,9 +752,8 @@ public class PuzzleTest {
         for (int i = 0; i < 600; i++) b.update(0.016, hero, tangled);
         check(b.won() && b.ended(), "then it rests as his shadow, and the end follows");
 
-        game.story.BossFight lose = new game.story.BossFight();
+        game.story.BossFight lose = bossAt(0, tangled);
         Player still = new Player(sx, sy);
-        lose.start(still);
         int lowest = 3; boolean reset = false;
         for (int i = 0; i < 60 * 90 && !reset; i++) {
             lose.update(0.016, still, tangled);
@@ -508,26 +764,61 @@ public class PuzzleTest {
         bossFeelChecks(tangled, sx, sy);
     }
 
-    /** The boss: a lost phase starts again with the memories kept, carrying slows him, and every attack draws and runs without trouble. */
-    static void bossFeelChecks(Room tangled, int sx, int sy) {
+    /** A fight that has reached phase ph (0 - 2), the boss done appearing, and nothing else has happened in that phase. */
+    static game.story.BossFight bossAt(int ph, Room tangled) {
         game.story.BossFight b = new game.story.BossFight();
-        Player h = new Player(sx, sy);
-        java.awt.image.BufferedImage pic = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-        java.awt.Graphics2D g = pic.createGraphics();
+        Player h = new Player(game.story.BossFight.START_X, game.story.BossFight.START_Y);
         b.start(h);
         for (int i = 0; i < 400 && b.playing(); i++) b.update(0.016, h, tangled);
+        for (int k = 0; k < ph; k++) {
+            giveBack(b, h, k, tangled);
+            for (int i = 0; i < 130; i++) b.update(0.016, h, tangled);         // it reels (2 s), and the next phase begins
+        }
+        return b;
+    }
+
+    /** Wins memory k of the fight straight away (the photo or slippers with E, the clipping piece by piece) and gives it back. */
+    static String giveBack(game.story.BossFight b, Player h, int k, Room tangled) {
+        if (k < game.story.BossFight.SPOTS.length) {
+            int[] s = game.story.BossFight.SPOTS[k];
+            h.moveTo(s[0] + 1, s[1] + 1);
+            b.use(h);
+        } else {
+            for (int i = 0; i < 4; i++) { h.moveTo((int) b.pieceX(i), (int) b.pieceY(i)); b.update(0.016, h, tangled); }
+        }
+        if (!b.carrying()) return null;
+        h.moveTo(b.giveX() - 5, b.giveY() - 5);
+        return b.use(h);
+    }
+
+    /** The boss: a lost phase starts again with the memories kept, carrying slows him, and every phase runs and draws without trouble. */
+    static void bossFeelChecks(Room tangled, int sx, int sy) {
+        java.awt.image.BufferedImage pic = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = pic.createGraphics();
+        game.story.BossFight c = bossAt(0, tangled);
+        Player ch = new Player(sx, sy);
         int[] s0 = game.story.BossFight.SPOTS[0];
-        h.moveTo(s0[0] + 1, s0[1] + 1); b.use(h);
-        int steps = 0; for (int i = 0; i < 100; i++) if (b.mayStep()) steps++;
-        check(b.carrying() && steps == 75, "carrying a memory: he rests one tick in four (" + steps + " steps of 100)");
-        h.moveTo(b.giveX() - 5, b.giveY() - 5); b.use(h);
-        for (int i = 0; i < 200; i++) b.update(0.016, h, tangled);
-        int[] s1 = game.story.BossFight.SPOTS[1];
-        h.moveTo(s1[0] + 1, s1[1] + 1); b.use(h);
-        h.moveTo(b.giveX() - 5, b.giveY() - 5); b.use(h);
-        for (int i = 0; i < 200; i++) b.update(0.016, h, tangled);
+        ch.moveTo(s0[0] + 1, s0[1] + 1); c.use(ch);
+        int steps = 0; for (int i = 0; i < 100; i++) if (c.mayStep()) steps++;
+        check(c.carrying() && steps == 75, "carrying a memory: he rests one tick in four (" + steps + " steps of 100)");
+        game.story.BossFight fresh = bossAt(0, tangled), torn = bossAt(2, tangled);
+        String torn0 = torn.goal();
+        Player tp = new Player(sx, sy);
+        tp.moveTo((int) torn.pieceX(0), (int) torn.pieceY(0)); torn.update(0.016, tp, tangled);
+        check("Bring back the photo".equals(fresh.goal()) && "Give it back to the shadow".equals(c.goal())
+              && "Gather the torn clipping 0/4".equals(torn0) && "Gather the torn clipping 1/4".equals(torn.goal()),
+              "the boss's goal line: the memory to bring back, then give it back; the clipping counts its pieces");
+        java.awt.image.BufferedImage hud = new java.awt.image.BufferedImage(320, 192, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D hg = hud.createGraphics();
+        new game.ui.GoalLine().draw(hg, torn.goal(), null, false, null, false);
+        hg.dispose();
+        int inCorner = 0, elsewhere = 0;
+        for (int y = 0; y < 192; y++) for (int x = 0; x < 320; x++) if ((hud.getRGB(x, y) >>> 24) != 0) { if (y < 24 && x > 160) inCorner++; else elsewhere++; }
+        check(inCorner > 0 && elsewhere == 0, "the goal line is drawn only in the top right corner, over the wall, out of the way of the floor (the fights show a title only)");
+
+        game.story.BossFight b = bossAt(2, tangled);
+        Player h = new Player(sx, sy);
         check(b.phase() == 2 && !b.carrying(), "two memories are back (phase 3 of 3)");
-        h.moveTo(sx, sy);
         int low = 3; boolean shook = false, flashed = false, blinked = false, back = false;
         for (int i = 0; i < 60 * 150 && !back; i++) {
             b.update(0.016, h, tangled);
@@ -538,26 +829,18 @@ public class PuzzleTest {
         }
         check(back && b.phase() == 2, "no hearts left in phase 3: that phase starts again, and the two memories stay given back");
         check(shook && flashed && blinked, "a hit shakes the screen, flashes white, and he blinks while he is safe");
-        // phase 1 (the camera flash) and phase 2 (the knocks) run and draw for 40 s each
-        for (int ph = 0; ph < 2; ph++) {
-            game.story.BossFight q = new game.story.BossFight();
-            Player hq = new Player(sx, sy);
-            q.start(hq);
-            for (int i = 0; i < 400 && q.playing(); i++) q.update(0.016, hq, tangled);
-            for (int k = 0; k < ph; k++) {
-                int[] sp = game.story.BossFight.SPOTS[k];
-                hq.moveTo(sp[0] + 1, sp[1] + 1); q.use(hq);
-                hq.moveTo(q.giveX() - 5, q.giveY() - 5); q.use(hq);
-                for (int i = 0; i < 200; i++) q.update(0.016, hq, tangled);
-            }
-            hq.moveTo(sx, sy);
-            int maxFlash = 0, lowest = 3;
+        // every phase runs and draws for 40 s; he stands in the open (off the slipper path in phase 2)
+        int[][] stand = {{sx, sy}, {6 * 16 + 3, 9 * 16 + 3}, {sx, sy}};
+        for (int ph = 0; ph < 3; ph++) {
+            game.story.BossFight q = bossAt(ph, tangled);
+            Player hq = new Player(stand[ph][0], stand[ph][1]);
+            int lowest = 3;
             for (int i = 0; i < 60 * 40; i++) {
                 q.update(0.016, hq, tangled);
                 q.draw(g, hq.getBounds().y + 10, false, hq); q.draw(g, hq.getBounds().y + 10, true, hq);
-                maxFlash = Math.max(maxFlash, q.flash()); lowest = Math.min(lowest, q.hearts());
+                lowest = Math.min(lowest, q.hearts());
             }
-            check(q.phase() == ph && lowest < 3 && maxFlash > 0, "phase " + (ph + 1) + ": its attacks run for 40 s, hit him, and the phase is kept");
+            check(q.phase() == ph && lowest < 3, "phase " + (ph + 1) + ": it runs and draws for 40 s, hits him, and the phase is kept");
         }
         g.dispose();
     }
@@ -580,7 +863,7 @@ public class PuzzleTest {
             check(game.story.Objectives.has(id), id + " has an objective");
             game.story.Objectives.Objective first = obj.firstVisit(id);
             check(first != null && obj.firstVisit(id) == null, id + ": announced the first time only");
-            check(first != null && !first.title.isBlank() && !first.questions().isEmpty() && first.questions().stream().noneMatch(String::isBlank), id + ": it has a title and at least one hint (statement or question)");
+            check(first != null && !first.title().isBlank() && !first.questions().isEmpty() && first.questions().stream().noneMatch(String::isBlank), id + ": it has a title and at least one hint (statement or question)");
             check(obj.pages().size() == ++n && obj.pages().contains(first), id + ": its bookmark appears only after its notification");
         }
         check(obj.pages().size() == past.roomIds().size() && obj.pages().stream().allMatch(o -> o.tab.length() <= 8), "every room of the Past has its own bookmark with a short label");
@@ -592,6 +875,244 @@ public class PuzzleTest {
         check(obj.firstVisit("No_Such_Room") == null, "a room without an objective says nothing");
     }
 
+
+    /** Objectives that move on with progress, the goal line (always on, out of the way) and the hint when he is stuck. */
+    /** Every item of the game: the ones in Items and the four memory fragments. */
+    static List<Item> allItems() throws Exception {
+        List<Item> out = new ArrayList<>();
+        for (java.lang.reflect.Field f : Items.class.getFields()) if (f.getType() == Item.class) out.add((Item) f.get(null));
+        out.addAll(Arrays.asList(Fragments.ITEMS));
+        return out;
+    }
+
+    static void helpChecks() throws Exception {
+        System.out.println("13) help for the player: item descriptions, clues, the notebook's done marks, the parents' whispers");
+        java.awt.image.BufferedImage pic = new java.awt.image.BufferedImage(game.ui.Screen.VIEW_W, game.ui.Screen.VIEW_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D gg = pic.createGraphics();
+        boolean described = true; int tallest = 0;
+        for (Item it : allItems()) { described &= it.desc != null && !it.desc.isBlank(); tallest = Math.max(tallest, game.ui.InventoryPanel.infoLines(gg, it).size()); }
+        check(described && allItems().size() == 11 && tallest <= 5, "every item (" + allItems().size() + ") has a description, and its card is at most 5 lines (" + tallest + ")");
+        Item radioPiece = Fragments.item(Fragments.RADIO, 1), mirrorPiece = Fragments.item(Fragments.MIRROR, 2);
+        check(radioPiece.desc.contains("doors") && mirrorPiece.desc.contains("kitchen table") && radioPiece.clue != null && mirrorPiece.clue != null
+              && radioPiece.name.equals(Fragments.label(1)) && Fragments.ITEMS[Fragments.VAULT].clue == null,
+              "each fragment says which shadow fears it (the radio's: the doors; the mirror's: the kitchen table), keeps it under its number, and the vault's has no clue (the chase starts)");
+
+        // a real game: the clue waits for the line on screen, shows in gold for longer, and stays in the room's notebook page
+        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
+        World past = new World();
+        past.addRoom(new LivingRoom()); past.addRoom(new Bathroom()); past.addRoom(new Kitchen()); past.addRoom(new FathersOffice()); past.addRoom(new MCBedroom());
+        past.start(LivingRoom.ID);
+        game.engine.Session s = new game.engine.Session(present, past);
+        java.lang.reflect.Field wf = game.engine.Session.class.getDeclaredField("world"); wf.setAccessible(true);
+        java.lang.reflect.Field pf = game.engine.Session.class.getDeclaredField("prologue"); pf.setAccessible(true);
+        java.lang.reflect.Field invF = game.engine.Session.class.getDeclaredField("inv"); invF.setAccessible(true);
+        java.lang.reflect.Field toastF = game.engine.Session.class.getDeclaredField("toast"); toastF.setAccessible(true);
+        java.lang.reflect.Field objF = game.engine.Session.class.getDeclaredField("objectives"); objF.setAccessible(true);
+        java.lang.reflect.Method sayM = game.engine.Session.class.getDeclaredMethod("say", String.class); sayM.setAccessible(true);
+        ((game.story.Prologue) pf.get(s)).skip(s.player());
+        wf.set(s, past);
+        game.ui.Input in = new game.ui.Input();
+        for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);                       // the banner has come and gone
+        for (Door d : past.getRoom(LivingRoom.ID).getDoors()) d.unlock();            // the living room is done
+        Inventory bag = (Inventory) invF.get(s);
+        bag.add(Items.ID_CARD);                                                       // its clue points to the mirror, not solved yet
+        sayM.invoke(s, Fragments.landed(2));
+        s.update(0.016, in);
+        boolean waited = Fragments.landed(2).equals(toastF.get(s));
+        String clueLine = null;
+        for (int i = 0; i < 60 * 4 && clueLine == null; i++) { s.update(0.016, in); String t = (String) toastF.get(s); if (t != null && t.startsWith("Clue: ")) clueLine = t; }
+        String[] g = s.goal();
+        check(waited && ("Clue: " + Items.ID_CARD.clue).equals(clueLine), "a new item's clue waits until the line on screen has been read, then shows (\"Memory fragment 2 of 4 is in your bag.\" is not wiped out)");
+        check(g != null && ("Clue: " + Items.ID_CARD.clue).equals(g[1]), "the room keeps its clue: once it is done, the goal line points on with it instead of \"all done here\"");
+        bag.add(Items.HAIR_TIE);                                                      // the same words as the ID's
+        int again = 0; for (int i = 0; i < 60 * 9; i++) { s.update(0.016, in); String t = (String) toastF.get(s); if (t != null && t.startsWith("Clue: ") && t != clueLine) again++; }
+        check(again == 0, "each clue is given once, and the same words are not repeated for another item (the hair tie's)");
+        bag.add(Items.OFFICE_KEY);                                                    // the office is already open: its clue is old news
+        for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);
+        String[] g3 = s.goal();
+        Objectives book = (Objectives) objF.get(s);
+        check(g3 != null && ("Living Room: " + game.engine.Session.DONE_HERE).equals(g3[1]) && book.clue(LivingRoom.ID) == null && Items.OFFICE_KEY.clue.equals(book.oldClue(LivingRoom.ID)),
+              "a clue whose door is already open is never shown: the finished room says \"" + game.engine.Session.DONE_HERE + "\" and the notebook crosses it out");
+        Objectives k2 = new Objectives();
+        k2.clue(Kitchen.ID, "where we ate", Objectives.Fact.TABLE_FREE);
+        String live = k2.clue(Kitchen.ID);
+        k2.learn(java.util.EnumSet.of(Objectives.Fact.TABLE_FREE));
+        check("where we ate".equals(live) && k2.clue(Kitchen.ID) == null && "where we ate".equals(k2.oldClue(Kitchen.ID)),
+              "a clue counts until what it points to is done (the mirror's fragment: until the table is free), then it is crossed out");
+
+        // the notebook draws a finished room with its clue and a half-done one, and the goal line wraps a clue to 2 lines at most
+        game.ui.InventoryPanel panel = new game.ui.InventoryPanel((Objectives) objF.get(s));
+        panel.setHere(LivingRoom.ID); panel.toggleNotes(); panel.renderNotes(gg);
+        Rectangle a = game.ui.GoalLine.area(gg, "Memory fragments 1/4", "Clue: " + Fragments.ITEMS[0].clue + " " + Fragments.ITEMS[1].clue, true);
+        check(a.height <= 48 && a.width <= 140, "the notebook draws a finished room; a long objective is cut to four lines of the side column (" + a.width + "x" + a.height + " px)");
+
+        // the item card shows only while the mouse is over a slot (selecting an item alone shows none)
+        Inventory cardBag = new Inventory();
+        cardBag.add(Items.OFFICE_KEY);
+        cardBag.select(0);
+        game.ui.InventoryPanel cardPanel = new game.ui.InventoryPanel(new Objectives());
+        game.ui.Input mouse = new game.ui.Input();
+        java.awt.Point slot = game.ui.InventoryPanel.slotCenter(0);
+        java.util.function.IntSupplier cardPixels = () -> {
+            java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(game.ui.Screen.TOTAL_W, game.ui.Screen.VIEW_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics2D cg = im.createGraphics();
+            cardPanel.render(cg, cardBag, mouse, true);
+            cg.dispose();
+            int n = 0;                                                        // painted pixels in the band left of the slot, below the name and the tags
+            for (int y = slot.y - 6; y < slot.y + 30; y++) for (int x = game.ui.Screen.VIEW_W - 150; x < game.ui.Screen.VIEW_W - 50; x++) if ((im.getRGB(x, y) >>> 24) != 0) n++;
+            return n;
+        };
+        mouse.mouse.mouseMoved(new java.awt.event.MouseEvent(new javax.swing.JPanel(), java.awt.event.MouseEvent.MOUSE_MOVED, 0, 0, 5, 5, 0, false));
+        int away = cardPixels.getAsInt();
+        mouse.mouse.mouseMoved(new java.awt.event.MouseEvent(new javax.swing.JPanel(), java.awt.event.MouseEvent.MOUSE_MOVED, 0, 0, slot.x, slot.y, 0, false));
+        int over = cardPixels.getAsInt();
+        check(away == 0 && over > 500, "an item's card shows only while the mouse is over its slot (selected, mouse away: " + away + " px; over it: " + over + " px)");
+
+        // the boss: a parent whispers a hint when a phase starts, not again right after a hit, but after a hit once a while has passed
+        World w = new World(); w.addRoom(new TangledRoom()); Room tangled = w.getRoom(TangledRoom.ID);
+        String[] firstOf = new String[3];
+        for (int ph = 0; ph < 3; ph++) {
+            game.story.BossFight b = bossAt(ph, tangled);
+            Player h = hideIn(b);
+            for (int i = 0; i < 110; i++) b.update(0.016, h, tangled);
+            firstOf[ph] = b.whisper();
+        }
+        check(firstOf[0] != null && firstOf[0].contains("dark") && firstOf[1] != null && firstOf[1].contains("footprints") && firstOf[2] != null && firstOf[2].contains("One piece"),
+              "each phase starts with a parent's whisper about that phase (" + firstOf[0] + ")");
+        game.story.BossFight b = bossAt(0, tangled);
+        Player h = hideIn(b);
+        for (int i = 0; i < 60 * 7; i++) b.update(0.016, h, tangled);                 // the first whisper (1.5 s) has come and gone
+        boolean quiet = b.whisper() == null;
+        int hearts = b.hearts();
+        touchBoss(b, h, tangled);
+        for (int i = 0; i < 60; i++) b.update(0.016, h, tangled);
+        boolean cool = b.hearts() == hearts - 1 && b.whisper() == null;
+        for (int i = 0; i < 60 * 3; i++) b.update(0.016, h, tangled);
+        touchBoss(b, h, tangled);
+        String second = null;
+        for (int i = 0; i < 60 && second == null; i++) { b.update(0.016, h, tangled); second = b.whisper(); }
+        check(quiet && cool && second != null && !second.equals(firstOf[0]),
+              "a hit right after a whisper brings none (it cools down 8 s); a later hit brings the next line (" + second + ")");
+        gg.dispose();
+    }
+
+    /** Puts him in the middle of the first dark patch (phase 1 cannot see him there; the other phases leave him alone a moment). */
+    static Player hideIn(game.story.BossFight b) {
+        int[] r = game.story.BossFight.darkPatches()[0];
+        Player h = new Player(r[0] + r[2] / 2 - 4, r[1] + r[3] / 2 - 4);
+        return h;
+    }
+    /** One tick standing on the boss's feet (a hit), then back where he was. */
+    static void touchBoss(game.story.BossFight b, Player h, Room tangled) {
+        int x = h.getX(), y = h.getY();
+        h.moveTo(b.bossX() - 4, b.giveY() - 22);
+        b.update(0.016, h, tangled);
+        h.moveTo(x, y);
+    }
+
+    static void goalChecks() throws Exception {
+        System.out.println("12) objectives move on, the goal line, and a hint when stuck");
+        java.util.EnumSet<Objectives.Fact> used = java.util.EnumSet.noneOf(Objectives.Fact.class);
+        boolean texts = true;
+        for (Objectives.Objective o : Objectives.all()) {
+            texts &= !o.steps().isEmpty();
+            for (Objectives.Step s : o.steps()) texts &= s.text != null && !s.text.isBlank();
+        }
+        for (Objectives.Fact f : Objectives.Fact.values()) {
+            Objectives one = new Objectives();
+            one.learn(java.util.EnumSet.of(f));
+            for (Objectives.Objective o : Objectives.all()) if (!one.done(o.id).isEmpty()) used.add(f);
+        }
+        check(texts && used.size() == Objectives.Fact.values().length, "every objective has steps with words, and every fact finishes at least one step");
+
+        Objectives k = new Objectives();
+        String kitchen = Kitchen.ID;
+        String first = k.current(kitchen).text;
+        boolean grew = k.learn(java.util.EnumSet.of(Objectives.Fact.HAS_GLASS));
+        boolean again = k.learn(java.util.EnumSet.of(Objectives.Fact.HAS_GLASS));
+        check(grew && !again && k.current(kitchen).text.equals(first) && k.done(kitchen).size() == 1,
+              "a step done out of order is ticked, but the first step not done stays the current one (and learning it twice is no progress)");
+        k.learn(java.util.EnumSet.of(Objectives.Fact.TABLE_FREE));
+        String afterTable = k.current(kitchen).text;
+        k.learn(java.util.EnumSet.noneOf(Objectives.Fact.class));                          // the glass was poured out: nothing is forgotten
+        check("Fill it.".equals(afterTable) && "Fill it.".equals(k.current(kitchen).text) && k.done(kitchen).size() == 2,
+              "the kitchen moves on: table, glass, then \"Fill it.\"; a fact that is no longer true keeps its step done");
+        check(!k.hints(kitchen).isEmpty() && k.hints(kitchen).get(0).equals(Objectives.of(kitchen).steps().get(2).hints().get(0)),
+              "the hints start with the current step's own, then the room's");
+        k.learn(java.util.EnumSet.of(Objectives.Fact.GLASS_FULL, Objectives.Fact.WATER_SOLVED, Objectives.Fact.KEY_TAKEN));
+        check(k.finished(kitchen) && k.current(kitchen) == null, "every kitchen step done: the room is finished");
+        k.learn(java.util.EnumSet.allOf(Objectives.Fact.class));
+        boolean allDone = true;
+        for (String id : new String[]{LivingRoom.ID, Kitchen.ID, Bathroom.ID, MCBedroom.ID, FathersOffice.ID, MemoryRoom.ID}) allDone &= k.finished(id);
+        check(allDone && !k.finished(PresentLivingRoom.ID), "every fact reached: every room of the Past and the hidden room are done (the Present's goal is its scene's)");
+
+        // the goal line in a real game: the Past, the living room
+        World present = new World(); present.addRoom(new PresentLivingRoom()); present.start(PresentLivingRoom.ID);
+        World past = new World();
+        past.addRoom(new LivingRoom()); past.addRoom(new Bathroom()); past.addRoom(new Kitchen()); past.addRoom(new FathersOffice()); past.addRoom(new MCBedroom());
+        past.start(LivingRoom.ID);
+        game.engine.Session s = new game.engine.Session(present, past);
+        java.lang.reflect.Field wf = game.engine.Session.class.getDeclaredField("world"); wf.setAccessible(true);
+        java.lang.reflect.Field pf = game.engine.Session.class.getDeclaredField("prologue"); pf.setAccessible(true);
+        ((game.story.Prologue) pf.get(s)).skip(s.player());
+        wf.set(s, past);
+        game.ui.Input in = new game.ui.Input();
+        s.update(0.016, in);
+        boolean quietWhileBanner = s.goal() == null;
+        for (int i = 0; i < 60 * 8; i++) s.update(0.016, in);
+        String[] g0 = s.goal();
+        check(quietWhileBanner && g0 != null && "Memory fragments 0/4".equals(g0[0])
+              && ("Living Room: " + Objectives.of(LivingRoom.ID).steps().get(0).text).equals(g0[1]),
+              "the Past: the goal line waits for the NEW OBJECTIVE banner, then shows the fragments (0/4) and the room's current step");
+        for (Door d : past.getRoom(LivingRoom.ID).getDoors()) if (!d.getTargetRoomId().equals(FathersOffice.ID)) d.unlock();
+        s.update(0.016, in);
+        String[] g1 = s.goal();
+        check(g1 != null && ("Living Room: " + Objectives.of(LivingRoom.ID).steps().get(1).text).equals(g1[1]), "the shadowed doors are free: the living room's step moves on to the locked door");
+        boolean hintSeen = false; double t = 0;
+        for (int i = 0; i < 60 * 95 && !hintSeen; i++) { s.update(0.016, in); t += 0.016; String[] g = s.goal(); hintSeen = s.hinting() && g != null && g[1].endsWith("(Q: notebook)"); }
+        check(hintSeen && t >= game.engine.Session.STUCK_AFTER - 0.1, "no progress for " + (int) game.engine.Session.STUCK_AFTER + " s: the sub line shows a hint (after " + Math.round(t) + " s)");
+        past.getRoom(LivingRoom.ID).doorTo(FathersOffice.ID).unlock();
+        s.update(0.016, in);
+        String[] g2 = s.goal();
+        check(!s.hinting() && g2 != null && ("Living Room: " + game.engine.Session.DONE_HERE).equals(g2[1]), "progress ends the hint at once, and a finished room says so");
+
+        // out of the way: the goal line never covers floor he can walk on; where his head can reach it, it steps aside
+        java.awt.image.BufferedImage pic = new java.awt.image.BufferedImage(game.ui.Screen.VIEW_W, game.ui.Screen.VIEW_H, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D gg = pic.createGraphics();
+        String longest = "Memory fragments 4/4", longSub = "";
+        for (Objectives.Objective o : Objectives.all()) {
+            for (Objectives.Step st : o.steps()) if ((o.room + ": " + st.text).length() > longSub.length()) longSub = o.room + ": " + st.text;
+            for (String h : new Objectives().hints(o.id)) if ((h + "  (Q: notebook)").length() > longSub.length()) longSub = h + "  (Q: notebook)";
+        }
+        for (Item it : allItems()) if (it.clue != null && ("Clue: " + it.clue).length() > longSub.length()) longSub = "Clue: " + it.clue;   // a finished room shows its clue
+        // the Past: a side column on the left (title + objective); the chase and the boss: only a title, on the right
+        String fightTitle = "Give it back to the shadow";
+        for (String ft : new String[]{"Find the new door in your room", "Gather the light shards 3/3", "Gather the torn clipping 4/4", "Give it back to the shadow", "Follow the slippers' prints"})
+            if (game.ui.GoalLine.area(gg, ft, null, false).height >= game.ui.GoalLine.area(gg, fightTitle, null, false).height) fightTitle = ft;
+        Rectangle band = game.ui.GoalLine.area(gg, longest, longSub, true), bandR = game.ui.GoalLine.area(gg, fightTitle, null, false);
+        boolean fits = band.width <= 140 && band.height <= 48 && bandR.x >= game.ui.Screen.VIEW_W / 2, clearFloor = true;
+        Room[] rooms = {new LivingRoom(), new Bathroom(), new Kitchen(), new FathersOffice(), new MCBedroom(), new MemoryRoom(), new TangledRoom()};
+        for (Room r : rooms) {
+            r.setup();
+            int ox = (game.ui.Screen.VIEW_W - r.getWidth()) / 2, oy = (game.ui.Screen.VIEW_H - r.getHeight()) / 2;
+            Door d0 = r.getDoors().isEmpty() ? null : r.getDoors().get(0);
+            int fx = d0 == null ? game.story.BossFight.START_X : d0.getSpawnX(), fy = d0 == null ? game.story.BossFight.START_Y : d0.getSpawnY();
+            for (int key : flood(r, fx, fy)) {
+                Rectangle box = new Rectangle(key / 1000 + ox, key % 1000 + oy, 10, 10);
+                boolean full = r.getWidth() >= game.ui.Screen.VIEW_W;   // a room the size of the view: the column reaches its floor, and steps aside (below)
+                if ((!full && box.intersects(band)) || box.intersects(bandR)) { clearFloor = false; System.out.println("    covers floor in " + r.getId() + " at " + box); break; }
+            }
+        }
+        check(fits && clearFloor, "the goal line is a narrow side column (" + band.width + "x" + band.height + " px at most) that covers no floor in the smaller rooms; the fights' title (right) covers none anywhere");
+        game.ui.GoalLine line = new game.ui.GoalLine();
+        Rectangle him = new Rectangle(band.x + 20, 0, 16, 32);
+        for (int i = 0; i < 60; i++) { line.draw(gg, longest, longSub, false, null, true); line.tick(0.016); }
+        double clear = line.shown();
+        for (int i = 0; i < 60; i++) { line.draw(gg, longest, longSub, false, him, true); line.tick(0.016); }
+        double over = line.shown();
+        check(over < clear * 0.3, "standing under it, the goal line fades almost away (" + Math.round(clear * 100) + "% -> " + Math.round(over * 100) + "%)");
+        gg.dispose();
+    }
     /** The tags beside the tab: "In use" follows the selected item (and hides when it is scrolled out of view); "Notes updated" stays until the book is opened. */
     static void tagChecks() {
         System.out.println("10) tags beside the tab: In use, Notes updated");

@@ -1,5 +1,15 @@
 @echo off
+rem Builds the game from src\ into out\ and starts it. Run from anywhere: it moves to its own folder (the art is loaded from res\).
+rem javac on Windows cannot expand a wildcard in a folder name (src\game\*\*.java), so every .java file under src\game is
+rem written to out\sources.txt first (relative paths, forward slashes, so the spaces in the folder name do not matter).
+setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not exist out mkdir out
-javac -d out src\game\*.java src\game\*\*.java src\game\puzzle\*\*.java && java -cp out game.Main
+set "root=%CD%\"
+(for /r src\game %%f in (*.java) do (
+    set "p=%%f"
+    set "p=!p:%root%=!"
+    echo !p:\=/!
+)) > out\sources.txt
+javac -d out @out\sources.txt && java -cp out game.Main
 pause

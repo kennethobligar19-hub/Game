@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.Items;
 import game.puzzle.SafePuzzle;
@@ -36,21 +37,23 @@ public final class SafeView implements View {
         if (in.tapBack()) { done = true; return; }
         if (safe.isOpen()) return;
         for (int d = 0; d <= 9; d++) if (in.tapped(KeyEvent.VK_0 + d) || in.tapped(KeyEvent.VK_NUMPAD0 + d)) press(d);
-        if (in.tapped(KeyEvent.VK_BACK_SPACE) && entered.length() > 0) entered.deleteCharAt(entered.length() - 1);
+        if (in.tapped(KeyEvent.VK_BACK_SPACE)) erase();
         if (in.tapAct()) submit();
         if (in.clicked()) for (int i = 0; i < KEYS.length; i++) if (button(i).contains(in.mx(), in.my())) {
-            if (i == 9) { if (entered.length() > 0) entered.deleteCharAt(entered.length() - 1); }
+            if (i == 9) erase();
             else if (i == 11) submit();
             else press(KEYS[i].charAt(0) - '0');
         }
     }
-    private void press(int d) { if (entered.length() < SafePuzzle.CODE.length()) entered.append(d); }
+    private void press(int d) { if (entered.length() < SafePuzzle.CODE.length()) { entered.append(d); Sound.play("safe_beep"); } }
+    private void erase() { if (entered.length() > 0) { entered.deleteCharAt(entered.length() - 1); Sound.play("safe_beep"); } }
     private void submit() {
-        if (entered.length() < SafePuzzle.CODE.length()) { say("Enter all " + SafePuzzle.CODE.length() + " digits."); return; }
+        if (entered.length() < SafePuzzle.CODE.length()) { Sound.play("safe_wrong"); say("Enter all " + SafePuzzle.CODE.length() + " digits."); return; }
         if (safe.tryCode(entered.toString())) {
             inv.remove(Items.CODE_PAPER.id);                       // the paper has done its job
+            Sound.play("safe_unlock");
             say("Click. The door swings open. Inside is a clue case.");
-        } else { entered.setLength(0); shake = 0.35; say("Wrong code. The keypad buzzes."); }
+        } else { entered.setLength(0); shake = 0.35; Sound.play("safe_wrong"); say("Wrong code. The keypad buzzes."); }
     }
 
     @Override public void render(Graphics2D g) {

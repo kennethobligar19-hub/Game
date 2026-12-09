@@ -18,11 +18,23 @@ public final class Fragments {
     /** Which piece comes from which puzzle (the index into ITEMS and SOURCE). The shadows are lifted by RADIO (the living room's bathroom and kitchen doors) and MIRROR (the kitchen table). */
     public static final int MIRROR = 0, RADIO = 1, VAULT = 2, HIDDEN = 3;
     /** One per puzzle (index 0 = the mirror, 1 = the radio, 2 = the vault): which piece of the pane it is, and its sprite. Its NUMBER is not fixed: see nextNumber. */
+    /**
+     * Each piece's description says where it is from and WHICH SHADOW FEARS IT (the radio's piece: the two living room doors; the
+     * mirror's: the kitchen table), and its clue points there. The vault's piece has no clue: the chase starts as it lands.
+     * STORY: placeholder words.
+     */
     public static final Item[] ITEMS = {
-        new Item("frag1", "Memory fragment", "frag1"),
-        new Item("frag2", "Memory fragment", "frag2"),
-        new Item("frag3", "Memory fragment", "frag3"),
-        new Item("frag4", "Memory fragment", "frag4"),
+        new Item("frag1", "Memory fragment", "frag1", false,
+            "Glass from the bathroom mirror. The shadow over the kitchen table fears it: select it, press E on the shadow.",
+            "Where we ate together, a shadow sits on the table. This light can drive it off."),
+        new Item("frag2", "Memory fragment", "frag2", false,
+            "Glass from the bedroom radio. The shadow on the living room's two lower doors fears it: select it, press E on one.",
+            "Where we sat together, two doors are choked with shadow. This light can open them."),
+        new Item("frag3", "Memory fragment", "frag3", false,
+            "Glass from the vault behind Father's picture. No shadow here fears it... something else is coming.", null),
+        new Item("frag4", "Memory fragment", "frag4", false,
+            "The last piece of the pane. With the other three it makes one glass again.",
+            "Four pieces of one pane. Which frame here is missing its glass?"),
     };
     /** Where each fragment comes from (shown under the animation). */
     public static final String[] SOURCE = {"the bathroom mirror", "the bedroom radio", "the vault behind the office picture", "the hidden room"};
@@ -37,7 +49,7 @@ public final class Fragments {
     /** How many fragments have been numbered (received, or on their way to the bag). */
     public int delivered() { return delivered; }
     /** The bag item for the piece from puzzle `idx`, named by its number: "Memory fragment 2 of 4". */
-    public static Item item(int idx, int number) { return new Item(ITEMS[idx].id, label(number), ITEMS[idx].icon); }
+    public static Item item(int idx, int number) { return ITEMS[idx].named(label(number)); }
     /** "Memory fragment 2 of 4". */
     public static String label(int number) { return "Memory fragment " + number + " of " + TOTAL; }
     /** The line shown when it lands in the bag: how many the player has now, and how many are left. */

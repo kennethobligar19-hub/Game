@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
@@ -15,6 +16,8 @@ import java.util.ArrayDeque;
 public final class FragmentFx {
     private static final double BURST = 0.6, HANG = 2.0, FLY = 2.9, END = 3.3;
     private static final int TRAIL_LENGTH = 16;
+    /** The landing tink, higher for each fragment (MakeSounds pitches them from frag_land_1). */
+    private static final String[] LAND_SOUNDS = {"frag_land_1", "frag_land_2", "frag_land_3", "frag_land_4"};
     private static final int CX = Screen.VIEW_W / 2, CY = Screen.VIEW_H / 2 - 6;
     private static BufferedImage dense, sparse;
 
@@ -40,7 +43,15 @@ public final class FragmentFx {
         }
     }
 
-    public void update(double dt) { t += dt; }
+    /** One tick, with the sound of each phase as it begins: the burst, the flight, the landing. */
+    public void update(double dt) {
+        if (t == 0) Sound.play("frag_burst");
+        t += dt;
+        if (Fx.crossed(t, dt, HANG)) Sound.play("frag_fly");
+        if (Fx.crossed(t, dt, FLY)) Sound.play(LAND_SOUNDS[Math.max(0, Math.min(number, LAND_SOUNDS.length) - 1)]);
+    }
+    /** It hangs in the middle with its sparkles (the shimmer loop plays). */
+    public boolean hanging() { return t >= BURST && t < HANG; }
     public boolean arrived() { return t >= FLY; }
     public boolean finished() { return t >= END; }
 

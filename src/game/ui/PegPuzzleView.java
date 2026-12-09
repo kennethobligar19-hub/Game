@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.dots.Board;
 import game.puzzle.dots.PegColor;
@@ -37,7 +38,8 @@ public final class PegPuzzleView implements View {
     private void turn(int hub, boolean clockwise) {
         if (puzzle.solved()) return;
         puzzle.rotate(hub, clockwise);
-        if (puzzle.solved()) { say("Click. The pegs match, and the picture swings open."); }
+        Sound.play("peg_click");
+        if (puzzle.solved()) { Sound.play("painting_open"); say("Click. The pegs match, and the picture swings open."); }
     }
 
     @Override public void update(double dt, Input in) {
@@ -47,7 +49,7 @@ public final class PegPuzzleView implements View {
         if (in.tapped(KeyEvent.VK_DOWN) || in.tapped(KeyEvent.VK_S)) cur = (cur + 1) % 3;
         if (in.tapLeft()) turn(cur, false);
         if (in.tapRight() || in.tapAct()) turn(cur, true);
-        if (in.tapped(KeyEvent.VK_R) && !puzzle.solved()) { puzzle.reset(); say("The pegs go back to how they started."); }
+        if (in.tapped(KeyEvent.VK_R) && !puzzle.solved()) { puzzle.reset(); Sound.play("peg_reset"); say("The pegs go back to how they started."); }
         if (in.clicked()) for (int h = 0; h < 3; h++) {
             if (ccw(h).contains(in.mx(), in.my())) { cur = h; turn(h, false); }
             else if (cw(h).contains(in.mx(), in.my())) { cur = h; turn(h, true); }

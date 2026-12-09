@@ -1,5 +1,6 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Interactions;
 import game.puzzle.Inventory;
 import game.puzzle.Item;
@@ -26,6 +27,7 @@ public final class MirrorView implements View {
     private static final int GX = 94, GY = 12, GW = 100, GH = 118;
     private static final int[] BAND_TOP = {0, 56, 83, GH};            // head, body, legs: the rows of the MC sprite (0-14, 15-23, 24-31) at 3x
     private static final int BASE = 232, RADIUS = 9;
+    private static final double SQUEAK_GAP = 0.45;             // wiping squeaks at most this often (s)
     private static final Color STEAM_A = Pal.c(0xd5b9aa), STEAM_B = Pal.c(0xc0a69a), STEAM_C = Pal.c(0xac958b);
 
     private final MirrorPuzzle puzzle;
@@ -38,8 +40,8 @@ public final class MirrorView implements View {
     private final BufferedImage truth = new BufferedImage(GW, GH, BufferedImage.TYPE_INT_ARGB);
     private final BufferedImage wrong = new BufferedImage(GW, GH, BufferedImage.TYPE_INT_ARGB);
     private int freshBand;
-    private double lastMx = -99, lastMy = -99, kx = GW / 2.0, ky = GH / 2.0, regrow, flashT;
-    private boolean done, usedKeys;
+    private double lastMx = -99, lastMy = -99, kx = GW / 2.0, ky = GH / 2.0, regrow, flashT, squeakT;
+    private boolean done, usedKeys, wiped;
 
     public MirrorView(MirrorPuzzle puzzle, Inventory inv, Interactions rules) {
         this.puzzle = puzzle; this.inv = inv; this.rules = rules;
@@ -71,6 +73,7 @@ public final class MirrorView implements View {
     // ------------------------------------------------------------------ wiping
     private static int bandOf(int y) { return y < BAND_TOP[1] ? 0 : y < BAND_TOP[2] ? 1 : 2; }
     private void wipe(double cx, double cy) {
+        wiped = true;
         int x0 = (int) cx, y0 = (int) cy;
         for (int y = Math.max(0, y0 - RADIUS); y <= Math.min(GH - 1, y0 + RADIUS); y++) {
             if (puzzle.isCleared(bandOf(y))) continue;
@@ -106,6 +109,9 @@ public final class MirrorView implements View {
             double nx = Fx.clamp(kx + dx * 80 * dt, 0, GW - 1), ny = Fx.clamp(ky + dy * 80 * dt, 0, GH - 1);
             wipeLine(kx, ky, nx, ny); kx = nx; ky = ny;
         }
+        squeakT -= dt;
+        if (wiped && squeakT <= 0 && !puzzle.solved()) { Sound.play("mirror_wipe"); squeakT = SQUEAK_GAP; }
+        wiped = false;
         regrow += dt * 30;                                   // the steam slowly returns wherever it was wiped
         int add = (int) regrow; regrow -= add;
         if (add > 0) for (int i = 0; i < fog.length; i++) if (fog[i] < BASE) fog[i] = Math.min(BASE, fog[i] + add);
@@ -144,7 +150,7 @@ public final class MirrorView implements View {
         int part = puzzle.patchFor(it);
         boolean was = part >= 0 && puzzle.isCleared(part);
         say(rules.placeOnMirror(it, bandOf((int) (y - GY))));
-        if (part >= 0 && !was && puzzle.isCleared(part)) { freshBand = part; flashT = 1.3; }
+        if (part >= 0 && !was && puzzle.isCleared(part)) { freshBand = part; flashT = 1.3; Sound.play(puzzle.solved() ? "mirror_done" : "mirror_place"); }
     }
 
     // ------------------------------------------------------------------ drawing

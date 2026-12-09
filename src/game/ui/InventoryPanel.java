@@ -1,11 +1,13 @@
 package game.ui;
 
+import game.Sound;
 import game.puzzle.Inventory;
 import game.puzzle.Item;
 import game.story.Objectives;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -13,6 +15,8 @@ import java.util.List;
  * Click a slot (or press 1-5) to select that item; click it again to put it away. The selected slot turns a little darker, "In use" is shown beside it
  * and its name is shown at the top of the screen. "Notes updated" shows beside the notebook until it is opened. Selecting does nothing by itself: the item is used only when the player then
  * presses E on something it is for.
+ * THE CARD: only while the mouse is over a slot, a card shows beside it: the name, then what the item is and
+ * is for (Item.desc); it takes the place of the name at the top while it shows.
  * DRAGGING: while a screen that takes drops is open (the bathroom mirror), a slot can also be dragged out of the bag with the mouse:
  * the item follows the mouse and, when let go, is handed to the screen (take it with takeDrop). A plain click still selects as before.
  */
@@ -28,6 +32,7 @@ public final class InventoryPanel {
     private double pressX, pressY;
     private boolean dragging;                          // the item of pressIdx is being dragged out of the bag
     private Item dropped; private int dropX, dropY;    // a drag that was let go this frame (screen coordinates)
+    private static final int DESC_W = 140, DESC_PAD = 4;   // the description card: text width and padding
 
     public InventoryPanel(Objectives book) { notebook = new NotebookPanel(book); }
     /** The room he is in now: opening the notebook turns to that room's bookmark. */
@@ -59,7 +64,7 @@ public final class InventoryPanel {
     /** `numberKeys` is false while a screen (the safe's keypad) needs the number keys for itself. `drops` is true while a screen takes dragged things. */
     public void update(Input in, Inventory inv, boolean numberKeys, boolean drops) {
         int s = numberKeys ? in.tappedSlot() : -1;
-        if (s >= 0) inv.select(inv.scroll() + s);
+        if (s >= 0) select(inv, inv.scroll() + s);
         if (in.clicked()) click(new Point((int) in.mx(), (int) in.my()), inv);
         if (pressIdx >= 0) updateDrag(in, inv, drops);
         if (notebook.isOpen()) notebook.update(in);
@@ -78,12 +83,20 @@ public final class InventoryPanel {
             inv.scrollBy((int) Math.round((m.y - TOP) / (double) (Inventory.VISIBLE * STEP - 4) * (Inventory.CAPACITY - Inventory.VISIBLE)) - inv.scroll());
     }
 
+    /** Selects (or, the second time, puts away) the item at `index`, with a soft click: lower when it is put away. A paper is read instead. */
+    private void select(Inventory inv, int index) {
+        Item before = inv.selected();
+        inv.select(index);
+        Item after = inv.selected();
+        if (after != before) Sound.play(after != null ? "bag_click" : "bag_putaway");
+    }
+
     /** A slot is pressed: a drag starts once the mouse moves; letting go either drops the item or (for a plain click) selects it. */
     private void updateDrag(Input in, Inventory inv, boolean drops) {
-        if (!dragging && drops && !notebook.isOpen() && in.mouseHeld() && Math.hypot(in.mx() - pressX, in.my() - pressY) > 4) dragging = true;
+        if (!dragging && drops && !notebook.isOpen() && in.mouseHeld() && Math.hypot(in.mx() - pressX, in.my() - pressY) > 4) { dragging = true; Sound.play("bag_drag"); }
         if (in.released()) {
-            if (dragging) { if (pressIdx < inv.items().size()) { dropped = inv.items().get(pressIdx); dropX = (int) in.mx(); dropY = (int) in.my(); } }
-            else inv.select(pressIdx);                 // a plain click selects (again = put away)
+            if (dragging) { if (pressIdx < inv.items().size()) { dropped = inv.items().get(pressIdx); dropX = (int) in.mx(); dropY = (int) in.my(); Sound.play("bag_drop"); } }
+            else select(inv, pressIdx);                 // a plain click selects (again = put away)
             pressIdx = -1; dragging = false;
         } else if (!in.mouseHeld() && !in.clicked()) { pressIdx = -1; dragging = false; }   // the release was missed (window lost focus)
     }
@@ -102,13 +115,18 @@ public final class InventoryPanel {
         for (int i = 0; i < Inventory.VISIBLE; i++) drawSlot(g, inv, i, m);
         drawScrollBar(g, inv, m);
         // the tags beside the tab, and the selected item's name, top right of the play area (lower while "Notes updated" is showing)
-        Item sel = inv.selected();
+        // and what the item under the mouse is: a card beside its slot, in place of the name
+        Item sel = inv.selected(), held = dragItem(inv);
+        int hover = hoveredSlot(inv, m);
+        int card = !showName || held != null || notebook.isOpen() ? -1
+                 : hover;                                                   // only while the mouse is over the slot
+        if (card >= Inventory.VISIBLE) card = -1;
         if (showName) {
             for (Tag t : tags) t.draw(g, inv);
-            if (sel != null) { g.setFont(Fx.SMALL); Fx.text(g, sel.name, Math.max(4, X - 6 - Fx.width(g, sel.name)), notesTag.text(inv) != null ? 28 : 12, Pal.LIGHT); }
+            if (sel != null && card < 0) { g.setFont(Fx.SMALL); Fx.text(g, sel.name, Math.max(4, X - 6 - Fx.width(g, sel.name)), notesTag.text(inv) != null ? 28 : 12, Pal.LIGHT); }
         }
+        if (card >= 0) drawInfo(g, inv.items().get(inv.scroll() + card), card);
         // the item being dragged follows the mouse (16x16 at 1:1), on top of everything
-        Item held = dragItem(inv);
         if (held != null) { BufferedImage ic = Icons.img(held.icon); g.drawImage(ic, m.x - ic.getWidth() / 2, m.y - ic.getHeight() / 2, null); }
     }
 
@@ -128,6 +146,37 @@ public final class InventoryPanel {
         g.drawImage(ic, r.x + (SLOT - ic.getWidth()) / 2, r.y + (SLOT - ic.getHeight()) / 2, null);   // 16x16 at 1:1, the same pixel size as the room art
         g.setFont(Fx.TINY);
         g.setColor(sel ? INK : PARCH_LO); g.drawString(String.valueOf(i + 1), r.x + SLOT - 6, r.y + SLOT - 3);
+        g.setFont(Fx.SMALL);
+    }
+
+    /** The visible slot (0 - 4) under the mouse that holds an item, or -1. */
+    private static int hoveredSlot(Inventory inv, Point m) {
+        for (int i = 0; i < Inventory.VISIBLE; i++) if (slotRect(i).contains(m) && inv.scroll() + i < inv.items().size()) return i;
+        return -1;
+    }
+
+    /** The lines of an item's card: its name, then its description wrapped to the card (used by the test too). */
+    public static List<String> infoLines(Graphics2D g, Item it) {
+        g.setFont(Fx.TINY);
+        List<String> out = new ArrayList<>(List.of(it.name));
+        if (it.desc != null && !it.desc.isBlank()) out.addAll(Fx.wrap(g, it.desc, DESC_W));
+        return out;
+    }
+
+    /** A dark card beside slot `slot`, pointing at it with a gold edge (like a Tag): the item's name, then what it is and is for. */
+    private static void drawInfo(Graphics2D g, Item it, int slot) {
+        List<String> lines = infoLines(g, it);
+        g.setFont(Fx.SMALL);
+        double w = Fx.width(g, it.name);
+        g.setFont(Fx.TINY);
+        for (int i = 1; i < lines.size(); i++) w = Math.max(w, Fx.width(g, lines.get(i)));
+        int bw = (int) Math.ceil(w) + 2 * DESC_PAD + 2, bh = 12 + (lines.size() - 1) * 7 + DESC_PAD, x = X - 3 - bw;
+        int y = Math.max(2, Math.min(Screen.VIEW_H - bh - 2, slotCenter(slot).y - 6));
+        g.setColor(Pal.DARK); g.fillRect(x, y, bw, bh);                                   // solid: the tags under it never show through
+        g.setColor(Pal.GOLD); g.fillRect(x + bw - 2, y, 2, bh);
+        g.setFont(Fx.SMALL); Fx.text(g, it.name, x + DESC_PAD, y + 9, Pal.LIGHT);
+        g.setFont(Fx.TINY);
+        for (int i = 1; i < lines.size(); i++) Fx.text(g, lines.get(i), x + DESC_PAD, y + 9 + i * 7, Pal.GOLD);
         g.setFont(Fx.SMALL);
     }
 

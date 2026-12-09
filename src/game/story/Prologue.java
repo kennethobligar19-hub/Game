@@ -2,6 +2,7 @@ package game.story;
 
 import game.ui.Fx;
 import game.Images;
+import game.Sound;
 import game.entity.Player;
 import game.puzzle.Inventory;
 import game.ui.Pal;
@@ -44,6 +45,8 @@ public final class Prologue {
     };
     /** What the MC says a moment after the 1st and the 2nd thing. */
     private static final String[] AFTER = {"Why do I remember this so clearly?", "I can almost hear it... a knock. My head..."};
+    /** The sound of looking at each of the three things (the same order as THINGS). */
+    private static final String[] KEEPSAKE_SOUNDS = {"keepsake_photo", "keepsake_slippers", "keepsake_clipping"};
 
     // ---- timings (seconds) and darkness (0 = normal, 1 = black) ----
     private static final double DARK_PER_THING = 0.22;  // each thing looked at makes the screen this much darker
@@ -85,6 +88,8 @@ public final class Prologue {
     /** The scene is playing: the player cannot move or use anything. */
     public boolean playing() { return step >= HEADACHE && step < DONE; }
     public boolean finished() { return step == DONE; }
+    /** Fading to black or fully black: the music stops for it. */
+    public boolean blackingOut() { return step == BLACKOUT; }
     public int remembered() { return count; }
     /** How black the screen is, as an alpha value (0 = not at all, 255 = black). */
     public int darkness() { return Fx.darkAlpha(dark); }
@@ -114,6 +119,7 @@ public final class Prologue {
 
     // ------------------------------------------------------------------ pressing E
     public String use(String id, Inventory inv) {
+        if (id.equals("locked_door") || id.equals("entrance")) Sound.play("door_locked");
         if (id.equals("locked_door")) return "Locked. Every door in the house is locked.";
         if (id.equals("entrance")) return "The front door shut behind me. It won't open.";
         int i = find(id);
@@ -122,6 +128,7 @@ public final class Prologue {
         count++;
         lastLook = clock;
         inv.addNote(THINGS[i].note);
+        Sound.play(KEEPSAKE_SOUNDS[i]);
         if (count < THINGS.length) { delayedLine = AFTER[count - 1]; delayedIn = READ_TIME; }
         return THINGS[i].line;
     }
@@ -150,6 +157,7 @@ public final class Prologue {
         p.setHeadache(true);
         p.face(Direction.SOUTH);
         message = "Ngh... my head...";
+        Sound.play("headache");
         begin(HEADACHE);
     }
 
@@ -170,12 +178,14 @@ public final class Prologue {
         int[] next = path.remove(0);
         p.step(Integer.signum(next[0] - p.getX()), Integer.signum(next[1] - p.getY()), room);
         p.moveTo(next[0], next[1]);
+        if (p.footDown()) Sound.play("step_stumble");
     }
 
     private void collapse(double dt, Player p) {
         darkenTowards(DARK_COLLAPSE, dt);
         p.setPose(frame(0, Math.min(FALL_FRAMES - 1, (int) (t / FALL_FRAME))));
-        if (t >= FALL_FRAMES * FALL_FRAME + LIE_STILL) begin(BLACKOUT);
+        if (Fx.crossed(t, dt, (FALL_FRAMES - 1) * FALL_FRAME)) Sound.play("collapse_thud");     // the last frame: he hits the floor
+        if (t >= FALL_FRAMES * FALL_FRAME + LIE_STILL) { Sound.play("blackout_swell"); begin(BLACKOUT); }
     }
 
     private void blackout(double dt, Player p) {
@@ -193,7 +203,7 @@ public final class Prologue {
     /** The Past slowly lights up. */
     private void wake() {
         dark = 1 - t / WAKE_FADE;
-        if (dark <= 0) { dark = 0; begin(STAND); }
+        if (dark <= 0) { dark = 0; Sound.play("stand_up"); begin(STAND); }
     }
 
     private void standUp(Player p) {
