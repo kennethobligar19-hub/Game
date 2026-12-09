@@ -1,0 +1,94 @@
+package game.entity;
+
+import game.world.Direction;
+import game.world.Room;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.geom.AffineTransform;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Someone in a scene who is not the player: Papa and the stranger at the door (story/scenes/ThatNight). The player never controls an
+ * Actor; the scene tells it where to walk, how to face, to sit (a still pose), to lie down, or to rise out of the dark.
+ * The sheet has the layout of res/images/player/mc.png: 4 rows (down, left, right, up) x 4 frames of 16x32.
+ * INHERITANCE: an Actor is an Entity (a 10x10 box at the feet, like the Player, so Room.findPath works for it too).
+ * ENCAPSULATION: its path, pose and frame count are private; a scene only gives orders.
+ * DSA: walkTo() asks the room for a breadth-first path (Room.findPath) and keeps it as a list of positions, one taken every other
+ * tick; lying down is the standing frame turned a quarter (a pixel-exact rotation).
+ */
+public class Actor extends Entity {
+    private static final int FW = 16, FH = 32, FRAMES_PER_POSE = 7;
+    private final BufferedImage sheet;
+    private Direction facing = Direction.SOUTH;
+    private BufferedImage pose;                               // a still pose (sitting), or null for the walk sheet
+    private List<int[]> path = new ArrayList<>();
+    private int walkFrames, ticks;
+    private boolean lying, hidden;
+    private double rise = 1;                                  // 0 = not there yet .. 1 = all of it (it rises out of the dark)
+
+    public Actor(BufferedImage sheet, int x, int y) {
+        super(x, y, 10, 10);
+        this.sheet = sheet;
+    }
+
+    /** A copy of a sheet with some colours swapped: pairs of {from RGB, to RGB} (the stranger's eyes, red to blue). */
+    public static BufferedImage recoloured(BufferedImage src, int[]... swaps) {
+        if (src == null) return null;
+        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < src.getHeight(); y++) for (int x = 0; x < src.getWidth(); x++) {
+            int argb = src.getRGB(x, y);
+            for (int[] s : swaps) if ((argb & 0xffffff) == s[0]) argb = (argb & 0xff000000) | s[1];
+            out.setRGB(x, y, argb);
+        }
+        return out;
+    }
+
+    public void place(int x, int y) { setPosition(x, y); path.clear(); }
+    public void face(Direction d) { facing = d; }
+    public void sit(BufferedImage still) { pose = still; }
+    public void lieDown() { lying = true; pose = null; path.clear(); }
+    public void hide(boolean h) { hidden = h; }
+    public void setRise(double r) { rise = Math.max(0, Math.min(1, r)); }
+    public boolean walking() { return !path.isEmpty(); }
+    /** A foot touches the floor on this tick (for the footstep sound). */
+    public boolean footDown() { return walking() && walkFrames % (FRAMES_PER_POSE * 2) == 1; }
+
+    /** Walks to (x, y) around the furniture, from wherever it is (it stands up first). */
+    public void walkTo(Room room, int x, int y) {
+        pose = null;
+        path = new ArrayList<>(room.findPath(getX(), getY(), x, y));
+    }
+
+    /** One tick: a step along the path every other tick, the slow walk of a scene. */
+    public void update() {
+        if (path.isEmpty()) { walkFrames = 0; return; }
+        if (++ticks % 2 != 0) return;
+        int[] next = path.remove(0);
+        int dx = next[0] - getX(), dy = next[1] - getY();
+        if (dx != 0 || dy != 0) facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dy > 0 ? Direction.SOUTH : Direction.NORTH);
+        setPosition(next[0], next[1]);
+        walkFrames++;
+    }
+
+    @Override
+    public void draw(Graphics2D g) {
+        if (hidden || sheet == null || rise <= 0) return;
+        Rectangle b = getBounds();
+        int cx = b.x + b.width / 2, feet = b.y + b.height + 1;
+        if (pose != null) { g.drawImage(pose, cx - pose.getWidth() / 2, feet - pose.getHeight(), null); return; }
+        if (lying) {                                          // the front frame on its side, head to the left, on the floor
+            BufferedImage f = sheet.getSubimage(0, 0, FW, FH);
+            Graphics2D lg = (Graphics2D) g.create();
+            lg.translate(cx - FH / 2, feet - FW);
+            lg.transform(new AffineTransform(0, -1, 1, 0, 0, FW));   // a quarter turn: exact, every pixel lands on a pixel
+            lg.drawImage(f, 0, 0, null);
+            lg.dispose();
+            return;
+        }
+        int row = facing.row(), col = path.isEmpty() ? 0 : (walkFrames / 2) % 4;
+        int dx = cx - FW / 2, shown = (int) Math.round(FH * rise);
+        g.drawImage(sheet, dx, feet - shown, dx + FW, feet, col * FW, row * FH, col * FW + FW, row * FH + shown, null);
+    }
+}

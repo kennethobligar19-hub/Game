@@ -1,0 +1,96 @@
+# The script: every line the MC, Mama and Papa say, in the order they come in the game.
+# Read by game/story/Script. Change a Line here and the game says it; nothing in the code needs to change.
+#
+#   ID | Speaker | Line | When | Next
+#
+# ID       the name the code asks for (keep it as it is)
+# Speaker  MC (the main character's own thoughts: no name or voice is shown, the MC is gender neutral), Mama, Papa,
+#          Shadow (the MC's own shadow, at the end of the boss fight) or Stranger (the one at the door; its tab says "???")
+# Line     the words; {n} and {room} are filled in by the game
+# When     a note for the writer only; the game ignores it
+# Next     the ID of the line that follows this one (empty: the beat ends here)
+#
+# Every line is a PLACEHOLDER until the writing pass. MC lines never say he or she about the MC.
+
+# ---- The siren scene after Play (story/SirenIntro): only the siren's light in the dark; the words in the middle ----
+INTRO_1       | MC   | The sirens came that night. I was ten.                           | after Play, over the siren's light (DRAFT)   | INTRO_2
+INTRO_2       | MC   | They told us Papa died in an encounter. That was all.            | (DRAFT from the storyline)                   | INTRO_3
+INTRO_3       | MC   | We learned to live with it. I learned to believe it.             | (DRAFT)                                      |
+
+# ---- The Present (story/Prologue) ----
+PRO_OPEN      | MC   | Home. After all these years, I came back.                        | the game starts in the Present               |
+PRO_LOCKED    | MC   | Locked. Every door in the house is locked.                       | E on a locked door in the Present            |
+PRO_ENTRANCE  | MC   | The front door shut behind me. It won't open.                    | E on the front door                          |
+KEEP_PHOTO    | MC   | Papa's photo. The black ribbon was never taken off.              | looking at the photo                         |
+KEEP_SLIPPERS | MC   | Papa's slippers, by the door. As if he only stepped out.         | looking at the slippers                      |
+KEEP_CLIPPING | MC   | "Killed in a supposed encounter." That's all the paper said.     | looking at the clipping                      |
+PRO_AFTER_1   | MC   | Why do I remember this so clearly?                               | a moment after the 1st keepsake              |
+PRO_AFTER_2   | MC   | I can almost hear it... a knock. My head...                      | a moment after the 2nd keepsake              |
+PRO_HEADACHE  | MC   | Ngh... my head...                                                | after the 3rd keepsake: holding their head   |
+PRO_WHISPER_1 | Papa | Anak...                                                          | passed out: whispered on the black screen    | PRO_WHISPER_2
+PRO_WHISPER_2 | Papa | Remember.                                                        |                                              | PRO_WHISPER_3
+PRO_WHISPER_3 | Papa | Remember the night of the knock... and what you saw.             |                                              |
+PRO_WAKE      | MC   | ...Where am I? It's home... but the way it used to be.           | waking up in the Past                        |
+
+# ---- The chase (story/Chase) ----
+CHASE_APPEAR  | MC   | Something is behind me...                                        | the 3rd fragment: the shadow rises           |
+# (Few lines on purpose: the Shift card, the goal line and the HUD already say what to do. Each is said once a game, but CAUGHT.)
+CHASE_ROUND_2 | MC   | The doors... they've moved.                                      | round 2 begins                               |
+CHASE_ROUND_3 | MC   | Everything moved again.                                          | round 3 begins                               |
+CHASE_STUN    | MC   | It's stunned... go!                                              | furniture falls on the shadow (the 1st time) |
+CHASE_CAUGHT  | MC   | Again...                                                         | caught: the round starts over                |
+
+# ---- That night: the knock (story/ThatNight), after the chase; the MC watches from the bedroom doorway ----
+KNOCK_1       | MC   | This room... it's that night.                                    | the Past living room fades in (DRAFT)        |
+KNOCK_PAPA    | Papa | Stay there, anak. I'll see who it is.                            | the knock: Papa gets up from the sofa (DRAFT) |
+
+# ---- The living room after that night (rooms/EmptyLivingRoom, engine/Session, puzzle/PicturePuzzle) ----
+ROOM_EMPTY    | MC   | Everything's gone. Only the table... and the frame.              | coming to after the shot (DRAFT)             |
+FRAG4         | MC   | A piece of glass... the last one.                                | the 4th fragment, by the front door          |
+PHOTO_WHOLE   | MC   | The glass is whole again. Behind it, a photo... I remember this day. | the photo frame is whole                 |
+BOSS_DOOR     | MC   | The front door... it's open now.                                 | the way to the boss opens                    |
+
+# ---- The boss (story/BossFight, story/Whisper) ----
+BOSS_APPEAR   | MC   | So this is where you've been hiding.                             | the boss appears                             |
+BOSS_GIVE_1   | MC   | Papa's face... I remember it now. Before the knock.              | the photo goes back                          |
+BOSS_GIVE_2   | MC   | You went to the door in your slippers. Someone knocked. I remember. | the slippers go back                      |
+BOSS_GIVE_3   | MC   | The paper never said who knocked. I do. I was there.             | the clipping goes back                       |
+BOSS_HURT     | MC   | ...                                                              | the last heart is gone                       |
+BOSS_FAIL     | MC   | Not yet. Again.                                                  | the phase starts over                        |
+BOSS_SHRINK_1 | MC   | It's... getting smaller.                                         | it shrinks                                   |
+BOSS_SHRINK_2 | MC   | That shape... it's me.                                           | it becomes the MC's own shadow               |
+SHADOW_1      | Shadow | You locked me away with everything you couldn't carry.         | it is the MC's shadow again (DRAFT)          | SHADOW_2
+SHADOW_2      | Shadow | That night, before he went to the door, Papa knelt down to you. | (DRAFT)                                     | SHADOW_3
+SHADOW_3      | Shadow | He said: "If anything happens, anak, the papers are in the safe." | what Papa said: the document (DRAFT)      | SHADOW_4
+SHADOW_4      | Shadow | It was no encounter. He opened the door, and they shot him.    | what really happened (DRAFT)                 | SHADOW_5
+SHADOW_5      | Shadow | Then they made it look like one. You saw. Look again.          | (DRAFT)                                      |
+
+# ---- That night: after the shot (story/ThatNight), then the Present ----
+NIGHT_CALL    | Stranger | It's done. He fought back... Send them.                      | on the phone, after the gun and the sofa (DRAFT) |
+WAKE_1        | MC   | ...Papa. I remember. All of it.                                  | waking in the Present (DRAFT)                | WAKE_2
+WAKE_2        | MC   | It was never an encounter. And his papers... the safe in his office. | (DRAFT)                                  |
+
+# ---- The Present again (story/Aftermath): the key, the safe, the call, the apartment ----
+KEY_1         | MC   | A key... It fell from somewhere. Papa's office?                  | the key drops in the Present living room (DRAFT) |
+KEY_2         | MC   | The key to Papa's office. The east door.                         | picking the key up (DRAFT)                   |
+DOC_1         | MC   | Names. Dates. Papa wrote it all down.                            | taking the document from the safe (DRAFT)    |
+CALL_0        | MC   | The phone... Nobody has called this house in years.              | the phone rings in the office (DRAFT)        | CALL_1
+CALL_1        | Stranger | You found it. Good.                                          | the voice on the phone (DRAFT)               | CALL_2
+CALL_2        | Stranger | We are watching. We always have been.                        | (DRAFT)                                      | CALL_3
+CALL_3        | Stranger | If those papers reach anyone, your mother will pay for it.   | the warning (DRAFT)                          | CALL_4
+CALL_4        | Stranger | Think of her before you decide.                              | (DRAFT)                                      |
+CALL_END      | MC   | ...Mama.                                                         | the line goes dead (DRAFT)                   |
+APT_1         | Mama | You came home, anak.                                             | ending: the apartment, the MC walks in (DRAFT) | APT_2
+APT_2         | Mama | Sit. I kept it warm.                                             | (DRAFT)                                      | APT_3
+APT_3         | Mama | Whatever you carry, you don't carry it alone.                    | (DRAFT)                                      |
+
+# The parents' whispers in the boss fight: WHISPER_<phase>_<turn>, taken in turn (phase 1 the photo, 2 the slippers, 3 the clipping).
+WHISPER_1_1   | Mama | Anak... stay in the dark. It cannot see you there.               | phase 1                                      |
+WHISPER_1_2   | Papa | When the frame turns gold, it is about to flash. Step out of it. | phase 1                                      |
+WHISPER_1_3   | Mama | Go from shadow to shadow. Take your time.                        | phase 1                                      |
+WHISPER_2_1   | Papa | Walk where I walked. My footprints will hold you.                | phase 2                                      |
+WHISPER_2_2   | Mama | When it knocks, the floor around it breaks first.                | phase 2                                      |
+WHISPER_2_3   | Papa | A blinking floor is about to fall. Don't stand on it.            | phase 2                                      |
+WHISPER_3_1   | Mama | One piece at a time, anak. The one with the gold edge is next.   | phase 3                                      |
+WHISPER_3_2   | Papa | Arrows at the edge: the wind comes from there. Brace yourself.   | phase 3                                      |
+WHISPER_3_3   | Mama | The wall of paper has a gap. Find it before it reaches you.      | phase 3                                      |
