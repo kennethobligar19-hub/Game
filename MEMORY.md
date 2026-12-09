@@ -1,0 +1,1 @@
+- [Rebuild the jar every push](rebuild-jar-every-push.md) — run make-jar.bat and commit Tuktok.jar before each push
