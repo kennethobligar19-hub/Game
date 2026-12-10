@@ -106,12 +106,13 @@ public class GamePanel extends JPanel {
         int ox = session.roomX(), oy = session.roomY();
         fg.translate(ox, oy);
         int feetY = player.getBounds().y + player.getBounds().height;
-        room.draw(fg);       // POLYMORPHISM: every room is drawn through the same call
-        if (session.showsRemnants()) room.drawRemnants(fg, feetY, false);       // the faint memories that are behind the MC
+        boolean empty = session.inVoid();                                       // a scene has taken the room away: only its people are seen
+        if (!empty) room.draw(fg);       // POLYMORPHISM: every room is drawn through the same call
+        if (!empty && session.showsRemnants()) room.drawRemnants(fg, feetY, false);       // the faint memories that are behind the MC
         session.drawThings(fg, feetY, false);                                   // a scene's people behind the player
         if (session.showsPlayer()) player.draw(fg);
-        room.drawFront(fg, feetY);                                              // objects in front of the player
-        if (session.showsRemnants()) room.drawRemnants(fg, feetY, true);        // the ones in front of the MC (after the furniture pass, so the bed does not hide them)
+        if (!empty) room.drawFront(fg, feetY);                                  // objects in front of the player
+        if (!empty && session.showsRemnants()) room.drawRemnants(fg, feetY, true);        // the ones in front of the MC (after the furniture pass, so the bed does not hide them)
         session.drawThings(fg, feetY, true);                                    // a scene's people in front of the player
         session.drawWorldOverlay(fg);                                           // marker over the thing you can use
         fg.dispose();
@@ -127,14 +128,15 @@ public class GamePanel extends JPanel {
         seen = glass.apply(seen, session.shatter());                        // whole unless a cutscene is breaking it
         java.awt.Point on = session.focus();                                 // a cutscene's camera, following someone
         if (on != null && session.zoom() > 1) seen = closeUp(seen, ox + on.x, oy + on.y, session.zoom());
-        if (session.pastAura() || session.dream() > 0) {                       // the Past is seen as in a dream; so are the story's bad moments
+        if (!empty && (session.pastAura() || session.dream() > 0)) {           // the Past is seen as in a dream; so are the story's bad moments (not the void: its fog would show on the black)
             fx.setIntensity(session.dream());
             java.awt.Rectangle b = player.getBounds();
             fx.apply(cg, seen, ox + b.x + b.width / 2, oy + b.y + b.height / 2);
         } else cg.drawImage(seen, 0, 0, null);
         cg.translate(-sx, -sy);
         int flash = session.flash(), dark = session.darkness();
-        if (flash > 0) { cg.setColor(new Color(255, 255, 255, flash)); cg.fillRect(0, 0, VIEW_W, VIEW_H); }
+        Color fc = session.flashColor();
+        if (flash > 0) { cg.setColor(new Color(fc.getRed(), fc.getGreen(), fc.getBlue(), flash)); cg.fillRect(0, 0, VIEW_W, VIEW_H); }
         if (dark > 0) { cg.setColor(new Color(0, 0, 0, dark)); cg.fillRect(0, 0, VIEW_W, VIEW_H); }
         cg.dispose();
         g2.drawImage(composed, 0, 0, null);

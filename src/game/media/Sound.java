@@ -52,7 +52,8 @@ public final class Sound {
     /** Sounds heard over and over have a few takes (tools/MakeSounds makes the extra ones by changing the pitch). */
     private static final String[] WALK_SOUNDS = {"step_wood", "step_wood_2", "step_wood_3"};
     private static final String[] RUN_SOUNDS = {"step_run", "step_run_2", "step_run_3"};
-    private static final Map<String, String[]> TAKES = Map.of(WALK_SOUNDS[0], WALK_SOUNDS, RUN_SOUNDS[0], RUN_SOUNDS);
+    private static final String[] TRAUMA_VOICE = {"trauma_voice", "trauma_voice_2", "trauma_voice_3"};
+    private static final Map<String, String[]> TAKES = Map.of(WALK_SOUNDS[0], WALK_SOUNDS, RUN_SOUNDS[0], RUN_SOUNDS, TRAUMA_VOICE[0], TRAUMA_VOICE);
     private static final Map<String, Integer> LAST_TAKE = new HashMap<>();   // which take each one played last
     private static final Random RANDOM = new Random();
     /** Loops are blended over this many seconds where they wrap, so the jump from the last sample to the first never clicks. */

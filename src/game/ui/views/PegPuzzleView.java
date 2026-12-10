@@ -22,7 +22,7 @@ public final class PegPuzzleView implements View {
     private static final int W = Screen.PAGE_W;
     private static final int CX = 144, SIDE = 26;
     private static final int[] HY = {44, 92, 140};
-    private static final Color ORANGE = Pal.ORANGE, BLUE = Pal.BLUE, OUT = Pal.OUTLINE, INK = Pal.c(0xc8b89c);
+    private static final Color INK = Pal.c(0xc8b89c);
 
     private final PegPuzzle puzzle;
     private int cur; private final Note note = new Note(); private double t; private boolean done;
@@ -62,10 +62,7 @@ public final class PegPuzzleView implements View {
 
     @Override public void render(Graphics2D g) {
         Backdrop.draw(g, Backdrop.OFFICE);
-        g.setColor(Pal.c(0x6a5020)); g.fillRect(CX - 68, 0, 136, 180);
-        g.setColor(Pal.c(0xc8a850)); g.fillRect(CX - 65, 2, 130, 176);
-        g.setColor(Pal.c(0xc8a874)); g.fillRoundRect(CX - 62, 4, 124, 172, 10, 10);
-        g.setColor(Pal.c(0xb89864)); g.drawRoundRect(CX - 62, 4, 123, 171, 10, 10);
+        Sprites.draw(g, "nodes_board", CX - 68, 0);
         g.setFont(Fx.SMALL);
         Board b = puzzle.board();
         // hubs and the lines to the pegs they turn
@@ -74,16 +71,11 @@ public final class PegPuzzleView implements View {
             int[] ring = {h, 10 + 2 * h, 11 + 2 * h, h + 1, 5 + 2 * h, 4 + 2 * h};
             for (int p : ring) g.drawLine(CX, HY[h], peg(p).x, peg(p).y);
             g.setStroke(new BasicStroke(1f));
-            g.setColor(OUT); g.fillOval(CX - 17, HY[h] - 17, 34, 34);
-            g.setColor(h == cur ? Pal.c(0x6a5a50) : Pal.c(0x4a3a34)); g.fillOval(CX - 15, HY[h] - 15, 30, 30);
-            if (h == cur) { g.setColor(Fx.GOLD); g.drawOval(CX - 19, HY[h] - 19, 38, 38); }
-            arrow(g, ccw(h), true); arrow(g, cw(h), false);
+            Sprites.draw(g, h == cur ? "nodes_hub_on" : "nodes_hub", CX - 20, HY[h] - 20);
         }
         for (int i = 0; i < Board.PEGS; i++) {
             Point p = peg(i);
-            g.setColor(OUT); g.fillOval(p.x - 7, p.y - 7, 14, 14);
-            g.setColor(b.colorOf(i) == PegColor.ORANGE ? ORANGE : BLUE); g.fillOval(p.x - 6, p.y - 6, 12, 12);
-            g.setColor(Pal.LIGHT); g.fillRect(p.x - 3, p.y - 4, 3, 2);
+            Sprites.draw(g, b.colorOf(i) == PegColor.ORANGE ? "nodes_peg_orange" : "nodes_peg_blue", p.x - 7, p.y - 7);
         }
         g.setColor(Pal.DARK); g.fillRect(3, 3, 76, 38); g.fillRect(W - 73, 3, 70, 42);      // plain boxes behind the words, so the bookshelves do not clutter them
         Fx.text(g, "Turn the hubs.", 6, 14, INK);
@@ -94,12 +86,5 @@ public final class PegPuzzleView implements View {
         Fx.text(g, "Esc: back", W - 70, 38, INK);
         if (puzzle.solved()) Fx.textC(g, "SOLVED", W / 2.0 + 90, 100 + (int) (Math.sin(t * 4) * 2), Fx.GOLD);
         note.draw(g, W);
-    }
-
-    private void arrow(Graphics2D g, Rectangle r, boolean left) {
-        int cx = r.x + r.width / 2, cy = r.y + r.height / 2;
-        g.setColor(Pal.LIGHT);
-        if (left) g.fillPolygon(new int[]{cx + 3, cx + 3, cx - 3}, new int[]{cy - 5, cy + 5, cy}, 3);
-        else g.fillPolygon(new int[]{cx - 3, cx - 3, cx + 3}, new int[]{cy - 5, cy + 5, cy}, 3);
     }
 }

@@ -56,8 +56,59 @@ public final class Shot {
     Direction playerFacing;            // the way the player turns as this shot starts, or null
     int fragment = -1;
     boolean theEnd;                    // the last shot: waits for ENTER, then the game starts again
+    boolean creeping;                  // the walker takes slow, cautious steps
+    boolean straight;                  // ... in a straight line, where the path finder can't help
+    String[] options, replies;         // a choice: what the answers say, and the line each leads to
+    int ifChose = -1;                  // played only if the last choice was this option (0 = the first); -1 = always
+    double darkOver = -1;              // the darkness reaches `dark` over this many seconds (a slow fade), or -1 = the usual pace
+    boolean redFlash;                  // the flash as it starts is red, not white
+    Boolean voidOn;                    // the room drops away and only the cast is seen, in an endless dark (true), or it is back (false); null = unchanged
+    double engulfFor = -1;             // a shadow pours out of (engulfX, engulfY) and covers the screen over this many seconds; -1 = none started
+    int engulfX, engulfY;
+    Actor spared; boolean spares;      // drawn over the engulfing shadow, untouched by it (null with spares = nobody)
+    Actor eyesOf; Boolean eyesOpen;    // red eyes open (true) or close (false) just behind this actor; null = unchanged
+    Actor showing;                     // was hidden, and is seen from this shot on
+    Actor vanishing;                   // turns see-through and fades away where they stand, over the shot
+    Actor dissolving;                  // comes apart pixel by pixel over the shot, in a shower of light
+    Actor atPlayer;                    // stands where the player is standing as the shot starts, facing the same way
+    boolean untilQuiet;                // the shot also lasts until a game message in the box (a fragment landing) is written out
 
     public Shot(double hold) { this.hold = hold; }
+
+    /** Like walk, but slow and cautious: a step every third tick. */
+    public Shot creep(Actor a, int x, int y) { creeping = true; return walk(a, x, y); }
+    /** Like creep, but in a straight line (for a few steps the path finder can't manage). */
+    public Shot step(Actor a, int x, int y) { straight = true; return walk(a, x, y); }
+    /** Asks the player; the line of the answer they pick is shown. */
+    public Shot choice(String first, String firstReply, String second, String secondReply) {
+        options = new String[]{first, second};
+        replies = new String[]{firstReply, secondReply};
+        return this;
+    }
+    /** This shot is played only if the player's last choice was `option` (0 = the first), and skipped otherwise. */
+    public Shot ifChose(int option) { ifChose = option; return this; }
+    /** The darkness reaches `d` slowly, over `seconds`. */
+    public Shot dark(double d, double seconds) { dark = d; darkOver = seconds; return this; }
+    /** A red flash as the shot starts (0..1). */
+    public Shot flashRed(double f) { flash = f; redFlash = true; return this; }
+    /** The room drops away (true): only the people of the scene are seen, alone in the dark. false brings the room back. */
+    public Shot inVoid(boolean on) { voidOn = on; return this; }
+    /** From (x, y) a shadow spills out and swallows the whole screen, slowly at first, over `seconds`. */
+    public Shot engulf(int x, int y, double seconds) { engulfX = x; engulfY = y; engulfFor = seconds; return this; }
+    /** This one stays drawn over the engulfing shadow. */
+    public Shot spare(Actor a) { spared = a; spares = true; return this; }
+    /** Blood red eyes open (true) or close (false) just behind `a`. */
+    public Shot eyes(Actor a, boolean open) { eyesOf = a; eyesOpen = open; return this; }
+    /** `a`, hidden until now, is seen from this shot on. */
+    public Shot show(Actor a) { showing = a; return this; }
+    /** `a` turns see-through and fades away, over the shot. Unlike fade(), they do not sink. */
+    public Shot vanish(Actor a) { vanishing = a; return this; }
+    /** `a` comes apart pixel by pixel over the shot, with points of light rising from it. */
+    public Shot dissolve(Actor a) { dissolving = a; return this; }
+    /** `a` stands exactly where the player is, facing the same way. */
+    public Shot atPlayer(Actor a) { atPlayer = a; return this; }
+    /** The shot lasts until whatever is in the dialogue box has been written out, as well as its hold. */
+    public Shot untilQuiet() { untilQuiet = true; return this; }
 
     public Shot sound(String s) { return sound(s, 1); }
     public Shot sound(String s, double volume) { sounds.add(s); volumes.add(volume); return this; }
@@ -82,6 +133,7 @@ public final class Shot {
     public Shot flash(double f) { flash = f; return this; }
     public Shot in(String id, boolean asMemory) { roomId = id; memory = asMemory; return this; }
     public Shot toPast() { house = true; return this; }
+    public Shot toPresent() { house = false; return this; }
     public Shot cast(Actor... people) { cast = new ArrayList<>(); for (Actor a : people) cast.add(a); return this; }
     public Shot walk(Actor a, int x, int y) { walker = a; walkX = x; walkY = y; return this; }
     public Shot face(Actor a, Direction d) { turner = a; turn = d; return this; }

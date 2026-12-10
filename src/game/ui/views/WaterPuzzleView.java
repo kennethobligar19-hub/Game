@@ -23,6 +23,8 @@ public final class WaterPuzzleView implements View {
     private static final double U = 5;                         // pixels per unit of water
     private static final int[] CX = {88, 148, 204};            // vessel centres
     private static final int KEY = 3;
+    private static final String[] SPRITE = {"pitcher", "mug", "pot"};
+    private static final int[][] CORNERS = {{2, 1}, {3, 2, 1}, {7, 5, 3, 2, 1, 1}};   // as drawn in the sprites
     private static final Rectangle KEY_R = new Rectangle(20, 144, 24, 20);
     private static final Color WATER = Pal.c(0x2b3a3d), WATER_LIT = Pal.c(0x475a5c), WATER_TOP = Pal.c(0x6d8283), MARK = Pal.c(0x592f2f);
 
@@ -122,42 +124,23 @@ public final class WaterPuzzleView implements View {
         int cap = WaterPuzzle.CAP[i], cx = CX[i];
         int bodyH = (int) (cap * U) + 6, bw = i == 0 ? 40 : (i == 1 ? 36 : 48);
         int x = cx - bw / 2, top = BASE - bodyH;
-        drawGlass(g, i, x, top, bw, bodyH);
+        Sprites.draw(g, "vessel_" + SPRITE[i] + "_back", cx - 36, BASE - 74);
         int wh = (int) Math.round(puzzle.level(i) * U), wTop = BASE - 3 - wh;
         if (wh > 0) drawWater(g, i, x, top, bw, bodyH, wTop);
+        Sprites.draw(g, "vessel_" + SPRITE[i] + "_front", cx - 36, BASE - 74);
         drawMarks(g, x, cap, wTop, wh > 0);
         String s = puzzle.level(i) + "/" + cap;                       // how much is in it
         Fx.text(g, s, cx - Fx.width(g, s) / 2, BASE + 12, Pal.c(0xf0e6d8));
         Fx.text(g, WaterPuzzle.NAMES[i], cx - Fx.width(g, WaterPuzzle.NAMES[i]) / 2, BASE + 22, Pal.c(0xc8b89c));
     }
 
-    /** The outline with its handle or neck, then the glass and its shine. The pot is light pewter, so the dark water shows in it too. */
-    private void drawGlass(Graphics2D g, int i, int x, int top, int bw, int bodyH) {
-        int cx = x + bw / 2, arc = i == 2 ? 16 : 6;
-        Color glass = i == 2 ? Pal.c(0x917a70) : Pal.c(0xdfe9ea);
-        g.setColor(Pal.OUTLINE);
-        g.setStroke(new BasicStroke(2f));
-        if (i == 0) { g.drawRect(cx - 9, top - 14, 18, 15); g.drawArc(x + bw - 2, top + 8, 12, 24, -90, 180); }
-        if (i == 1) g.drawArc(x + bw - 3, top + 6, 11, 16, -90, 180);
-        if (i == 2) { g.drawLine(x - 6, top + 10, x, top + 10); g.drawLine(x + bw, top + 10, x + bw + 6, top + 10); }
-        g.setStroke(new BasicStroke(1f));
-        g.fillRoundRect(x - 1, top - 1, bw + 2, bodyH + 2, i == 2 ? 18 : 8, i == 2 ? 18 : 8);
-        if (i == 0) { g.fillRect(cx - 9, top - 14, 18, 16); g.setColor(glass); g.fillRect(cx - 7, top - 12, 14, 14); }
-        g.setColor(glass); g.fillRoundRect(x + 1, top + 1, bw - 2, bodyH - 2, arc, arc);
-        if (i != 2) { g.setColor(Pal.c(0xf4fafa)); g.fillRect(x + 4, top + 5, 2, bodyH - 12); }   // shine
-        else { g.setColor(Pal.c(0xc0a69a)); g.fillRect(x + 5, top + 1, bw - 10, 2); g.fillRect(x + 2, top + 5, 2, bodyH - 14); }   // rim and shine
-    }
-
-    /** The water: clipped to the inside of the vessel, so its bottom and sides follow the curves, with a raised edge at the surface. */
+    /** The water, row by row inside the vessel's stepped corners, so it fills the sprite pixel for pixel. */
     private void drawWater(Graphics2D g, int i, int x, int top, int bw, int bodyH, int wTop) {
-        int arc = i == 2 ? 16 : 6;
-        Shape oldClip = g.getClip();
-        g.clip(new java.awt.geom.RoundRectangle2D.Double(x + 1, top + 1, bw - 2, bodyH - 2, arc, arc));
-        g.setColor(WATER); g.fillRect(x, wTop, bw, BASE - wTop + 4);
-        g.setColor(WATER_LIT); g.fillRect(x + 3, wTop + 2, 2, bodyH);                // light from the top-left, on the water too
-        g.setColor(WATER_TOP); g.fillRect(x, wTop, bw, 1);                           // the surface
-        g.fillRect(x + 1, wTop - 1, 2, 1); g.fillRect(x + bw - 3, wTop - 1, 2, 1);   // the edges climb the glass a little
-        g.setClip(oldClip);
+        for (int y = Math.max(top, wTop); y < top + bodyH; y++) {
+            int k = Math.min(y - top, top + bodyH - 1 - y), in = k < CORNERS[i].length ? CORNERS[i][k] : 0;
+            g.setColor(y == wTop ? WATER_TOP : WATER); g.fillRect(x + in, y, bw - 2 * in, 1);
+            if (y > wTop + 1) { g.setColor(WATER_LIT); g.fillRect(x + in + 5, y, 2, 1); }
+        }
     }
 
     /** One mark per unit, and the number at the top mark (light where they are over the water). */

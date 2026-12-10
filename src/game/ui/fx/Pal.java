@@ -57,6 +57,13 @@ public final class Pal {
     /** The eyes of the stranger at the door the night Tatay died: the only blue like this in the game. */
     public static final Color STRANGER_EYE = new Color(0x2f5fe0), STRANGER_GLOW = new Color(0x14266a);
 
+    /** Trauma's eyes in the office: the blood red of its slits, dim and hot, and the haze round them. */
+    public static final Color EYE = new Color(0xe21a26), EYE_DIM = new Color(0x600a18),
+            EYE_HOT = new Color(0xffc4aa), EYE_HAZE = new Color(0x4a0812);
+    /** The red of a gunshot's flash, and the shadow that pours out in the office (its heart, its edge, its motes). */
+    public static final Color SHOT_FLASH = new Color(0x96080e), MASS = new Color(0x0a0810), MASS_EDGE = new Color(0x1e162c),
+            MOTE = new Color(0x241b32), MOTE_LIT = new Color(0x3e2e4e);
+
     /** The palette colour (graded) nearest to this RGB. */
     public static Color c(int rgb) {
         int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255, best = 0; long bd = Long.MAX_VALUE;

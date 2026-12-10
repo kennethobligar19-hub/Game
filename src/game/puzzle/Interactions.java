@@ -180,7 +180,7 @@ public final class Interactions {
         if (selected != null) return noUse();
         switch (id) {
             case "hairtie_spot": tieTaken = true;   inv.add(Items.HAIR_TIE); return say("A blue hair tie lies on the blanket, as if you had just put it down. You take it.").withSound("item_pickup");
-            case "id_spot":      idTaken = true;    inv.add(Items.ID_CARD);  return say("Your ID lies on the sofa cushion, its strap curled beside it. You take it.").withSound("item_pickup");
+            case "id_spot":      idTaken = true;    inv.add(Items.ID_CARD);  return say("Your ID lies on the armchair's seat cushion, its strap curled beside it. You take it.").withSound("item_pickup");
             default:             shoesTaken = true; inv.add(Items.SHOES);    return say("A pair of black shoes lies beside the chair, one on its side. You take them.").withSound("item_pickup");
         }
     }

@@ -61,6 +61,10 @@ public abstract class Scene {
     public void loops(Stage stage) { }
     /** How many pixels higher than usual the lines are shown, when what they are said over is at the bottom of the screen. */
     public int lineLift() { return 0; }
+    /** True while the room is gone and only the scene's people are seen, in an endless dark. */
+    public boolean inVoid() { return false; }
+    /** The colour of a flash (white, unless a scene says otherwise). */
+    public java.awt.Color flashColor() { return java.awt.Color.WHITE; }
     /** The goal line {main, sub}, or null for none. */
     public String[] goal() { return null; }
     /** What E does now ("Reach out"), or null. */

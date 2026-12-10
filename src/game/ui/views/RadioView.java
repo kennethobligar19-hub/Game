@@ -21,7 +21,7 @@ public final class RadioView implements View {
     private static final int W = Screen.PAGE_W;
     private static final int[] SX = {146, 174, 202, 230};
     private static final Color[] STATIC = {Pal.c(0x5c4c4a), Pal.c(0x7b665f), Pal.c(0x9c867c), Pal.c(0xc0a69a)};
-    private static final Color WOOD = Pal.c(0x7a4a2a), WOOD_L = Pal.c(0x9a6a3e), OUT = Pal.OUTLINE, CREAM = Pal.c(0xe8dcb8);
+    private static final Color CREAM = Pal.c(0xe8dcb8);
 
     private final Radio radio; private final Random rnd = new Random();
     private double pos = SX[0], t, crackleT; private final Note note = new Note(); private boolean done;
@@ -76,16 +76,10 @@ public final class RadioView implements View {
         note.draw(g, W);
     }
 
-    private void drawBody(Graphics2D g) {
-        g.setColor(OUT); g.fillRoundRect(36, 34, 216, 112, 10, 10);
-        g.setColor(WOOD); g.fillRoundRect(39, 37, 210, 106, 8, 8);
-        g.setColor(WOOD_L); g.fillRect(42, 40, 204, 2);
-    }
+    private void drawBody(Graphics2D g) { Sprites.draw(g, "radio_body", 36, 34); }
 
     /** The speaker grille: static while the radio is unsolved, music notes once it is. */
     private void drawSpeaker(Graphics2D g) {
-        g.setColor(OUT); g.fillRect(48, 48, 74, 84);
-        g.setColor(Pal.c(0x3a2a22)); g.fillRect(50, 50, 70, 80);
         if (radio.isSolved()) {
             g.setColor(Pal.c(0xf0d890));
             for (int i = 0; i < 4; i++) {
@@ -102,34 +96,18 @@ public final class RadioView implements View {
         g.setColor(new Color(0, 0, 0, 120)); for (int y = 52; y < 130; y += 4) g.fillRect(50, y, 70, 1);
     }
 
-    /** The dial window with the four stops and the red needle. */
+    /** The frequencies on the dial and the red needle. */
     private void drawDial(Graphics2D g) {
-        g.setColor(OUT); g.fillRect(128, 48, 112, 40);
-        g.setColor(CREAM); g.fillRect(130, 50, 108, 36);
-        g.setColor(Pal.c(0x6a5a50)); g.fillRect(SX[0], 70, SX[3] - SX[0], 1);
-        for (int i = 0; i < Dial.STOPS; i++) {
-            g.fillRect(SX[i], 64, 1, 12);
-            Fx.textC(g, String.valueOf(Dial.frequencyOf(i)), SX[i], 84, Pal.c(0x4a3a30));
-        }
-        g.setColor(Pal.c(0xc03030)); g.fillRect((int) Math.round(pos) - 1, 54, 3, 24);
+        for (int i = 0; i < Dial.STOPS; i++) Fx.textC(g, String.valueOf(Dial.frequencyOf(i)), SX[i], 84, Pal.c(0x4a3a30));
+        Sprites.draw(g, "radio_needle", (int) Math.round(pos) - 2, 53);
     }
 
     /** One lamp per locked-in stop. */
     private void drawLamps(Graphics2D g) {
-        for (int i = 0; i < Radio.SECRET.length; i++) {
-            int x = 138 + i * 12;
-            g.setColor(OUT); g.fillOval(x - 5, 97, 10, 10);
-            g.setColor(radio.isSolved() ? Pal.c(0xd5b9aa) : (i < radio.progress() ? Pal.c(0xf0b040) : Pal.c(0x3a2a22))); g.fillOval(x - 4, 98, 8, 8);
-        }
+        for (int i = 0; i < Radio.SECRET.length; i++)
+            Sprites.draw(g, radio.isSolved() ? "radio_lamp_done" : i < radio.progress() ? "radio_lamp_on" : "radio_lamp_off", 133 + i * 12, 97);
     }
 
-    /** The left knob is only for show; the right one locks in. */
-    private void drawKnobs(Graphics2D g) {
-        g.setColor(OUT); g.fillOval(146 - 11, KY - 11, 22, 22);
-        g.setColor(Pal.c(0x5a3a22)); g.fillOval(146 - 9, KY - 9, 18, 18); g.setColor(WOOD_L); g.fillRect(145, KY - 8, 2, 7);
-        g.setColor(OUT); g.fillOval(KX - KR, KY - KR, KR * 2, KR * 2);
-        g.setColor(Pal.c(0xc8a850)); g.fillOval(KX - KR + 2, KY - KR + 2, KR * 2 - 4, KR * 2 - 4);
-        g.setColor(Pal.c(0x6a5020)); g.fillRect(KX - 1, KY - KR + 3, 2, 8);
-        Fx.textC(g, "LOCK", KX, KY + 22, CREAM);
-    }
+    /** The knobs are part of the radio's sprite; this names the one that locks in. */
+    private void drawKnobs(Graphics2D g) { Fx.textC(g, "LOCK", KX, KY + 22, CREAM); }
 }

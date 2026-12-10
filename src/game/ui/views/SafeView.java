@@ -23,8 +23,7 @@ public final class SafeView implements View {
     private static final int W = Screen.PAGE_W;
     private static final int BX = 190, BY = 68, BW = 24, BH = 17, SX = 28, SY = 21;
     private static final String[] KEYS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"};
-    private static final Color OUT = Pal.c(0x23262e), STEEL = Pal.c(0x5d626d), STEEL_L = Pal.c(0x7a808c),
-            STEEL_D = Pal.c(0x474b55), ORANGE = Pal.ORANGE, BLUE = Pal.BLUE, INK = Pal.PAGE_INK;
+    private static final Color OUT = Pal.c(0x23262e), ORANGE = Pal.ORANGE, BLUE = Pal.BLUE, INK = Pal.PAGE_INK;
 
     private final SafePuzzle safe; private final Inventory inv; private final ClueCase clue = new ClueCase();
     private final StringBuilder entered = new StringBuilder();
@@ -72,38 +71,23 @@ public final class SafeView implements View {
     private void renderDoor(Graphics2D g) {
         int ox = shake > 0 ? (int) (Math.sin(t * 60) * 2) : 0;
         g.translate(ox, 0);
-        g.setColor(OUT); g.fillRoundRect(22, 20, 146, 140, 8, 8);
-        g.setColor(STEEL); g.fillRoundRect(25, 23, 140, 134, 6, 6);
-        g.setColor(STEEL_L); g.fillRect(28, 26, 134, 2); g.fillRect(28, 26, 2, 128);
-        g.setColor(STEEL_D); g.fillRect(28, 152, 134, 2); g.fillRect(160, 26, 2, 128);
-        g.setColor(OUT); for (int[] b : new int[][]{{34, 32}, {150, 32}, {34, 144}, {150, 144}}) g.fillOval(b[0], b[1], 6, 6);
-        g.setColor(Pal.c(0xd8b050)); g.fillOval(64, 60, 62, 62);
-        g.setColor(OUT); g.fillOval(68, 64, 54, 54);
-        g.setColor(STEEL_L); g.fillOval(72, 68, 46, 46);
-        g.setColor(Pal.c(0xd8b050)); g.fillRect(93, 76, 4, 30); g.fillRect(80, 89, 30, 4);
+        Sprites.draw(g, "safe_door", 22, 20);
         g.translate(-ox, 0);
         // keypad
-        g.setColor(OUT); g.fillRoundRect(182, 22, 98, 140, 6, 6);
-        g.setColor(Pal.c(0x14161a)); g.fillRect(188, 28, 86, 26);
+        Sprites.draw(g, "safe_keypad", 182, 22);
         for (int i = 0; i < SafePuzzle.CODE.length(); i++) {
             int x = 194 + i * 20;
-            g.setColor(Pal.c(0x2a2e36)); g.fillRect(x, 33, 16, 16);
             if (i < entered.length()) Fx.textC(g, String.valueOf(entered.charAt(i)), x + 8, 45, Pal.c(0xd5b9aa));
         }
         for (int i = 0; i < KEYS.length; i++) {
             Rectangle r = button(i);
-            g.setColor(OUT); g.fillRect(r.x - 1, r.y - 1, r.width + 2, r.height + 2);
-            g.setColor(i == 11 ? Pal.c(0x4a7a52) : STEEL_L); g.fillRect(r.x, r.y, r.width, r.height);
             Fx.textC(g, KEYS[i], r.x + r.width / 2.0, r.y + 12, Pal.LIGHT);
         }
         Fx.text(g, "Type the code", 6, 10, INK);
     }
 
     private void renderCase(Graphics2D g) {
-        g.setColor(OUT); g.fillRoundRect(64, 6, 160, 168, 8, 8);
-        g.setColor(Pal.c(0x8a8e98)); g.fillRoundRect(67, 9, 154, 162, 6, 6);
-        g.setColor(Pal.c(0x6a6e78)); g.fillRect(82, 18, 124, 144);
-        g.setColor(Pal.c(0x585c66)); g.drawRect(82, 18, 123, 143);
+        Sprites.draw(g, "safe_case", 64, 6);
         int[] cx = {112, 144, 176};
         for (Dot d : clue.ordered()) {
             int y = 30 + (int) Math.round((d.getY() - 520) * 120.0 / 316.0);

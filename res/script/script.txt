@@ -39,12 +39,15 @@ KEY_6 | Tatay | I have. Every day. | | KEY_7
 KEY_7 | Nanay | Then please... don't bring it home. | |
 
 # ---------- Memory fragment 3: the office, and Trauma
-VISION_1 | MC | What are you hiding, Tatay? | moving closer to the desk |
-VISION_2 | Trauma | You should stop! | the room darkens |
-VISION_3 | Trauma | Some things are better left forgotten. | |
+VISION_1 | MC | What are you hiding, Tatay? | moving closer to the picture |
+VISION_2 | Trauma | You should stop! | the shadow has swallowed everything |
+VISION_3 | Trauma | Some things are better left forgotten. | the MC turns toward the voice: nothing |
 VISION_4 | MC | Who... who's there? | |
-VISION_5 | Trauma | You don't understand what you're asking for. | the silhouette emerges |
-VISION_6 | MC | What do you want from me? | |
+CHOICE_STOP | Me | Okay... I'll stop. | choice 1 |
+CHOICE_ON | Me | No. I'm not leaving without knowing. | choice 2 |
+TRAUMA_LIES | Trauma | LIES!! | only after choice 1, once the red eyes are open behind the MC |
+VISION_5 | Trauma | You don't understand what you're asking for. | the red eyes are open behind the MC |
+VISION_6 | MC | What do you want from me? | then the eyes shut, the static screech, the chase |
 
 # ---------- Memory fragment 4: the chase
 CHASE_APPEAR | Me | Why are you following me?! | the chase begins |
@@ -68,21 +71,23 @@ TIP_NOW_PAPER | Whisper | ...paper is coming! Stand between the dotted lines. | 
 TIP_PIECES_BACK | Whisper | ...it's whole again. Take it to the ring at its feet and press E. | carrying |
 
 # ---------- After the final encounter
-REVEAL_1 | Me | Is it... over? | Trauma has shrunk |
-REVEAL_2 | MC | Why does it look... familiar? | |
-REVEAL_3 | Child | Please... I don't want to see it again. | the silhouette dissolves |
-REVEAL_4 | Me | ...That's me. | |
+REVEAL_1 | Me | Is it... over? | the MC creeps closer |
+REVEAL_2 | MC | Why does it look... familiar? | it curls inward, trembling |
+REVEAL_3 | Child | Please... I don't want to see it again. | the silhouette dissolves: under it, the child |
+REVEAL_4 | Me | ...That's me. | the MC freezes; then the last fragment |
 
 # ---------- The glass is put back together (story/GlassScene)
 GLASS_1 | MC | The pieces... they fit together. | the glass puzzle starts |
 GLASS_2 | MC | It's us. All three of us. | the photo is whole again |
 
 # ---------- Final memory: the night
-NIGHT_1 | Tatay | Stay here. | three knocks |
-NIGHT_3 | MC | That gun wasn't his. Neither was what they put in his pocket. | the things left on him |
-CALL_1 | Stranger | It's done. | the shooter on the phone | CALL_2
-CALL_2 | Stranger | He had a gun. He fought back. Write it down that way. | |
-NIGHT_2 | Child | Tatay...? | after the shot |
+NIGHT_1 | Tatay | Stay here. | after three knocks at the front door |
+NIGHT_FIG_1 | Figure 1 | You dare talk back?! | a gun is raised |
+NIGHT_FIG_2 | Figure 2 | Do it. We'll just say he fought back. | |
+CALL_1 | Figure 1 | It's done. | on the phone, after the gun and the pocket | CALL_2
+CALL_2 | Figure 1 | He had a gun. He fought back. Write it down that way. | |
+NIGHT_2 | Child | Tatay...? | the child peeks out |
+NIGHT_3 | MC | That gun wasn't his. Neither was what they put in his pocket. | at the end, over black |
 
 # ---------- Ending
 END_1 | Me | Hey... | kneeling by the child |
@@ -95,5 +100,9 @@ END_7 | Child | Will you remember me? | the child glows |
 END_8 | Me | I won't forget. | |
 DESK_1 | MC | So this is what you were trying to protect. | the document |
 DESK_2 | MC | All this time, I only knew the story they left behind. | the photograph |
-DESK_3 | MC | Maybe I can't change what happened. But I can make sure it isn't forgotten. | at the desk |
+CHOICE_TRUTH | Me | People deserve to know what really happened to him. | choice 1, holding the document |
+CHOICE_KEEP | Me | ...No. Not yet. | choice 2, holding the document |
+DESK_3 | MC | Maybe I can't change what happened. But I can make sure it isn't forgotten. | the truth: before the photo |
+KEEP_1 | MC | You kept this hidden to keep us safe. Maybe I should too. | kept: the document goes back |
+KEEP_2 | MC | At least now, I remember. | kept: the picture shut again |
 LAST_1 | MC | Some memories never leave us. We just learn how to carry them. | by the doorway |

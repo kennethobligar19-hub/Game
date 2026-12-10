@@ -34,7 +34,9 @@ public final class DialogueBox {
     private static final Color BACK = new Color(0, 0, 0, 190), THOUGHT_BACK = new Color(Pal.DARK.getRed(), Pal.DARK.getGreen(), Pal.DARK.getBlue(), 215);
 
     private static final Color TRAUMA_INK = Pal.c(0x9c867c);          // Trauma speaks in a dull ash (the child in a cold pale)
+    private static final Color FIGURE_INK = Pal.c(0x6d8283);          // the figures at the door: a cold grey-blue
     private static final double WHISPER_SLOWER = 2.2;               // a whisper is typed this many times slower
+    private static final String NOISE = "#%&@*/\\|?!=+<>~";            // what a letter of Trauma's can turn into for a moment
 
     private final boolean whisper, boxed;                            // boxed: the words sit on a dark box (else: outlined, no box)
     private final int baseY;                                         // the last line's baseline
@@ -66,7 +68,7 @@ public final class DialogueBox {
         if (line == null) return;
         t += dt;
         typed = Math.min(letters(), typed + dt * speed());
-        if (!whisper && (int) typed / TICK_EVERY > ticked && typed < letters()) { ticked = (int) typed / TICK_EVERY; Sound.play("text_tick", TICK_VOLUME); }
+        if (!whisper && !trauma() && (int) typed / TICK_EVERY > ticked && typed < letters()) { ticked = (int) typed / TICK_EVERY; Sound.play("text_tick", TICK_VOLUME); }
         if (t >= total()) next();
     }
 
@@ -85,8 +87,10 @@ public final class DialogueBox {
     private void next() {
         line = queue.poll();
         t = 0; typed = 0; ticked = 0; wrapped = null;
-        if (line != null && !whisper) Sound.play("text_tick", TICK_VOLUME);
+        if (trauma() && !whisper) Sound.play("trauma_voice", 0.8);       // not a tick: a scratchy, layered screech of a voice
+        else if (line != null && !whisper) Sound.play("text_tick", TICK_VOLUME);
     }
+    private boolean trauma() { return line != null && Script.TRAUMA.equals(line.speaker()); }
     private int letters() { return line.text().length(); }
     private double speed() { return whisper ? LETTERS_PER_S / WHISPER_SLOWER : LETTERS_PER_S; }
     private double total() { return readTime(letters(), speed()); }
@@ -113,9 +117,9 @@ public final class DialogueBox {
             og.setColor(mc || named ? THOUGHT_BACK : BACK);
             og.fillRect(x, y, bw, boxH);
             if (mc) { og.setColor(Pal.MID); og.fillRect(x, y, bw, 1); }     // a thought: a thin rule on top, no name
-            if (named) nameTab(og, line.speaker(), x, y);
+            if (named) nameTab(og, trauma() ? glitched(line.speaker()) : line.speaker(), x, y);
         }
-        Color ink = mc ? Fx.PALE : Script.TRAUMA.equals(line.speaker()) ? TRAUMA_INK
+        Color ink = mc ? Fx.PALE : trauma() ? TRAUMA_INK : line.isFigure() ? FIGURE_INK
                 : Script.CHILD.equals(line.speaker()) ? Pal.PAGE_INK : named ? Pal.LIGHT : Color.WHITE;
         int left = (int) (named ? words.length() - line.text().length() + typed : typed);   // the opening quote is shown at once
         double top = baseY - (wrapped.size() - 1) * Fx.LINE;
@@ -124,7 +128,8 @@ public final class DialogueBox {
             left -= full.length() + 1;                                         // the space the wrap took out
             double lx = Screen.VIEW_W / 2.0 - Fx.width(og, full) / 2;          // placed as the whole line, so words never slide
             if (part.isEmpty()) continue;
-            if (boxed) Fx.text(og, part, lx, top + i * Fx.LINE, ink); else Fx.outlined(og, part, lx, top + i * Fx.LINE, ink);
+            if (trauma()) drawGlitched(og, full, part.length(), lx, top + i * Fx.LINE, ink, i);
+            else if (boxed) Fx.text(og, part, lx, top + i * Fx.LINE, ink); else Fx.outlined(og, part, lx, top + i * Fx.LINE, ink);
         }
         if (scene && !typing() && ((int) (t * 3)) % 2 == 0) {                 // E continues
             int mx = x + bw + 2, my = baseY - 3;                           // just outside the box, after the words
@@ -132,6 +137,42 @@ public final class DialogueBox {
         }
         og.dispose();
     }
+
+    /**
+     * Trauma's words do not hold still: letters shiver a pixel up or down, flick to noise for a moment, blink out, and every so
+     * often the line tears (the rest of it slides over, with a red and a blue ghost of it). Readable, but only just.
+     * DSA: each letter's fate is a hash of its index and a 14-per-second clock, so it is repeatable and costs nothing to keep.
+     */
+    private void drawGlitched(Graphics2D g, String full, int shown, double lx, double y, Color ink, int row) {
+        int tick = (int) (t * 14);
+        int tearAt = roll(row, tick / 3, 7) < 3 ? roll(row + 9, tick / 3, full.length() + 1) : full.length();   // where the line tears, if it does
+        for (int i = 0; i < shown; i++) {
+            char c = full.charAt(i);
+            if (c == ' ') continue;
+            int h = roll(i + row * 97, tick, 100);
+            if (h < 4) continue;                                                // blinks out
+            if (h < 16) c = NOISE.charAt(roll(i, tick + 5, NOISE.length()));   // noise for a moment
+            double x = lx + Fx.width(g, full.substring(0, i)) + (i >= tearAt ? 2 : 0);
+            int dy = h > 88 ? -1 : h > 80 ? 1 : 0;
+            String s = String.valueOf(c);
+            if (i >= tearAt || h % 9 == 0) {                                   // the torn part leaves a red and a blue ghost
+                Fx.plain(g, s, x - 1, y + dy, Pal.EYE_DIM);
+                Fx.plain(g, s, x + 1, y + dy, Pal.BLUE);
+            }
+            Fx.text(g, s, x, y + dy, ink);
+        }
+    }
+
+    /** `s` with now and then one letter turned to noise (the name tab). */
+    private String glitched(String s) {
+        int tick = (int) (t * 10);
+        char[] out = s.toCharArray();
+        for (int i = 0; i < out.length; i++) if (roll(i, tick, 100) < 14) out[i] = NOISE.charAt(roll(i, tick, NOISE.length()));
+        return new String(out);
+    }
+
+    /** A cheap repeatable "random" number 0 .. n-1 from two numbers. */
+    private static int roll(int a, int b, int n) { return Math.floorMod(a * 7919 + b * 104729 + (a ^ b) * 31337, Math.max(1, n)); }
 
     /** The whisper: centred in the play area, faint and flickering, no box, no name. */
     private void drawWhisper(Graphics2D g, boolean scene) {

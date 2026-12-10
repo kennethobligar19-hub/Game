@@ -43,6 +43,7 @@ public class Player extends Entity {
     }
 
     public void face(Direction d) { facing = d; walkFrames = 0; }
+    public Direction facing() { return facing; }
 
     /** True on the tick a foot comes down in the walk cycle (twice per cycle of 4 poses): the moment for a footstep sound. */
     public boolean footDown() { return walkFrames % (FRAMES_PER_POSE * 2) == 1; }

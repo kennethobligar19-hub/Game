@@ -61,8 +61,8 @@ public class LivingRoom extends Room {
         addDoor(new ShadowDoor(312, 112, 8, 32, Direction.EAST, Bathroom.ID, 295, 123, SHADOW_KEY, SHADOW_HINT));
         // PUZZLE SPOTS
         addHotspot(new Hotspot("frontdoor", "Front door", 144, 178, 32, 14));
-        // appears once the bathroom mirror has been used: the ID, left on the sofa
-        addHotspot(Hotspot.pickup("id_spot", "ID", 136, 140, 48, 28, "w_id", 154, 149));
+        // appears once the bathroom mirror has been used: the ID, left on the seat cushion of the east armchair
+        addHotspot(Hotspot.pickup("id_spot", "ID", 194, 98, 36, 28, "w_id", 203, 107));
 
         // REMNANTS: the parents side by side on the sofa, facing the TV (the sofa hides the rest)
         addRemnant(new Remnant("mother_sofa", 144, 127, 150));

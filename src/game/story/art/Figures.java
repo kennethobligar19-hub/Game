@@ -21,9 +21,6 @@ public final class Figures {
     public static final BufferedImage MC = Images.loadOrBlank("res/images/player/mc.png", 64, 128);
     public static final BufferedImage TATAY = Images.loadOrBlank("res/images/npc/father_walk.png", 64, 128);
     static final BufferedImage NANAY = Images.loadOrBlank("res/images/npc/mother_walk.png", 64, 128);
-    /** Trauma: the first frame of the towering figure, and the same at twice the size for when it lunges. */
-    static final BufferedImage TRAUMA = Images.loadOrBlank("res/images/endgame/boss.png", 256, 96).getSubimage(0, 0, 64, 96);
-    public static final BufferedImage TRAUMA_LOOMING = twice(TRAUMA);
     public static final BufferedImage SHADE = Images.loadOrBlank("res/images/endgame/mc_shadow.png", 16, 32);
     public static final BufferedImage CHILD = child(MC);
     /** The MC walking while holding their head (the opening). */
@@ -38,17 +35,6 @@ public final class Figures {
     public static Actor tatay(int x, int y) { return new Actor(TATAY, x, y); }
     public static Actor nanay(int x, int y) { return new Actor(NANAY, x, y); }
     public static Actor stranger(int x, int y) { return new Actor(STRANGER, x, y); }
-    public static Actor trauma(int x, int y) {
-        Actor a = new Actor(SHADE, x, y);
-        a.sit(TRAUMA);
-        return a;
-    }
-
-    private static BufferedImage twice(BufferedImage f) {
-        BufferedImage out = new BufferedImage(f.getWidth() * 2, f.getHeight() * 2, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < out.getHeight(); y++) for (int x = 0; x < out.getWidth(); x++) out.setRGB(x, y, f.getRGB(x / 2, y / 2));
-        return out;
-    }
 
     /** The child's walk sheet: every frame of the MC's, about three quarters of the height, standing on the same line. */
     public static BufferedImage child(BufferedImage sheet) {
@@ -93,13 +79,78 @@ public final class Figures {
         return out;
     }
 
+    // ---------- sitting ----------
+
+    private static final int PANTS = 0xff222235, PANTS_LIT = 0xff34344f, PANTS_EDGE = 0xff0a0a1c, SHOE = 0xff121218;
+    private static final int SKIN = 0xffb5a698, SLEEVE = 0xff252241, EDGE = 0xff0a0a38;
+
+    /**
+     * Sitting on the floor, facing front, knees drawn up: the head and body of the front frame, the two knees in front of the
+     * belly with the hands resting on them, and the feet showing under the knees.
+     */
+    public static BufferedImage sitting(BufferedImage sheet) { return sitting(sheet, true); }
+
+    private static BufferedImage sitting(BufferedImage sheet, boolean handsOnKnees) {
+        BufferedImage f = sheet.getSubimage(0, 0, FW, FH);
+        int top = 0;
+        while (top < FH - 1 && blankRow(f, top)) top++;
+        int bottom = FH - 1;
+        while (bottom > top && blankRow(f, bottom)) bottom--;
+        int tall = bottom - top + 1, upper = tall * 72 / 100, feet = 2;
+        BufferedImage out = new BufferedImage(FW, upper + feet, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < upper; y++) for (int x = 0; x < FW; x++) out.setRGB(x, y, f.getRGB(x, top + y));
+        // how wide the body is at the chest, without the arms: the knees fit inside it
+        int row = upper * 55 / 100, l = FW, r = -1;
+        for (int x = 0; x < FW; x++) if ((out.getRGB(x, row) >>> 24) != 0) { l = Math.min(l, x); r = Math.max(r, x); }
+        if (r < l) return out;
+        int mid = (l + r + 1) / 2, kneeTop = upper - Math.max(3, tall * 4 / 31), kw = Math.max(3, (r - l + 1) / 2 - 1);
+        int[] knees = { mid - kw, mid + 1 };                              // each knee's left edge; a line of shadow between them
+        for (int k : knees) {
+            for (int y = kneeTop; y < upper; y++) {
+                for (int x = k; x < k + kw; x++) {
+                    boolean side = x == k || x == k + kw - 1;
+                    if (y == kneeTop && side) continue;                   // rounded on top
+                    out.setRGB(x, y, y == kneeTop || side ? PANTS_EDGE : y == kneeTop + 1 ? PANTS_LIT : PANTS);
+                }
+            }
+            if (handsOnKnees) out.setRGB(k + kw / 2, kneeTop, SKIN);       // a hand resting on each knee
+            for (int y = upper; y < upper + feet; y++) {                   // the feet, under the knees
+                for (int x = k; x < k + kw; x++) {
+                    boolean side = x == k || x == k + kw - 1, last = y == upper + feet - 1;
+                    if (!(last && side)) out.setRGB(x, y, last || side ? PANTS_EDGE : SHOE);
+                }
+            }
+        }
+        out.setRGB(mid, upper - 1, PANTS_EDGE);
+        return out;
+    }
+
+    /** The child sitting on the floor, knees up, both hands pressed over their ears. */
+    public static BufferedImage coveringEars() {
+        BufferedImage sheet = new BufferedImage(MC.getWidth(), MC.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = sheet.createGraphics();
+        g.drawImage(MC, 0, 0, null);
+        g.dispose();
+        for (int y = 17; y <= 23; y++) for (int x = 0; x < FW; x++) if (x <= 3 || x >= 12) sheet.setRGB(x, y, 0);   // the arms at the sides, gone
+        for (int side = 0; side < 2; side++) {
+            int ax = side == 0 ? 2 : 12;                                // the upper arm, raised along the head
+            for (int y = 12; y <= 17; y++) { sheet.setRGB(ax, y, side == 0 ? EDGE : SLEEVE); sheet.setRGB(ax + 1, y, side == 0 ? SLEEVE : EDGE); }
+            for (int y = 9; y <= 11; y++) for (int x = ax; x <= ax + 1; x++) sheet.setRGB(x, y, SKIN);   // the hand, over the ear
+        }
+        return sitting(child(sheet), false);
+    }
+
     private static boolean blankRow(BufferedImage f, int y) {
         for (int x = 0; x < f.getWidth(); x++) if ((f.getRGB(x, y) >>> 24) != 0) return false;
         return true;
     }
 
     /** What can be held up in both hands. */
-    public static final int PAPER = 0, PHOTO = 1, PHONE = 2;
+    public static final int PAPER = 0, PHOTO = 1, PHONE = 2, KEY = 3;
+    /** The office key, as the bag shows it. */
+    private static final BufferedImage KEY_ICON = Images.loadOrBlank("res/images/items/i_key.png", 16, 16);
+    /** The old photograph of Tatay with the child in front of the house. */
+    public static final BufferedImage OLD_PHOTO = Images.loadOrBlank("res/images/endgame/picture.png", 90, 90);
 
     /** The palette's own colours, not the Past's faded ones: these are seen in memories and in the Present. */
     public static final Color DARK = new Color(0x140e0c);
@@ -118,6 +169,8 @@ public final class Figures {
             box(g, 3, 18, 10, 9, DARK, GOLD);
             g.setColor(MID); g.fillRect(5, 20, 6, 5);
             g.setColor(PALE); g.fillRect(7, 21, 2, 2);
+        } else if (what == KEY) {                                       // the office key from the bag, at half size
+            g.drawImage(KEY_ICON, 4, 17, 8, 8, null);
         } else {                                                        // a dark phone, its screen lit
             box(g, 5, 18, 6, 9, DARK, DARK);
             g.setColor(SCREEN); g.fillRect(6, 19, 4, 6);

@@ -1,7 +1,10 @@
 package game.entity;
 
+import game.ui.fx.Fx;
 import game.world.Direction;
 import game.world.Room;
+import java.awt.AlphaComposite;
+import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
@@ -25,8 +28,11 @@ public class Actor extends Entity {
     private BufferedImage pose;                               // a still pose (sitting), or null for the walk sheet
     private List<int[]> path = new ArrayList<>();
     private int walkFrames, ticks;
-    private boolean lying, hidden;
+    private boolean lying, hidden, creeping;
     private double rise = 1;                                  // 0 = not there yet .. 1 = all of it (it rises out of the dark)
+    private double vanish;                                    // 0 = solid .. 0.5 = seen through .. 1 = gone
+    private double dissolve;                                  // 0 = whole .. 1 = gone, pixel by pixel (an ordered dither)
+    private BufferedImage dissolveBuf;
 
     public Actor(BufferedImage sheet, int x, int y) {
         super(x, y, 10, 10);
@@ -49,6 +55,13 @@ public class Actor extends Entity {
     public void sit(BufferedImage still) { pose = still; }
     public void lieDown() { lying = true; pose = null; path.clear(); }
     public void setRise(double r) { rise = Math.max(0, Math.min(1, r)); }
+    public void hide(boolean h) { hidden = h; }
+    /** Puts them at (x, y) at once. */
+    public void place(int x, int y) { setPosition(x, y); }
+    /** Fades away where they stand: 0 solid, to 0.5 seen through (breathing in and out of sight), to 1 gone. */
+    public void setVanish(double v) { vanish = Math.max(0, Math.min(1, v)); }
+    /** Comes apart pixel by pixel where they stand: 0 whole, to 1 gone. */
+    public void setDissolve(double d) { dissolve = Math.max(0, Math.min(1, d)); }
     public boolean walking() { return !path.isEmpty(); }
     /** A foot touches the floor on this tick (for the footstep sound). */
     public boolean footDown() { return walking() && walkFrames % (FRAMES_PER_POSE * 2) == 1; }
@@ -56,13 +69,30 @@ public class Actor extends Entity {
     /** Walks to (x, y) around the furniture, from wherever it is (it stands up first). */
     public void walkTo(Room room, int x, int y) {
         pose = null;
+        creeping = false;
         path = new ArrayList<>(room.findPath(getX(), getY(), x, y));
+    }
+
+    /** Creeps to (x, y): the same path, a step every third tick (slow, cautious steps). */
+    public void creepTo(Room room, int x, int y) { walkTo(room, x, y); creeping = true; }
+
+    /** Walks slowly to (x, y) in a straight line, for a few steps where the path finder can't help. */
+    public void stepTo(int x, int y) {
+        pose = null;
+        creeping = true;
+        path = new ArrayList<>();
+        int cx = getX(), cy = getY();
+        while (cx != x || cy != y) {
+            cx += Integer.signum(x - cx);
+            cy += Integer.signum(y - cy);
+            path.add(new int[] { cx, cy });
+        }
     }
 
     /** One tick: a step along the path every other tick, the slow walk of a scene. */
     public void update() {
         if (path.isEmpty()) { walkFrames = 0; return; }
-        if (++ticks % 2 != 0) return;
+        if (++ticks % (creeping ? 3 : 2) != 0) return;
         int[] next = path.remove(0);
         int dx = next[0] - getX(), dy = next[1] - getY();
         if (dx != 0 || dy != 0) facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? Direction.EAST : Direction.WEST) : (dy > 0 ? Direction.SOUTH : Direction.NORTH);
@@ -72,6 +102,42 @@ public class Actor extends Entity {
 
     @Override
     public void draw(Graphics2D g) {
+        if (dissolve > 0) { drawDissolving(g); return; }
+        if (vanish <= 0) { drawBody(g); return; }
+        if (vanish >= 1) return;
+        double breath = 0.52 + 0.12 * Math.sin(System.nanoTime() / 4.0e8);          // about 0.40 .. 0.64
+        double thin = Math.min(1, vanish * 2), gone = Math.max(0, vanish * 2 - 1);  // seen through first, then to nothing
+        Graphics2D gg = (Graphics2D) g.create();
+        gg.setComposite(AlphaComposite.SrcOver.derive((float) ((1 - thin + thin * breath) * (1 - gone))));
+        drawBody(gg);
+        gg.dispose();
+    }
+
+    /** Drawn into a small picture first, then put on screen leaving out more and more pixels (an ordered dither) as it dissolves. */
+    private void drawDissolving(Graphics2D g) {
+        if (dissolve >= 1) return;
+        Rectangle b = getBounds();
+        int box = 48, left = b.x + b.width / 2 - box / 2, top = b.y + b.height + 2 - box;
+        if (dissolveBuf == null) dissolveBuf = new BufferedImage(box, box, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D dg = dissolveBuf.createGraphics();
+        dg.setComposite(AlphaComposite.Clear);
+        dg.fillRect(0, 0, box, box);
+        dg.setComposite(AlphaComposite.SrcOver);
+        dg.translate(-left, -top);
+        drawBody(dg);
+        dg.dispose();
+        double cut = dissolve * 16;
+        for (int y = 0; y < box; y++) {
+            for (int x = 0; x < box; x++) {
+                int argb = dissolveBuf.getRGB(x, y);
+                if ((argb >>> 24) == 0 || Fx.BAYER[(top + y) & 3][(left + x) & 3] + 0.5 < cut) continue;
+                g.setColor(new Color(argb, true));
+                g.fillRect(left + x, top + y, 1, 1);
+            }
+        }
+    }
+
+    private void drawBody(Graphics2D g) {
         if (hidden || sheet == null || rise <= 0) return;
         Rectangle b = getBounds();
         int cx = b.x + b.width / 2, feet = b.y + b.height + 1;

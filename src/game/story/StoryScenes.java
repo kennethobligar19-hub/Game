@@ -195,160 +195,322 @@ public final class StoryScenes {
             .add(new Shot(1.0).in(Kitchen.ID, false).cast().showPlayer().dream(0).dark(0));
     }
 
-    /** After the node puzzle: the office, the hidden document, the voice; then the chase. */
-    public static Scene office() {
-        Actor tatay = Figures.tatay(FindDocument.UNDER_X, FindDocument.UNDER_Y), trauma = Figures.trauma(176, 104);
-        tatay.face(Direction.NORTH);
-        trauma.setRise(0);
-        return new Cutscene().part(Part.OFFICE).then(new ChaseScene())
-            .add(new Shot(0.9).dark(1))
-            .add(new Shot(1.8).in(FathersOffice.ID, true).hidePlayer().cast(tatay).dark(0.15))
-            .add(new Shot(0.8).face(tatay, Direction.WEST))
-            .add(new Shot(0.8).face(tatay, Direction.EAST))
-            .add(new Shot(0.8).face(tatay, Direction.NORTH))
-            .add(new Shot(2.0).sound("painting_open"))
-            .add(new Shot(1.5).sound("paper_read"))
-            .add(new Shot(0.5).line("VISION_1"))
-            .add(new Shot(1.8).pose(tatay, Figures.holding(Figures.TATAY, Figures.PAPER)))
-            .add(new Shot(1.2).flash(0.8).dream(3).shake(2).sound("memory_glitch").cast())
-            .add(new Shot(1.8).in(FathersOffice.ID, false).showPlayer().dream(1).dark(0.5).music("music/darkening"))
-            .add(new Shot(0.5).line("VISION_2").sound("shadow_appear").shake(1))
-            .add(new Shot(0.5).line("VISION_3"))
-            .add(new Shot(0.5).line("VISION_4"))
-            .add(new Shot(2.2).cast(trauma).rise(trauma).dream(2).dark(0.15).sound("shadow_appear"))
-            .add(new Shot(0.5).line("VISION_5"))
-            .add(new Shot(0.5).line("VISION_6"))
-            .add(new Shot(0.6).pose(trauma, Figures.TRAUMA_LOOMING).sound("static_screech").flash(0.7).shake(4).dream(3))
-            .add(new Shot(0.8).dark(1));
-    }
-
-    /** Trauma has shrunk to the MC's size. The MC reaches out, and under it is the child. The 4th fragment. */
-    public static Scene reveal(int x) {
-        Actor shade = new Actor(Figures.SHADE, x - 5, 87), child = Figures.child(x - 5, 87);
-        shade.sit(Figures.SHADE);
-        child.sit(Figures.crouch(Figures.CHILD));
-        return new Cutscene().part(Part.REVEAL).then(new GlassScene())             // the four fragments are put back together
-            .add(new Shot(2.0).in(TangledRoom.ID, false).cast(shade).dark(0.25).sound("breath_uneven"))
-            .add(new Shot(0.5).line("REVEAL_1"))
-            .add(new Shot(0.5).line("REVEAL_2"))
-            .add(new Shot(0.5).prompt("Reach out"))
-            .add(new Shot(1.2).sound("static_screech").flash(1).shake(3).dream(3))
-            .add(new Shot(2.5).cast(child).shake(0).dream(1).sound("child_crying"))
-            .add(new Shot(0.5).line("REVEAL_3"))
-            .add(new Shot(0.5).line("REVEAL_4"))
-            .add(new Shot(6.0).fragment(Fragments.TRAUMA))
-            .add(new Shot(2.0).dark(1).dream(0));
-    }
+    /** The picture on the office wall, where Tatay hides the document (its middle), and where the shadow pours out from. */
+    private static final int PICTURE_X = 176, PICTURE_Y = 24;
+    /** Where the MC watches from in the office memory: the open floor in front of the desk. */
+    private static final int WATCH_X = 150, WATCH_Y = 104;
 
     /**
-     * The night the father died. It begins as the first memory did, in the child's bedroom, with Tatay humming by the bed.
-     * The knock; "Stay here"; the child stays in the bedroom, and the camera follows him out to the front door. A shadow that
-     * is not the MC's rises in the doorway and turns one blue eye on him; the shot, and he falls where he stands.
-     * Then the shadow kneels by him, leaves a gun at his side, slips something into his pocket, phones it in, and goes.
+     * After the node puzzle. The office as a memory: Tatay alone looks around, swings the picture aside, hides a document behind
+     * it, turns see-through and fades away. The MC moves closer ("What are you hiding, Tatay?"); the memory glitches, and a shadow
+     * pours out from behind the picture and swallows the whole screen. Then only the MC is left, in an endless dark, and Trauma
+     * speaks out of it (its words glitch, its voice is a layered screech). The choice. The room comes back warped, and blood red
+     * eyes open just behind the MC; the room drops away again and Trauma speaks ("LIES!!" first, if the MC said they would stop).
+     * The eyes shut, everything goes dark; a static screech; a riddle says what to do in the chase, and it begins.
      */
-    public static Scene finalMemory() {
-        Actor asleep = Figures.child(PILLOW_X, BED_FOOT), bedside = Figures.tatay(66, 52);
-        asleep.sit(Figures.asleep(Figures.CHILD, 11, BED_FOOT + 11 - PILLOW_TOP));
-        bedside.face(Direction.WEST);
-        Actor tatay = Figures.tatay(12, 59), stranger = Figures.stranger(162, 176);
-        stranger.setRise(0);
-        return new Cutscene().part(Part.NIGHT).startingDark(Pictures.NONE).then(ending())
-            // the bedroom: Tatay humming by the child's bed
-            .add(new Shot(1.8).in(MCBedroom.ID, true).hidePlayer().cast(asleep, bedside).hum(bedside).loop(HUMMED).dark(0.15))
-            .add(new Shot(3.2))
-            // the knock: the humming stops, and from here the camera stays with him
-            .add(new Shot(2.0).hum(null).loop().sound("front_knock"))
-            .add(new Shot(1.0).face(bedside, Direction.EAST).follow(bedside))
-            .add(new Shot(1.2).line("NIGHT_1"))
-            .add(new Shot(0.3).walk(bedside, 170, 107))                      // to the bedroom door
-            .add(new Shot(0.5).dark(1))
-            // out into the living room, to the front door
-            .add(new Shot(0.6).in(LivingRoom.ID, true).cast(tatay).follow(tatay).dark(0.25))
-            .add(new Shot(0.3).walk(tatay, 155, 176))
-            .add(new Shot(0.9).face(tatay, Direction.SOUTH))                 // he stops at the door
-            // the door opens, and he steps aside for whoever it is
-            .add(new Shot(1.0).openDoor().sound("door_open").walk(tatay, 126, 176))
-            .add(new Shot(1.0).face(tatay, Direction.EAST).cast(tatay, stranger).rise(stranger))
-            .add(new Shot(0.6))
-            .add(new Shot(1.8).face(stranger, Direction.WEST))               // one blue eye turns to him
-            .add(new Shot(0.25).fall(tatay).sound("gunshot").flash(0.92).shake(3))
-            .add(new Shot(0.35).sound("collapse_thud").shake(3))
-            .add(new Shot(2.0))                                              // the blood spreads
-            // the shadow comes over, kneels, puts a gun by his side, and something in his pocket
-            .add(new Shot(0.3).walk(stranger, 144, 176))
-            .add(new Shot(1.2).pose(stranger, Figures.crouch(Figures.STRANGER)))
-            .add(new Shot(1.6).gun(130, 185).sound("bag_drop"))
-            .add(new Shot(2.2).tuck(144, 173, 133, 179).sound("bag_putaway"))
-            .add(new Shot(0.6).pose(stranger, null))
-            // standing over him, it phones it in
-            .add(new Shot(1.4).pose(stranger, Figures.holding(Figures.STRANGER, Figures.PHONE)).sound("safe_beep", 0.6))
-            .add(new Shot(0.5).lineAbove("CALL_1"))                        // CALL_1 -> CALL_2
-            .add(new Shot(0.8).pose(stranger, null).sound("peg_click", 0.6))
-            // it goes back the way it came, and the door shuts behind it
-            .add(new Shot(0.3).walk(stranger, 162, 176))
-            .add(new Shot(1.0).face(stranger, Direction.SOUTH).fade(stranger, false))
-            .add(new Shot(1.0).cast(tatay).shutDoor().sound("door_close", 0.6))
-            .add(new Shot(2.2))                                              // only him, and the gun that was not there before
-            .add(new Shot(0.9).dark(1))
-            .add(new Shot(1.0).picture(Pictures.BLACK).cast().follow(null))
-            .add(new Shot(0.6).line("NIGHT_3"))                              // said over the black, so the words hide nothing
-            .add(new Shot(0.5).line("NIGHT_2"))
-            .add(new Shot(4.0).sound("child_crying"));
+    public static Scene office() {
+        Actor tatay = Figures.tatay(FindDocument.UNDER_X, FindDocument.UNDER_Y), mc = Figures.mc(WATCH_X, WATCH_Y);
+        tatay.face(Direction.NORTH);                // under the picture, his back to the room
+        mc.face(Direction.NORTH);
+        return new Cutscene().part(Part.OFFICE).then(new ChaseScene())
+            .add(new Shot(0.6).dark(1))
+            // the memory: Tatay alone, the MC watching from the middle of the room
+            .add(new Shot(1.2).in(FathersOffice.ID, true).hidePlayer().cast(tatay, mc).dark(0.15).dream(1))
+            // he looks around before he opens it
+            .add(new Shot(0.7).face(tatay, Direction.WEST))
+            .add(new Shot(0.7).face(tatay, Direction.EAST))
+            .add(new Shot(0.8).face(tatay, Direction.SOUTH))                         // straight at the MC, who is not there for him
+            .add(new Shot(0.6).face(tatay, Direction.NORTH).sound("painting_open", 0.55))   // the picture swings aside
+            .add(new Shot(1.5).pose(tatay, Figures.holding(Figures.TATAY, Figures.PAPER)).sound("paper_read", 0.7))
+            .add(new Shot(0.6).pose(tatay, null).sound("door_close", 0.3))           // shut
+            .add(new Shot(2.4).vanish(tatay).sound("remnant_fade", 0.6))             // he fades away
+            // the MC moves closer to the picture
+            .add(new Shot(0.4).cast(mc).walk(mc, FindDocument.UNDER_X, FindDocument.UNDER_Y).line("VISION_1"))
+            .add(new Shot(0.3).face(mc, Direction.NORTH))
+            .add(new Shot(0.6).sound("painting_open", 0.45))
+            // the memory glitches, and a shadow pours out; it swallows the screen, louder and louder
+            .add(new Shot(0.5).flash(0.45).dream(3).shake(2).sound("memory_glitch"))
+            .add(new Shot(1.2).engulf(PICTURE_X, PICTURE_Y, 3.6).spare(mc).dream(2).sound("shadow_whisper", 0.35))
+            .add(new Shot(1.2).sound("shadow_appear", 0.6).loop("shadow_whisper"))
+            .add(new Shot(1.2).sound("shadow_lunge", 0.9).sound("blackout_swell", 0.7).shake(1))
+            // nothing is left but the MC, in an endless dark; and out of it, the voice
+            .add(new Shot(0.8).inVoid(true).dark(0).dream(1).loop().music(""))
+            .add(new Shot(0.3).line("VISION_2").shake(1))
+            .add(new Shot(0.9).face(mc, Direction.SOUTH))                             // the MC turns toward it: nothing is there
+            .add(new Shot(0.3).line("VISION_3"))
+            .add(new Shot(0.3).face(mc, Direction.EAST).line("VISION_4"))
+            .add(new Shot(0.3).choice("I'll stop.", "CHOICE_STOP", "No way. I need to know.", "CHOICE_ON"))
+            // whatever the answer, the room comes back, warping; and blood red eyes open just behind the MC
+            .add(new Shot(0.9).inVoid(false).in(FathersOffice.ID, false).face(mc, Direction.SOUTH).dark(0.4).dream(3).shake(1)
+                    .sound("memory_glitch", 0.8).music("music/darkening"))
+            .add(new Shot(1.3).eyes(mc, true).sound("shadow_appear", 0.8))
+            // the room drops away again: the MC and the eyes, and the voice
+            .add(new Shot(0.5).inVoid(true).dark(0).dream(2))
+            .add(new Shot(0.3).ifChose(0).line("TRAUMA_LIES").shake(3).flash(0.25))  // only if the MC said they would stop
+            .add(new Shot(0.3).line("VISION_5"))
+            .add(new Shot(0.3).line("VISION_6"))
+            // the eyes shut, and everything goes dark with them
+            .add(new Shot(0.9).eyes(mc, false).dark(1).music(""))
+            // a static screech; the screen breaks up
+            .add(new Shot(0.9).picture(Pictures.STATIC).sound("static_screech").shake(4).dream(3))
+            .add(new Shot(0.5).picture(Pictures.BLACK).dream(0).inVoid(false))
+            // what is left: a clue to the chase
+            .add(new Shot(6.6).picture(Pictures.RIDDLE_CHASE).prompt("Continue"))
+            .add(new Shot(0.5).picture(Pictures.BLACK));
     }
 
-    /** The MC comes back for the child. Then the player finds the document in Tatay's office (FindDocument). */
+    /** The shadow's feet line once it is beaten (story/boss/BossFight: it shrinks where it stood, its feet fixed). */
+    private static final int SHADE_FEET = 87;
+
+    /**
+     * After the final encounter. Trauma has shrunk, where the MC beat it, into a silhouette of the MC. The MC creeps closer ("Is it...
+     * over?"); it curls inward, trembling. [E] Reach out: it lets out one last cry and convulses, and comes apart; under it is a
+     * small, crying child, the MC as a child. The MC freezes ("...That's me."), the last fragment comes to them, and everything
+     * blurs. The four fragments are then put back together (GlassScene) before the memory of that night.
+     */
+    public static Scene reveal(int x) {
+        int sx = x - 5;                             // where the shadow shrank
+        Actor shade = new Actor(Figures.SHADE, sx, SHADE_FEET), child = Figures.child(sx, SHADE_FEET), mc = Figures.mc(sx, SHADE_FEET + 40);
+        shade.sit(Figures.SHADE);
+        child.sit(Figures.sitting(Figures.CHILD));
+        child.hide(true);                           // under the shadow, until it comes apart
+        return new Cutscene().part(Part.REVEAL).then(new GlassScene())
+            // the MC stands where the fight ended; the shadow, small now, breathing unevenly
+            .add(new Shot(1.0).in(TangledRoom.ID, false).hidePlayer().cast(child, shade, mc).atPlayer(mc).dark(0.25).dream(1).loop("breath_uneven"))
+            // the MC comes closer, slowly
+            .add(new Shot(0.4).creep(mc, sx, SHADE_FEET + 36).line("REVEAL_1"))
+            .add(new Shot(0.3).face(mc, Direction.NORTH))
+            // it curls inward, trembling
+            .add(new Shot(1.6).pose(shade, Figures.crouch(Figures.SHADE)).tremble(shade).sound("breath_uneven", 0.45))
+            .add(new Shot(0.3).line("REVEAL_2"))
+            .add(new Shot(0.5).prompt("Reach out"))
+            // the MC touches it
+            .add(new Shot(0.3).creep(mc, sx, SHADE_FEET + 31))                       // close enough to touch; the child under it stays in sight
+            .add(new Shot(0.2).face(mc, Direction.NORTH))
+            // one last screeching cry: it convulses
+            .add(new Shot(1.1).tremble(null).warp(shade).sound("static_screech").flash(0.55).shake(3).dream(3).loop())
+            // and comes apart; under it, a small child, crying
+            .add(new Shot(2.4).show(child).warp(null).dissolve(shade).shake(1).dream(2).sound("child_crying", 0.8))
+            .add(new Shot(0.5).cast(child, mc).tremble(child).dream(1))
+            .add(new Shot(0.3).line("REVEAL_3"))
+            // the MC freezes where they stand
+            .add(new Shot(1.4))
+            .add(new Shot(0.3).line("REVEAL_4"))
+            // the last fragment
+            .add(new Shot(4.8).fragment(Fragments.TRAUMA).untilQuiet())
+            // everything blurs; the four pieces are in the MC's hands
+            .add(new Shot(2.0).blur(1).dream(2).sound("frag_shimmer", 0.6))
+            .add(new Shot(0.9).dark(1));
+    }
+
+    /** The night Tatay died, in the child's bedroom: where the child stands by the bed, and where Tatay is, near. */
+    private static final int NIGHT_CHILD_X = 70, NIGHT_CHILD_Y = 84, NIGHT_TATAY_X = 100, NIGHT_TATAY_Y = 92;
+    /** The bedroom's own door. */
+    private static final int BEDROOM_DOOR_X = 170, BEDROOM_DOOR_Y = 107;
+    /** In the living room: the child at their own door (on the west wall), Tatay at the front door, on the open floor by it. */
+    private static final int PEEK_X = 2, DOORWAY_X = 12, DOORWAY_Y = 60, FRONT_X = 122, FRONT_Y = 169;
+    /** Where the child sits and cries by Tatay; the ending opens with the child in the same spot. */
+    private static final int KNEEL_X = FRONT_X - 16, KNEEL_Y = FRONT_Y - 1;
+    /** Where the figure kneels by him afterwards. */
+    private static final int PLANT_X = FRONT_X + 18, PLANT_Y = FRONT_Y;
+
+    /**
+     * The night Tatay died, as the child lived it. In the child's room, everything unusually still; three knocks at the front door.
+     * Tatay looks toward it, turns to the child ("Stay here.") and goes. From the doorway of their room the child sees it: Tatay at
+     * the front door, reasoning with two figures lost in darkness. A gun is raised. One shot: the screen flashes red and goes black.
+     * Then one of the figures kneels by him, leaves a gun at his side, slips something into his pocket and phones it in, and both
+     * leave. Silence. "Tatay...?" The child comes out and goes to him. No answer. The child cries, and the memory lets go.
+     */
+    public static Scene finalMemory() {
+        Actor child = Figures.child(NIGHT_CHILD_X, NIGHT_CHILD_Y), tatay = Figures.tatay(NIGHT_TATAY_X, NIGHT_TATAY_Y);
+        child.face(Direction.EAST);
+        tatay.face(Direction.WEST);
+        Actor peeking = Figures.child(PEEK_X, DOORWAY_Y), there = Figures.tatay(FRONT_X, FRONT_Y);
+        Actor one = Figures.stranger(FRONT_X + 22, FRONT_Y + 9), two = Figures.stranger(FRONT_X + 42, FRONT_Y + 11);   // in the open doorway
+        peeking.face(Direction.EAST);
+        peeking.hide(true);                         // still in their room, out of sight
+        there.face(Direction.EAST);
+        one.face(Direction.WEST);
+        two.face(Direction.WEST);
+        return new Cutscene().part(Part.NIGHT).startingDark(Pictures.NONE).then(ending())
+            // the child's room; Tatay near; everything unusually still
+            .add(new Shot(2.0).in(MCBedroom.ID, true).hidePlayer().cast(child, tatay).dark(0.3).dream(1).loop().music(""))
+            .add(new Shot(2.2).sound("front_knock"))                                 // three knocks, from the front door
+            .add(new Shot(0.9).face(tatay, Direction.EAST))                          // he looks toward the door
+            .add(new Shot(0.5).face(tatay, Direction.WEST))                          // and turns to the child
+            .add(new Shot(0.3).line("NIGHT_1"))
+            .add(new Shot(0.3).walk(tatay, BEDROOM_DOOR_X, BEDROOM_DOOR_Y))           // he goes
+            .add(new Shot(1.2).cast(child).sound("door_close", 0.35))
+            .add(new Shot(1.8).sound("door_open", 0.3))                              // the front door creaks open
+            // what the child sees from their room: Tatay at the front door, figures lost in the dark; the picture shakes
+            .add(new Shot(1.4).in(LivingRoom.ID, true).cast(peeking, there, one, two).openDoor().dark(0.55).dream(3)
+                    .shake(1).warp(one).sound("shadow_whisper", 0.25))
+            .add(new Shot(1.1).step(there, FRONT_X + 5, FRONT_Y).sound("shadow_whisper", 0.2))    // he reasons with them
+            .add(new Shot(0.9).step(there, FRONT_X, FRONT_Y))
+            // a gun is raised
+            .add(new Shot(0.7).face(there, Direction.EAST).sound("gun_cock", 0.8).shake(2))
+            .add(new Shot(0.3).lineAbove("NIGHT_FIG_1").shake(1))
+            .add(new Shot(0.3).lineAbove("NIGHT_FIG_2"))
+            // one shot: red, then black
+            .add(new Shot(0.25).fall(there).sound("gunshot").flashRed(0.95).shake(3))
+            .add(new Shot(0.35).sound("collapse_thud").shake(3))
+            .add(new Shot(0.9).dark(1))
+            .add(new Shot(1.4))
+            // the dark thins: one of them comes over, kneels, puts a gun by his side, and something in his pocket
+            .add(new Shot(1.8).warp(null).dark(0.28).dream(1))
+            .add(new Shot(0.3).step(one, PLANT_X, PLANT_Y))
+            .add(new Shot(0.3).face(one, Direction.WEST))
+            .add(new Shot(1.2).pose(one, Figures.crouch(Figures.STRANGER)))
+            .add(new Shot(1.6).gun(FRONT_X + 4, FRONT_Y + 9).sound("bag_drop"))
+            .add(new Shot(2.2).tuck(PLANT_X, PLANT_Y - 3, FRONT_X + 7, FRONT_Y + 3).sound("bag_putaway"))
+            .add(new Shot(0.6).pose(one, null))
+            // standing over him, it phones it in
+            .add(new Shot(1.4).pose(one, Figures.holding(Figures.STRANGER, Figures.PHONE)).sound("safe_beep", 0.6))
+            .add(new Shot(0.5).lineAbove("CALL_1"))                                  // CALL_1 -> CALL_2
+            .add(new Shot(0.8).pose(one, null).sound("peg_click", 0.6))
+            // they go back the way they came
+            .add(new Shot(0.3).step(one, FRONT_X + 30, FRONT_Y + 9))
+            .add(new Shot(0.9).face(one, Direction.SOUTH).vanish(one))
+            .add(new Shot(0.9).vanish(two))
+            // the door shuts, and footsteps go away
+            .add(new Shot(0.45).cast(peeking, there).shutDoor().sound("door_close", 0.6))
+            .add(new Shot(0.45).sound("step_wood", 0.5))
+            .add(new Shot(0.45).sound("step_wood", 0.35))
+            .add(new Shot(0.45).sound("step_wood", 0.2))
+            .add(new Shot(0.6).sound("step_wood", 0.12))
+            .add(new Shot(2.0))                                                      // for a moment, no sound at all
+            // the child peeks out of their room
+            .add(new Shot(1.0).dark(0.5).dream(1))
+            .add(new Shot(0.6).show(peeking).creep(peeking, DOORWAY_X, DOORWAY_Y))
+            .add(new Shot(0.3).line("NIGHT_2"))
+            // and goes to him
+            .add(new Shot(0.3).walk(peeking, KNEEL_X, KNEEL_Y))
+            .add(new Shot(0.3).face(peeking, Direction.EAST))
+            .add(new Shot(1.8))                                                      // no response
+            .add(new Shot(3.6).pose(peeking, Figures.sitting(Figures.CHILD)).tremble(peeking).sound("child_crying"))
+            // the memory slowly lets go
+            .add(new Shot(2.6).dark(1, 2.6).blur(1))
+            .add(new Shot(0.6).picture(Pictures.BLACK).cast().tremble(null).blur(0).dream(0))
+            .add(new Shot(1.0).line("NIGHT_3"));                                     // said over the black, so the words hide nothing
+    }
+
+    /** In the Present: the way through the house to Tatay's office. */
+    private static final int KITCHEN_DOOR_X = 6, KITCHEN_DOOR_Y = 123;          // the living room's west door to the kitchen
+    private static final int OFFICE_DOOR_X = 295, OFFICE_DOOR_Y = 59;           // in front of the living room's east door to the office
+    private static final int KEY_X = 148, KEY_Y = 86;                           // by the kitchen table, where the key was
+    /** How long a walk through a door takes to go dark, and to come up again in the next room. */
+    private static final double DOOR_FADE = 0.45;
+
+    /**
+     * The MC comes back for the child, then wakes in the armchair in the Present, takes the key from the kitchen and goes to the
+     * office. There the player finds the document (FindDocument).
+     */
     public static Scene ending() {
-        Actor child = Figures.child(150, 70), me = Figures.mc(210, 70);
-        child.sit(Figures.crouch(Figures.CHILD));
+        Actor child = Figures.child(KNEEL_X, KNEEL_Y), me = Figures.mc(KNEEL_X + 66, KNEEL_Y);
+        Actor waking = new Actor(Figures.MC, CHAIR_X, CHAIR_Y), up = Figures.hurting(WAKE_X, WAKE_Y), stood = Figures.mc(WAKE_X, WAKE_Y);
+        waking.sit(ChairArt.awake());
+        Actor inKitchen = Figures.mc(220, 107), across = Figures.mc(12, 123);
+        child.sit(Figures.coveringEars());
         me.face(Direction.WEST);
+        inKitchen.face(Direction.WEST);
+        across.face(Direction.EAST);
         return new Cutscene().part(Part.ENDING).startingDark(Pictures.BLACK).then(new FindDocument())
-            // the child
+            // back from the memory: the child sits alone where Tatay fell, crying, hands over their ears
             .add(new Shot(1.5).in(LivingRoom.ID, false).picture(Pictures.NONE).hidePlayer().cast(child, me).dark(0.25).music("music/ending"))
-            .add(new Shot(1.8).sound("child_crying"))
-            .add(new Shot(0.5).walk(me, 168, 70))
-            .add(new Shot(1.0).pose(me, Figures.crouch(Figures.MC)))
+            .add(new Shot(2.2).tremble(child).sound("child_crying", 0.8))
+            // the MC comes slowly, and sits down beside them, but not too close
+            .add(new Shot(0.3).step(me, KNEEL_X + 34, KNEEL_Y))                      // (the furniture is in the path finder's way)
+            .add(new Shot(0.4).face(me, Direction.SOUTH))
+            .add(new Shot(1.2).pose(me, Figures.sitting(Figures.MC)))
+            .add(new Shot(2.2).sound("child_crying", 0.5))                           // the child doesn't run
             .add(new Shot(0.5).line("END_1"))
+            .add(new Shot(1.0).tremble(null).pose(child, Figures.sitting(Figures.CHILD)))   // the child looks up
             .add(new Shot(0.5).line("END_2"))
-            .add(new Shot(0.8).walk(me, 160, 70))
-            .add(new Shot(1.0).pose(me, Figures.crouch(Figures.MC)))
+            // the MC gets up, steps over, and sits down again right beside them
+            .add(new Shot(0.5).pose(me, null))
+            .add(new Shot(0.3).step(me, KNEEL_X + 15, KNEEL_Y))
+            .add(new Shot(0.3).face(me, Direction.SOUTH))
+            .add(new Shot(0.8).pose(me, Figures.sitting(Figures.MC)))
             .add(new Shot(0.5).line("END_3"))
             .add(new Shot(0.5).line("END_4"))
             .add(new Shot(0.5).line("END_5"))
+            .add(new Shot(1.2))
             .add(new Shot(0.5).line("END_6"))
             .add(new Shot(0.5).line("END_7"))
             .add(new Shot(0.5).line("END_8"))
             .add(new Shot(5.0).fade(child, true).sound("particles_rise"))
-            .add(new Shot(2.0).cast(me).pose(me, null))
-            .add(new Shot(1.5).dark(1));
+            .add(new Shot(2.0).cast(me))                                             // the room is still
+            .add(new Shot(2.4).blur(1).dark(1, 2.4))                                 // everything blurs and darkens
+            // the Present: the MC comes to in the armchair, the room swimming, their ears ringing
+            .add(new Shot(1.8).toPresent().in(LivingRoom.ID, false).cast(waking).blur(0.8).dark(0.6, 1.8).music("").sound("ear_ringing"))
+            .add(new Shot(2.8).dark(0, 2.4).blur(0).sound("breath_uneven"))
+            .add(new Shot(1.0))
+            // they get up, holding their head
+            .add(new Shot(1.6).cast(up).sound("stand_up"))
+            .add(new Shot(0.8).cast(stood).music("music/ending"))                       // the hand comes down
+            // to the kitchen
+            .add(new Shot(0.5).walk(stood, KITCHEN_DOOR_X, KITCHEN_DOOR_Y))
+            .add(new Shot(DOOR_FADE).sound("door_open").dark(1, DOOR_FADE))
+            .add(new Shot(DOOR_FADE).in(Kitchen.ID, false).cast(inKitchen).dark(0, DOOR_FADE))
+            .add(new Shot(0.5).walk(inKitchen, KEY_X, KEY_Y))                        // the table, where the key was in the memory
+            .add(new Shot(0.8).face(inKitchen, Direction.WEST))
+            .add(new Shot(1.6).pose(inKitchen, Figures.holding(Figures.MC, Figures.KEY)).sound("key_pickup"))
+            .add(new Shot(0.4).pose(inKitchen, null).face(inKitchen, Direction.EAST))
+            .add(new Shot(0.5).walk(inKitchen, 232, 107))
+            .add(new Shot(DOOR_FADE).sound("door_open").dark(1, DOOR_FADE))
+            // across the living room to the office, and the key in its lock
+            .add(new Shot(DOOR_FADE).in(LivingRoom.ID, false).cast(across).dark(0, DOOR_FADE))
+            .add(new Shot(0.5).walk(across, OFFICE_DOOR_X, OFFICE_DOOR_Y))
+            .add(new Shot(0.3).face(across, Direction.EAST))
+            .add(new Shot(1.2).sound("door_locked"))
+            .add(new Shot(1.4).sound("safe_unlock"))
+            .add(new Shot(DOOR_FADE + 0.2).sound("door_open").dark(1, DOOR_FADE));
     }
 
-    /** The MC has found it, standing at (x, y): the document, a picture of it that the player takes, the article, the door. */
+    /**
+     * The MC has found it, standing at (x, y): the document and the old photograph. Then the player chooses. Let the truth out: a
+     * picture of the document, the article, and after the MC has left home, the morning paper. Keep it: the document goes back.
+     */
     public static Scene document(int x, int y) {
         Actor atDesk = Figures.mc(x, y), atDoor = Figures.mc(155, 172);
         atDoor.face(Direction.NORTH);
         return new Cutscene().part(Part.DOCUMENT)
-            .add(new Shot(1.5).in(FathersOffice.ID, false).hidePlayer().cast(atDesk).face(atDesk, Direction.NORTH).dark(0.15)
+            .add(new Shot(1.5).toPresent().in(FathersOffice.ID, false).hidePlayer().cast(atDesk).face(atDesk, Direction.NORTH).dark(0.15)
                     .sound("painting_open").music("music/ending"))
             .add(new Shot(1.8).pose(atDesk, Figures.holding(Figures.MC, Figures.PAPER)).sound("paper_read"))
             .add(new Shot(0.5).line("DESK_1"))
-            .add(new Shot(2.0).pose(atDesk, Figures.holding(Figures.MC, Figures.PHOTO)))
+            .add(new Shot(1.6).pose(atDesk, Figures.holding(Figures.MC, Figures.PHOTO)).picture(Pictures.OLD_PHOTO))
             .add(new Shot(0.5).line("DESK_2"))
-            .add(new Shot(1.0).pose(atDesk, null).line("DESK_3"))
-            // the MC's phone comes up at the side of the screen, aimed at the document: the player takes the picture
-            .add(new Shot(PhoneArt.AIM).pose(atDesk, Figures.holding(Figures.MC, Figures.PHONE)).picture(Pictures.CAMERA)
+            .add(new Shot(0.8).picture(Pictures.NONE))
+            .add(new Shot(0.3).choice("Let the truth out.", "CHOICE_TRUTH", "Keep it to myself.", "CHOICE_KEEP"))
+            // the truth: the MC's phone comes up at the side of the screen, aimed at the document: the player takes the picture
+            .add(new Shot(1.0).ifChose(0).pose(atDesk, null).line("DESK_3"))
+            .add(new Shot(PhoneArt.AIM).ifChose(0).pose(atDesk, Figures.holding(Figures.MC, Figures.PHONE)).picture(Pictures.CAMERA)
                     .prompt("Snap photo"))
-            .add(new Shot(1.4).picture(Pictures.SHUTTER).sound("peg_click"))   // click: the flash
+            .add(new Shot(1.4).ifChose(0).picture(Pictures.SHUTTER).sound("peg_click"))   // click: the flash
             // then the article, with that picture attached to it
-            .add(new Shot(PhoneArt.ATTACH).picture(Pictures.PHONE).sound("bag_click"))
-            .tapping(PhoneArt.typingTime())
-            .add(new Shot(3.0))                                              // a moment to read it
+            .add(new Shot(PhoneArt.ATTACH).ifChose(0).picture(Pictures.PHONE).sound("bag_click"))
+            .tapping(PhoneArt.typingTime(), 0)
+            .add(new Shot(3.0).ifChose(0))                                           // a moment to read it
+            // kept: the document goes back behind the picture, where Tatay hid it
+            .add(new Shot(0.5).ifChose(1).line("KEEP_1"))
+            .add(new Shot(0.8).ifChose(1).pose(atDesk, null))
+            .add(new Shot(1.6).ifChose(1).sound("painting_open"))
+            .add(new Shot(0.5).ifChose(1).line("KEEP_2"))
             .add(new Shot(1.5).picture(Pictures.BLACK).dark(1))
             // the doorway
             .add(new Shot(2.0).in(LivingRoom.ID, false).picture(Pictures.NONE).cast(atDoor).dark(0))
             .add(new Shot(1.8).sound("boss_knock_1"))
             .add(new Shot(1.2).face(atDoor, Direction.SOUTH))
             .add(new Shot(1.0).line("LAST_1"))
-            .add(new Shot(2.0).dark(1))
+            // and the MC leaves home
+            .add(new Shot(0.8).openDoor().sound("door_open"))
+            .add(new Shot(0.4).step(atDoor, 155, 182))
+            .add(new Shot(1.2).dark(1, 1.0))
+            .add(new Shot(1.6).sound("door_close", 0.7))
+            // the truth, out: the morning paper
+            .add(new Shot(9.0).ifChose(0).picture(Pictures.NEWSPAPER).sound("paper_read"))
+            .add(new Shot(1.2).ifChose(0).picture(Pictures.BLACK))
             .add(new Shot(8.0).picture(Pictures.TITLE).music(""))
             .add(new Shot(1.0).picture(Pictures.THE_END).theEnd());
     }

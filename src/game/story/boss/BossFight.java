@@ -67,6 +67,11 @@ public final class BossFight {
     private boolean mcAtTop;                       // the MC is up where the whisper usually is
     private Script.Line message;
     private int restX = 160;                       // where it stands once it is beaten (it stops drifting)
+    /** As it shrinks the static thins out and faint, uneven breathing takes its place: when (seconds), which sound, how loud. */
+    private static final double[] SHRINK_AT = {0.4, 2.8, 5.2, 5.6, 8.2};
+    private static final String[] SHRINK_SOUND = {"radio_static", "radio_static", "radio_static", "breath_uneven", "breath_uneven"};
+    private static final double[] SHRINK_VOLUME = {0.55, 0.32, 0.15, 0.3, 0.42};
+    private int shrinkNext;                        // the next of them to play
 
     // ------------------------------------------------------------------ questions from the Session
     public boolean active() { return step != OFF; }
@@ -131,6 +136,10 @@ public final class BossFight {
                 break;
             case DISSOLVE:                                      // it shrinks and turns into the MC's shadow
                 dark = Math.max(0, FIGHT_DARK - t * 0.05);
+                while (shrinkNext < SHRINK_AT.length && t >= SHRINK_AT[shrinkNext]) {
+                    Sound.play(SHRINK_SOUND[shrinkNext], SHRINK_VOLUME[shrinkNext]);
+                    shrinkNext++;
+                }
                 if (t >= SHRINK_WAIT + SHRINK_TIME + REST) begin(END);
                 break;
             case END:                                           // small and still, where the boss stood
@@ -193,7 +202,7 @@ public final class BossFight {
             Script.Line line = Script.Line.plain(GIVE_LINES[phase]);   // a memory goes back
             phase++;
             Sound.play("memory_give");
-            if (phase >= 3) { restX = bossX(); Sound.play("boss_shrink"); begin(DISSOLVE); }
+            if (phase >= 3) { restX = bossX(); shrinkNext = 0; Sound.play("boss_shrink"); begin(DISSOLVE); }
             else { phases[phase].reset(); whisper.hush(); Sound.play("boss_stagger"); begin(STAGGER); }
             return line;
         }

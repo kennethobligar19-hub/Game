@@ -170,10 +170,9 @@ public final class MirrorView implements View {
         drawTexts(g);
     }
 
-    /** The wooden frame, and each part of the glass showing the shadow or the real MC. */
+    /** The frame sprite, and each part of the glass showing the shadow or the real MC. */
     private void drawFrameAndReflection(Graphics2D g) {
-        g.setColor(Pal.c(0x3a2a20)); g.fillRect(GX - 7, GY - 7, GW + 14, GH + 14);
-        g.setColor(Pal.c(0x6a5040)); g.fillRect(GX - 5, GY - 5, GW + 10, GH + 10);
+        Sprites.draw(g, "mirror_frame", GX - 8, GY - 8);
         g.setColor(Pal.c(0x14101c)); g.fillRect(GX, GY, GW, GH);
         Shape old = g.getClip();
         for (int b = 0; b < 3; b++) {

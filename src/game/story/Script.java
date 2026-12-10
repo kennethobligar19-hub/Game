@@ -22,7 +22,7 @@ import java.util.Set;
  */
 public final class Script {
     /** Who speaks. MC is the MC's thought (no name); ME is the MC speaking aloud; null speaker = a plain game message. */
-    public static final String MC = "MC", ME = "Me", CHILD = "Child", TATAY = "Tatay", NANAY = "Nanay", TRAUMA = "Trauma", STRANGER = "Stranger";
+    public static final String MC = "MC", ME = "Me", CHILD = "Child", TATAY = "Tatay", NANAY = "Nanay", TRAUMA = "Trauma", FIGURE = "Figure";
     private static final String FILE = System.getProperty("script.file", "res/script/script.txt");
     private static final List<String> PROBLEMS = new ArrayList<>();   // before LINES: load() fills it
     private static final Map<String, Line> LINES = load();
@@ -45,7 +45,9 @@ public final class Script {
         /** The same line with `key` (like "{n}") filled in. */
         public boolean isMc() { return MC.equals(speaker); }
         /** Someone who speaks out loud, with a name tab: everyone but the MC's thoughts and the game's messages. */
-        public boolean isNamed() { return ME.equals(speaker) || CHILD.equals(speaker) || TATAY.equals(speaker) || NANAY.equals(speaker) || TRAUMA.equals(speaker) || STRANGER.equals(speaker); }
+        public boolean isNamed() { return isFigure() || ME.equals(speaker) || CHILD.equals(speaker) || TATAY.equals(speaker) || NANAY.equals(speaker) || TRAUMA.equals(speaker); }
+        /** One of the figures at the door on the night Tatay died ("Figure 1", "Figure 2"): faceless, never named. */
+        public boolean isFigure() { return speaker != null && speaker.startsWith(FIGURE); }
     }
 
     /** The line called `id`; a missing one shows as "[id]". */

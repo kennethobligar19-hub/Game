@@ -122,6 +122,9 @@ public final class Session {
     public boolean showsRemnants() { return scene == null || scene.showsRemnants(); }
     public int darkness() { return scene == null ? 0 : scene.darkness(); }
     public int flash() { return scene == null ? 0 : scene.flash(); }
+    public Color flashColor() { return scene == null ? Color.WHITE : scene.flashColor(); }
+    /** A scene has taken the room away: only its people are drawn, in the dark. */
+    public boolean inVoid() { return scene != null && scene.inVoid(); }
     public int shakeX() { return scene == null ? 0 : scene.shakeX(); }
     public int shakeY() { return scene == null ? 0 : scene.shakeY(); }
     public int dream() { return scene == null ? 0 : scene.dream(); }
@@ -461,7 +464,7 @@ public final class Session {
     /** Drawn in ROOM coordinates, after the player: the items lying around (once the mirror has called for them), then a small marker over the thing that can be used. */
     public void drawWorldOverlay(Graphics2D g) {
         if (view != null) return;
-        for (Object[] prop : shownRoom().getProps()) g.drawImage(Icons.img((String) prop[0]), (Integer) prop[1], (Integer) prop[2], null);
+        if (!inVoid()) for (Object[] prop : shownRoom().getProps()) g.drawImage(Icons.img((String) prop[0]), (Integer) prop[1], (Integer) prop[2], null);
         if (scene != null) { scene.drawOver(g, stage); return; }
         long now = System.currentTimeMillis();
         for (Hotspot p : world.getCurrent().getHotspots()) {            // a shadow over a spot (the kitchen table) lies over its props
