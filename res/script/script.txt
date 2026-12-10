@@ -1,0 +1,110 @@
+# TUKTOK: every line of dialogue, from the team's SCRIPTS document.
+# One line per row:   ID | Speaker | Line | When | Next
+#   Speaker: MC (the MC's thought: no name), Me (the MC speaking aloud), Child, Tatay, Nanay, Trauma, Stranger, Whisper
+#   Next:    the ID of the line that follows on its own (empty = the beat ends here)
+
+# ---------- Introduction
+# (the two OPEN lines are from the earlier opening: coming home, and the headache)
+OPEN_1 | MC | Home. After all these years, I came back. | coming in at the front door |
+# the three things to look at, in any order (story/LookAround)
+LOOK_PHOTO | MC | Tatay's photo. Someone tied a black ribbon to it. | looking at the photo | LOOK_PHOTO_2
+LOOK_PHOTO_2 | MC | I can't remember the last thing he said to me. | |
+LOOK_RADIO | MC | The old radio. Nobody has turned it on in years. | looking at the radio | LOOK_RADIO_2
+LOOK_RADIO_2 | MC | Someone used to hum along to it... | |
+LOOK_TIE | MC | A little blue hair tie. I think it was mine. | looking at the hair tie | LOOK_TIE_2
+LOOK_TIE_2 | MC | "Hold still," someone used to say. | |
+OPEN_2 | MC | Ngh... my head... | the headache, after the third thing |
+INTRO_1 | MC | Where... am I? | intro, after the 1st knock: standing in the Past living room |
+INTRO_2 | MC | I know that tone... | intro, memory flash 2: the lullaby |
+WAKE_1 | MC | That sound again... | waking in the armchair |
+WAKE_2 | MC | Why does this place feel so familiar? | looking around |
+
+# ---------- Memory fragment 1: the radio
+RADIO_1 | MC | Wait... I know this song. | the lullaby begins |
+RADIO_2 | MC | Tatay hummed it every night, until I fell asleep. | by the child's bed, before the glass breaks |
+
+# ---------- Memory fragment 2: the mirror
+MIRROR_1 | Tatay | Hold still. Almost done. | tying the child's hair |
+MIRROR_2 | Tatay | I have to go for a while. | after the message arrives |
+MIRROR_3 | Child | Where are you going? | |
+MIRROR_4 | Tatay | Just stay here with your mother, okay? | before he leaves |
+
+# ---------- The key: the argument
+KEY_1 | Nanay | You said you would stop. | the key is taken |
+KEY_2 | Tatay | I know. | |
+KEY_3 | Nanay | Then why are you still getting involved? | |
+KEY_4 | Tatay | Because I can't pretend I don't know what I've seen. | |
+KEY_5 | Nanay | And what about us? Have you even thought about what could happen? | |
+KEY_6 | Tatay | I have. Every day. | |
+KEY_7 | Nanay | Then please... don't bring it home. | |
+
+# ---------- Memory fragment 3: the office, and Trauma
+# Tatay hides the document in a secret compartment of his desk and fades; a shadow pours out of it and swallows the screen (story/StoryScenes.office).
+# While Trauma speaks only the MC is seen, alone in an endless dark; its words glitch on screen and its voice is a layered screech (sound trauma_voice).
+VISION_1 | MC | What are you hiding, Tatay? | moving closer to the drawer |
+VISION_2 | Trauma | You should stop! | the shadow has swallowed everything |
+VISION_3 | Trauma | Some things are better left forgotten. | the MC turns toward the voice: nothing |
+VISION_4 | MC | Who... who's there? | |
+CHOICE_STOP | Me | Okay... I'll stop. | choice 1 |
+CHOICE_ON | Me | No. I'm not leaving without knowing. | choice 2 |
+TRAUMA_LIES | Trauma | LIES!! | only after choice 1, once the red eyes are open behind the MC |
+VISION_5 | Trauma | You don't understand what you're asking for. | the red eyes are open behind the MC |
+VISION_6 | MC | What do you want from me? | then the eyes shut, everything goes dark, the static screech, the chase |
+
+# ---------- Memory fragment 4: the chase
+CHASE_APPEAR | Me | Why are you following me?! | the chase begins |
+CHASE_ROUND_2 | Me | What did I do?! | round 2 | CHASE_PLEASE
+CHASE_PLEASE | MC | Please... just leave me alone. | |
+CHASE_ROUND_3 | Trauma | You wanted to remember. | round 3 | CHASE_NOT
+CHASE_NOT | Me | I don't want this! | | CHASE_WHY
+CHASE_WHY | Trauma | Then why do you keep looking? | |
+
+# ---------- The whisper in the final encounter: tips (story/boss/Whisper). The TIP_NOW_ ones are warnings.
+TIP_HIDE | Whisper | ...hide in the dark patches. Sneak to the light on the left, then press E. | stage 1 |
+TIP_NOW_SEEN | Whisper | ...it sees you! Get into the dark! | the viewfinder is on the MC |
+TIP_HIDE_BACK | Whisper | ...you have it. Stay hidden, take it to the ring at its feet and press E. | carrying |
+TIP_PRINTS | Whisper | ...walk only on the glowing prints. Follow them to the light, then press E. | stage 2 |
+TIP_NOW_CRACK | Whisper | ...the floor is breaking! Move! | a crack under the MC |
+TIP_PRINTS_BACK | Whisper | ...the prints go on. Follow them to the ring at its feet and press E. | carrying |
+TIP_PIECES | Whisper | ...it's torn in four. Walk over the blinking piece, one at a time. | stage 3 |
+TIP_NOW_ORDER | Whisper | ...not that one yet. Find the one that blinks. | the wrong piece |
+TIP_NOW_GUST | Whisper | ...wind is coming. See the arrows? Walk against it. | a gust is coming |
+TIP_NOW_PAPER | Whisper | ...paper is coming! Stand between the dotted lines. | the paper wall is coming |
+TIP_PIECES_BACK | Whisper | ...it's whole again. Take it to the ring at its feet and press E. | carrying |
+
+# ---------- After the final encounter
+REVEAL_1 | Me | Is it... over? | the MC creeps closer |
+REVEAL_2 | MC | Why does it look... familiar? | it curls inward, trembling |
+REVEAL_3 | Child | Please... I don't want to see it again. | the silhouette dissolves: under it, the child |
+REVEAL_4 | Me | ...That's me. | the MC freezes; then the last fragment |
+
+# ---------- The glass is put back together (story/GlassScene)
+GLASS_1 | MC | The pieces... they fit together. | the glass puzzle starts |
+GLASS_2 | MC | It's us. All three of us. | the photo is whole again |
+
+# ---------- Final memory: the night
+NIGHT_1 | Tatay | Stay here. | after three knocks at the front door |
+NIGHT_FIG_1 | Figure 1 | You dare talk back?! | a gun is raised |
+NIGHT_FIG_2 | Figure 2 | Do it. We'll just say he fought back. | |
+CALL_1 | Figure 1 | It's done. | on the phone, after the gun and the pocket | CALL_2
+CALL_2 | Figure 1 | He had a gun. He fought back. Write it down that way. | |
+NIGHT_2 | Child | Tatay...? | the child peeks out |
+NIGHT_3 | MC | That gun wasn't his. Neither was what they put in his pocket. | at the end, over black |
+
+# ---------- Ending
+END_1 | Me | Hey... | kneeling by the child |
+END_2 | Child | I was scared. | |
+END_3 | Me | I know. | the embrace |
+END_4 | Child | I didn't want to remember. | |
+END_5 | Me | You don't have to face it alone anymore. | |
+END_6 | Me | It wasn't your fault. | |
+END_7 | Child | Will you remember me? | the child glows |
+END_8 | Me | I won't forget. | |
+DESK_1 | MC | So this is what you were trying to protect. | the document |
+DESK_2 | MC | All this time, I only knew the story they left behind. | the photograph |
+CHOICE_TRUTH | Me | People deserve to know what really happened to him. | choice 1, holding the document |
+CHOICE_KEEP | Me | ...No. Not yet. | choice 2, holding the document |
+DESK_3 | MC | Maybe I can't change what happened. But I can make sure it isn't forgotten. | the truth: before the photo |
+KEEP_1 | MC | You kept this hidden to keep us safe. Maybe I should too. | kept: the document goes back |
+KEEP_2 | MC | At least now, I remember. | kept: the picture shut again |
+LAST_1 | MC | Some memories never leave us. We just learn how to carry them. | by the doorway |

@@ -1,0 +1,101 @@
+package game.ui.views;
+
+import game.items.Inventory;
+import game.items.Items;
+import game.media.Sound;
+import game.puzzle.SafePuzzle;
+import game.puzzle.dots.ClueCase;
+import game.puzzle.dots.Dot;
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
+import java.awt.*;
+import java.awt.event.KeyEvent;
+
+
+
+/**
+ * The office safe. Locked: a steel door with a keypad (click the buttons or type the digits, Backspace deletes,
+ * E / Enter or OK tries the code). Open: the clue case inside, a grey panel of orange and blue dots.
+ */
+public final class SafeView implements View {
+    private static final int W = Screen.PAGE_W;
+    private static final int BX = 190, BY = 68, BW = 24, BH = 17, SX = 28, SY = 21;
+    private static final String[] KEYS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"};
+    private static final Color OUT = Pal.c(0x23262e), ORANGE = Pal.ORANGE, BLUE = Pal.BLUE, INK = Pal.PAGE_INK;
+
+    private final SafePuzzle safe; private final Inventory inv; private final ClueCase clue = new ClueCase();
+    private final StringBuilder entered = new StringBuilder();
+    private final Note note = new Note(); private double shake, t; private boolean done;
+
+    public SafeView(SafePuzzle safe, Inventory inv) { this.safe = safe; this.inv = inv; clue.open(); }
+
+    @Override public boolean done() { return done; }
+    @Override public boolean usesNumberKeys() { return !safe.isOpen(); }
+    private void say(String m) { note.say(m, 2.6); }
+    private static Rectangle button(int i) { return new Rectangle(BX + (i % 3) * SX, BY + (i / 3) * SY, BW, BH); }
+
+    @Override public void update(double dt, Input in) {
+        t += dt; note.tick(dt); if (shake > 0) shake -= dt;
+        if (in.tapBack()) { done = true; return; }
+        if (safe.isOpen()) return;
+        for (int d = 0; d <= 9; d++) if (in.tapped(KeyEvent.VK_0 + d) || in.tapped(KeyEvent.VK_NUMPAD0 + d)) press(d);
+        if (in.tapped(KeyEvent.VK_BACK_SPACE)) erase();
+        if (in.tapAct()) submit();
+        if (in.clicked()) for (int i = 0; i < KEYS.length; i++) if (button(i).contains(in.mx(), in.my())) {
+            if (i == 9) erase();
+            else if (i == 11) submit();
+            else press(KEYS[i].charAt(0) - '0');
+        }
+    }
+    private void press(int d) { if (entered.length() < SafePuzzle.CODE.length()) { entered.append(d); Sound.play("safe_beep"); } }
+    private void erase() { if (entered.length() > 0) { entered.deleteCharAt(entered.length() - 1); Sound.play("safe_beep"); } }
+    private void submit() {
+        if (entered.length() < SafePuzzle.CODE.length()) { Sound.play("safe_wrong"); say("Enter all " + SafePuzzle.CODE.length() + " digits."); return; }
+        if (safe.tryCode(entered.toString())) {
+            inv.remove(Items.CODE_PAPER.id);                       // the paper has done its job
+            Sound.play("safe_unlock");
+            say("Click. The door swings open. Inside is a clue case.");
+        } else { entered.setLength(0); shake = 0.35; Sound.play("safe_wrong"); say("Wrong code. The keypad buzzes."); }
+    }
+
+    @Override public void render(Graphics2D g) {
+        Backdrop.draw(g, Backdrop.OFFICE);
+        g.setFont(Fx.SMALL);
+        if (safe.isOpen()) renderCase(g); else renderDoor(g);
+        note.draw(g, W);
+        Fx.escHint(g, W, 12, INK);
+    }
+
+    private void renderDoor(Graphics2D g) {
+        int ox = shake > 0 ? (int) (Math.sin(t * 60) * 2) : 0;
+        g.translate(ox, 0);
+        Sprites.draw(g, "safe_door", 22, 20);
+        g.translate(-ox, 0);
+        // keypad
+        Sprites.draw(g, "safe_keypad", 182, 22);
+        for (int i = 0; i < SafePuzzle.CODE.length(); i++) {
+            int x = 194 + i * 20;
+            if (i < entered.length()) Fx.textC(g, String.valueOf(entered.charAt(i)), x + 8, 45, Pal.c(0xd5b9aa));
+        }
+        for (int i = 0; i < KEYS.length; i++) {
+            Rectangle r = button(i);
+            Fx.textC(g, KEYS[i], r.x + r.width / 2.0, r.y + 12, Pal.LIGHT);
+        }
+        Fx.text(g, "Type the code", 6, 10, INK);
+    }
+
+    private void renderCase(Graphics2D g) {
+        Sprites.draw(g, "safe_case", 64, 6);
+        int[] cx = {112, 144, 176};
+        for (Dot d : clue.ordered()) {
+            int y = 30 + (int) Math.round((d.getY() - 520) * 120.0 / 316.0);
+            int x = cx[d.getColumn().ordinal()];
+            g.setColor(OUT); g.fillOval(x - 6, y - 6, 12, 12);
+            g.setColor(d.symbol().equals("O") ? ORANGE : BLUE); g.fillOval(x - 5, y - 5, 10, 10);
+            g.setColor(Pal.LIGHT); g.fillRect(x - 3, y - 3, 2, 2);
+        }
+        Fx.text(g, "The clue case", 6, 10, INK);
+    }
+}
