@@ -3,7 +3,9 @@ package game.engine;
 import game.Main;
 import game.media.Sound;
 import game.save.SaveSlots;
+import game.save.Settings;
 import game.ui.Input;
+import game.ui.hud.MenuButton;
 import game.ui.menu.ContentWarning;
 import game.ui.menu.PauseMenu;
 import game.ui.menu.SlotMenu;
@@ -28,10 +30,14 @@ public final class GameFlow {
     private Session session;                   // the game being played
     private PauseMenu pause;                   // up while paused
     private SlotMenu slots;                    // the save slots, over the main menu or the pause menu
+    private boolean overButton;                // the mouse is on the menu button
     private boolean quit;
 
-    /** Starts on the content warning, then the main menu. */
-    public GameFlow() { warning = new ContentWarning(); }
+    /** Starts on the content warning, then the main menu, with the volumes as they were left. */
+    public GameFlow() {
+        Settings.load();
+        warning = new ContentWarning();
+    }
     /** Starts straight in this game. */
     public GameFlow(Session session) { this.session = session; }
 
@@ -48,7 +54,9 @@ public final class GameFlow {
     }
 
     private void updateGame(double dt, Input in) {
-        if (session.canPause() && (in.tappedKey(KeyEvent.VK_P) || in.tapBack() && !session.usesEsc())) {
+        overButton = MenuButton.contains(in.mx(), in.my());
+        boolean asked = in.tappedKey(KeyEvent.VK_P) || in.tapBack() && !session.usesEsc() || in.clicked() && overButton;
+        if (session.canPause() && asked) {
             pause = new PauseMenu();
             Sound.play("prompt_tick");
             in.dropTaps();
@@ -146,5 +154,6 @@ public final class GameFlow {
     public void drawMenus(Graphics2D g) {
         if (slots != null) slots.draw(g);
         else if (pause != null) pause.draw(g);
+        else if (session != null && title == null && session.canPause()) MenuButton.draw(g, overButton);
     }
 }

@@ -74,6 +74,9 @@ public final class Sound {
     private static final Set<String> WANTED = new HashSet<>();          // the loops asked for since the last endFrame()
     private static final Map<String, Long> LAST = new HashMap<>();      // when each one-shot last really played (ms)
     private static final ExecutorService PLAYER = Executors.newSingleThreadExecutor(new DaemonThread());   // one daemon thread opens the one-shots
+    /** The volumes of the settings: MAIN is over everything; MUSIC is the music, EFFECTS the one-shots, BACKGROUND the loops. */
+    public static final int MAIN = 0, MUSIC = 1, EFFECTS = 2, BACKGROUND = 3;
+    private static final double[] VOLUME = {1, 1, 1, 1};
     private static String musicName;
     private static Clip music;
 
@@ -105,6 +108,15 @@ public final class Sound {
         @Override public void update(LineEvent e) { if (e.getType() == LineEvent.Type.STOP) clip.close(); }
     }
 
+    public static synchronized double volume(int channel) { return VOLUME[channel]; }
+
+    /** Sets a channel (0..1); the music and the loops already sounding change at once. */
+    public static synchronized void setVolume(int channel, double v) {
+        VOLUME[channel] = Math.max(0, Math.min(1, v));
+        gain(music, VOLUME[MAIN] * VOLUME[MUSIC]);
+        for (Clip c : LOOPS.values()) gain(c, VOLUME[MAIN] * VOLUME[BACKGROUND]);
+    }
+
     public static void play(String name) { play(name, 1); }
 
     /**
@@ -126,14 +138,15 @@ public final class Sound {
         long now = System.currentTimeMillis();
         Long last = LAST.put(name, now);
         if (QUIET || last != null && now - last < SAME_SOUND_MS) return;
-        PLAYER.execute(new OneShot(take(name), volume));                    // opening a line takes ms: not on the game's thread
+        double heard = volume * VOLUME[MAIN] * VOLUME[EFFECTS];
+        PLAYER.execute(new OneShot(take(name), heard));                     // opening a line takes ms: not on the game's thread
     }
 
     /** Keeps the loop `name` going. Call it every frame while it should sound. */
     public static synchronized void loop(String name) {
         WANTED.add(name);
         if (LOOPS.containsKey(name)) return;
-        LOOPS.put(name, looping(name));
+        LOOPS.put(name, looping(name, VOLUME[MAIN] * VOLUME[BACKGROUND]));
     }
 
     /** Stops every loop that was not asked for since the last call. */
@@ -151,12 +164,12 @@ public final class Sound {
         stop(music);
         musicName = name;
         music = null;
-        if (name != null) music = looping(name);
+        if (name != null) music = looping(name, VOLUME[MAIN] * VOLUME[MUSIC]);
     }
 
     // ---- the inside ----
-    private static Clip looping(String name) {
-        Clip c = open(name, 1, true);
+    private static Clip looping(String name, double volume) {
+        Clip c = open(name, volume, true);
         if (c != null) c.loop(Clip.LOOP_CONTINUOUSLY);
         return c;
     }
@@ -169,14 +182,18 @@ public final class Sound {
         try {
             Clip c = AudioSystem.getClip();
             c.open(d.format(), d.bytes(), 0, d.bytes().length);
-            if (volume < 1 && c.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
-                FloatControl gain = (FloatControl) c.getControl(FloatControl.Type.MASTER_GAIN);
-                gain.setValue((float) Math.max(gain.getMinimum(), 20 * Math.log10(Math.max(volume, 0.0001))));
-            }
+            gain(c, volume);
             return c;
         } catch (Exception | LinkageError e) {
             return null;
         }
+    }
+
+    /** Turns a clip down to `volume` (0..1); nothing for a missing one, or a line with no volume control. */
+    private static void gain(Clip c, double volume) {
+        if (c == null || !c.isControlSupported(FloatControl.Type.MASTER_GAIN)) return;
+        FloatControl gain = (FloatControl) c.getControl(FloatControl.Type.MASTER_GAIN);
+        gain.setValue((float) Math.max(gain.getMinimum(), 20 * Math.log10(Math.max(volume, 0.0001))));
     }
 
     private static synchronized Data data(String name, boolean loop) {   // synchronized: the sound thread reads the cache too

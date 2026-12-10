@@ -10,28 +10,35 @@ import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 
 /**
- * The pause menu (Esc or P while playing): Resume, Save game, Load game, Main menu, Quit game. The game stands still behind it.
+ * The pause menu (Esc, P or the button under the bag while playing): Resume, Save game, Load game, Settings (the volumes), Main
+ * menu, Quit game. The game stands still behind it.
  * Leaving (main menu, quit) has to be picked twice, because whatever was not saved is lost.
  *
- * COMPOSITION: it HAS a MenuList.  ENCAPSULATION: what is waiting to be confirmed and the note are private.
+ * COMPOSITION: it HAS a MenuList, and a SettingsMenu while that is open.
+ * ENCAPSULATION: what is waiting to be confirmed and the note are private.
  */
 public final class PauseMenu {
-    public enum Choice { NONE, RESUME, SAVE, LOAD, MAIN_MENU, QUIT }
+    public enum Choice { NONE, RESUME, SAVE, LOAD, SETTINGS, MAIN_MENU, QUIT }
 
-    private static final String[] OPTIONS = {"RESUME", "SAVE GAME", "LOAD GAME", "MAIN MENU", "QUIT GAME"};
-    private static final Choice[] CHOICES = {Choice.RESUME, Choice.SAVE, Choice.LOAD, Choice.MAIN_MENU, Choice.QUIT};
-    private static final int W = 132, H = 118, X = (Screen.TOTAL_W - W) / 2, Y = (Screen.VIEW_H - H) / 2;
+    private static final String[] OPTIONS = {"RESUME", "SAVE GAME", "LOAD GAME", "SETTINGS", "MAIN MENU", "QUIT GAME"};
+    private static final Choice[] CHOICES = {Choice.RESUME, Choice.SAVE, Choice.LOAD, Choice.SETTINGS, Choice.MAIN_MENU, Choice.QUIT};
+    private static final int W = 132, H = 132, X = (Screen.TOTAL_W - W) / 2, Y = (Screen.VIEW_H - H) / 2;
     private static final int ITEM_Y = Y + 36, ITEM_GAP = 14;
     private static final Color SHADE = new Color(0, 0, 0, 150);
 
     private final MenuList list = new MenuList();
     private int asked = -1;                       // the leaving choice picked once, waiting to be picked again
     private String note;                          // "Saved to slot 1."
+    private SettingsMenu settings;                // up while the volumes are being set
 
     /** Shown under the choices until the next pick. */
     public void note(String text) { note = text; }
 
     public Choice update(Input in) {
+        if (settings != null) {                   // Esc there only comes back here
+            if (settings.update(in)) settings = null;
+            return Choice.NONE;
+        }
         if (in.tapBack() || in.tappedKey(KeyEvent.VK_P)) return Choice.RESUME;
         int picked = list.update(in, rows());
         if (list.selected() != asked) asked = -1;
@@ -40,6 +47,7 @@ public final class PauseMenu {
         boolean leaves = CHOICES[picked] == Choice.MAIN_MENU || CHOICES[picked] == Choice.QUIT;
         if (leaves && asked != picked) { asked = picked; return Choice.NONE; }
         asked = -1;
+        if (CHOICES[picked] == Choice.SETTINGS) { settings = new SettingsMenu(); return Choice.NONE; }
         return CHOICES[picked];
     }
 
@@ -51,6 +59,7 @@ public final class PauseMenu {
 
     public void draw(Graphics2D g) {
         g.setColor(SHADE); g.fillRect(0, 0, Screen.TOTAL_W, Screen.VIEW_H);
+        if (settings != null) { settings.draw(g); return; }
         g.setColor(Pal.GOLD); g.fillRect(X - 1, Y - 1, W + 2, H + 2);
         g.setColor(Pal.DARK); g.fillRect(X, Y, W, H);
         g.setFont(Fx.SMALL);

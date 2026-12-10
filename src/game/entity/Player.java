@@ -13,7 +13,8 @@ import java.awt.image.BufferedImage;
  * POLYMORPHISM: draw() is overridden with the player's own look: the MC sprite sheet (res/images/player/mc.png), always drawn at 1:1;
  * step() is overloaded: a walk (SPEED) or, in the chase, a sprint (SPRINT).
  * DSA: an accumulator per axis (like entity/Shadow's bank) keeps the fraction of a pixel left over each tick, so the speed need
- * not be a whole number of px; a diagonal scales each axis by 1/sqrt(2), so the MC covers the same distance in every direction.
+ * not be a whole number of px; a diagonal scales each axis by 1/sqrt(2), so the MC covers the same distance in every direction,
+ * and is shown with the side walk, whose strides read clearly.
  *
  * The sheet is 4 columns x 4 rows of 16x32 frames. Rows: 0 facing down (south), 1 facing left (west), 2 facing right (east), 3 facing up
  * (north). The 4 columns are the walk cycle; standing still shows IDLE[row]. The 10x10 collision box is unchanged: the sprite is
@@ -56,12 +57,15 @@ public class Player extends Entity {
 
     /**
      * The same, `speed` px a tick (the chase's sprint is SPRINT), the same along a diagonal as straight on. A blocked step tries a
-     * shorter one, so the MC can still hug a wall and fit through a narrow gap.
+     * shorter one, so the MC can still hug a wall and fit through a narrow gap. Pushing diagonally into a wall walks straight
+     * along it at full speed.
      */
     public void step(int dx, int dy, Room room, double speed) {
         if (dx != 0 || dy != 0) walkFrames++; else walkFrames = 0;
-        if (dx != 0) facing = dx > 0 ? Direction.EAST : Direction.WEST;
+        if (dx != 0 && dy != 0 && blocked(dx, 0, room)) dx = 0;      // the wall's axis drops out
+        if (dx != 0 && dy != 0 && blocked(0, dy, room)) dy = 0;
         if (dy != 0) facing = dy > 0 ? Direction.SOUTH : Direction.NORTH;
+        if (dx != 0) facing = dx > 0 ? Direction.EAST : Direction.WEST;   // on a diagonal the side walk wins
         double perAxis = dx != 0 && dy != 0 ? speed * DIAGONAL : speed;
         bankX = dx == 0 ? 0 : bankX + perAxis;               // a released key drops its fraction: no drift on the next press
         bankY = dy == 0 ? 0 : bankY + perAxis;
@@ -69,6 +73,13 @@ public class Player extends Entity {
         bankX -= px; bankY -= py;
         if (!slide(dx, 0, px, room)) bankX = 0;              // against a wall: nothing banked to spend later
         if (!slide(0, dy, py, room)) bankY = 0;
+    }
+
+    /** A wall or furniture is right next to the MC that way. */
+    private boolean blocked(int dx, int dy, Room room) {
+        Rectangle next = getBounds();
+        next.translate(dx, dy);
+        return room.isBlocked(next);
     }
 
     /** Moves up to `px` px along (dx, dy), the longest step that is free; false if it was cut short by a wall. */

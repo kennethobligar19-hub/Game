@@ -43,9 +43,7 @@ VISION_1 | MC | What are you hiding, Tatay? | moving closer to the picture |
 VISION_2 | Trauma | You should stop! | the shadow has swallowed everything |
 VISION_3 | Trauma | Some things are better left forgotten. | the MC turns toward the voice: nothing |
 VISION_4 | MC | Who... who's there? | |
-CHOICE_STOP | Me | Okay... I'll stop. | choice 1 |
-CHOICE_ON | Me | No. I'm not leaving without knowing. | choice 2 |
-TRAUMA_LIES | Trauma | LIES!! | only after choice 1, once the red eyes are open behind the MC |
+CHOICE_ON | Me | No. I'm not leaving without knowing. | the MC answers the voice |
 VISION_5 | Trauma | You don't understand what you're asking for. | the red eyes are open behind the MC |
 VISION_6 | MC | What do you want from me? | then the eyes shut, the static screech, the chase |
 

@@ -204,8 +204,8 @@ public final class StoryScenes {
      * After the node puzzle. The office as a memory: Tatay alone looks around, swings the picture aside, hides a document behind
      * it, turns see-through and fades away. The MC moves closer ("What are you hiding, Tatay?"); the memory glitches, and a shadow
      * pours out from behind the picture and swallows the whole screen. Then only the MC is left, in an endless dark, and Trauma
-     * speaks out of it (its words glitch, its voice is a layered screech). The choice. The room comes back warped, and blood red
-     * eyes open just behind the MC; the room drops away again and Trauma speaks ("LIES!!" first, if the MC said they would stop).
+     * speaks out of it (its words glitch, its voice is a layered screech). The MC will not stop. The room comes back warped, and blood red
+     * eyes open just behind the MC; the room drops away again and Trauma speaks.
      * The eyes shut, everything goes dark; a static screech; a riddle says what to do in the chase, and it begins.
      */
     public static Scene office() {
@@ -239,14 +239,13 @@ public final class StoryScenes {
             .add(new Shot(0.9).face(mc, Direction.SOUTH))                             // the MC turns toward it: nothing is there
             .add(new Shot(0.3).line("VISION_3"))
             .add(new Shot(0.3).face(mc, Direction.EAST).line("VISION_4"))
-            .add(new Shot(0.3).choice("I'll stop.", "CHOICE_STOP", "No way. I need to know.", "CHOICE_ON"))
-            // whatever the answer, the room comes back, warping; and blood red eyes open just behind the MC
+            .add(new Shot(0.3).line("CHOICE_ON"))                                    // the MC will not stop
+            // the room comes back, warping; and blood red eyes open just behind the MC
             .add(new Shot(0.9).inVoid(false).in(FathersOffice.ID, false).face(mc, Direction.SOUTH).dark(0.4).dream(3).shake(1)
                     .sound("memory_glitch", 0.8).music("music/darkening"))
             .add(new Shot(1.3).eyes(mc, true).sound("shadow_appear", 0.8))
             // the room drops away again: the MC and the eyes, and the voice
             .add(new Shot(0.5).inVoid(true).dark(0).dream(2))
-            .add(new Shot(0.3).ifChose(0).line("TRAUMA_LIES").shake(3).flash(0.25))  // only if the MC said they would stop
             .add(new Shot(0.3).line("VISION_5"))
             .add(new Shot(0.3).line("VISION_6"))
             // the eyes shut, and everything goes dark with them
@@ -303,8 +302,6 @@ public final class StoryScenes {
             .add(new Shot(0.9).dark(1));
     }
 
-    /** The night Tatay died, in the child's bedroom: where the child stands by the bed, and where Tatay is, near. */
-    private static final int NIGHT_CHILD_X = 70, NIGHT_CHILD_Y = 84, NIGHT_TATAY_X = 100, NIGHT_TATAY_Y = 92;
     /** The bedroom's own door. */
     private static final int BEDROOM_DOOR_X = 170, BEDROOM_DOOR_Y = 107;
     /** In the living room: the child at their own door (on the west wall), Tatay at the front door, on the open floor by it. */
@@ -315,15 +312,15 @@ public final class StoryScenes {
     private static final int PLANT_X = FRONT_X + 18, PLANT_Y = FRONT_Y;
 
     /**
-     * The night Tatay died, as the child lived it. In the child's room, everything unusually still; three knocks at the front door.
+     * The night Tatay died, as the child lived it. In the child's room Tatay tucks them into bed and hums; three knocks at the front door.
      * Tatay looks toward it, turns to the child ("Stay here.") and goes. From the doorway of their room the child sees it: Tatay at
      * the front door, reasoning with two figures lost in darkness. A gun is raised. One shot: the screen flashes red and goes black.
      * Then one of the figures kneels by him, leaves a gun at his side, slips something into his pocket and phones it in, and both
      * leave. Silence. "Tatay...?" The child comes out and goes to him. No answer. The child cries, and the memory lets go.
      */
     public static Scene finalMemory() {
-        Actor child = Figures.child(NIGHT_CHILD_X, NIGHT_CHILD_Y), tatay = Figures.tatay(NIGHT_TATAY_X, NIGHT_TATAY_Y);
-        child.face(Direction.EAST);
+        Actor child = Figures.child(PILLOW_X, BED_FOOT), tatay = Figures.tatay(66, 52);
+        child.sit(Figures.asleep(Figures.CHILD, 11, BED_FOOT + 11 - PILLOW_TOP));     // in bed, under the blanket
         tatay.face(Direction.WEST);
         Actor peeking = Figures.child(PEEK_X, DOORWAY_Y), there = Figures.tatay(FRONT_X, FRONT_Y);
         Actor one = Figures.stranger(FRONT_X + 22, FRONT_Y + 9), two = Figures.stranger(FRONT_X + 42, FRONT_Y + 11);   // in the open doorway
@@ -333,9 +330,12 @@ public final class StoryScenes {
         one.face(Direction.WEST);
         two.face(Direction.WEST);
         return new Cutscene().part(Part.NIGHT).startingDark(Pictures.NONE).then(ending())
-            // the child's room; Tatay near; everything unusually still
-            .add(new Shot(2.0).in(MCBedroom.ID, true).hidePlayer().cast(child, tatay).dark(0.3).dream(1).loop().music(""))
-            .add(new Shot(2.2).sound("front_knock"))                                 // three knocks, from the front door
+            // the child's room: the child in bed, Tatay leaning over to tuck them in, then humming to them
+            .add(new Shot(1.6).in(MCBedroom.ID, true).hidePlayer().cast(child, tatay).dark(0.15).dream(1).loop().music(""))
+            .add(new Shot(1.6).pose(tatay, Figures.crouch(Figures.TATAY)).sound("bag_putaway", 0.3))    // he tucks the blanket in
+            .add(new Shot(0.5).pose(tatay, null))
+            .add(new Shot(3.4).hum(tatay).loop(HUMMED))
+            .add(new Shot(2.2).hum(null).loop().sound("front_knock").dark(0.3))// three knocks at the front door: the humming stops
             .add(new Shot(0.9).face(tatay, Direction.EAST))                          // he looks toward the door
             .add(new Shot(0.5).face(tatay, Direction.WEST))                          // and turns to the child
             .add(new Shot(0.3).line("NIGHT_1"))
