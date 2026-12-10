@@ -10,9 +10,9 @@ To run from the code instead (Windows): `run.bat` builds the game into `out/` an
 ## Menu, pause and saving
 The game opens on the main menu: **New game**, **Load game**, **Quit**.
 
-Press **Esc** or **P** while playing to pause: **Resume**, **Save game**, **Load game**, **Main menu**, **Quit game**. (If the notebook or a puzzle is open, or you are holding an item, Esc closes that first; P always pauses.)
+Press **Esc** or **P** while playing to pause (not during cutscenes): **Resume**, **Save game**, **Load game**, **Main menu**, **Quit game**. (If the notebook or a puzzle is open, or you are holding an item, Esc closes that first; P always pauses.)
 
-There are **three save slots**. In the house a save keeps your room, your bag and your puzzles as you left them. In a story scene, the chase or the final encounter, loading starts that part again (the final encounter from the stage you were on). The saves are `save1.txt` to `save3.txt` in the game's folder.
+There are **three save slots**. In the house a save keeps your room, your bag and your puzzles as you left them. In the chase, the glass puzzle or the final encounter, loading starts that part again (the final encounter from the stage you were on). The saves are `save1.txt` to `save3.txt` in the game's folder.
 
 **Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F8** the glass puzzle, **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
 

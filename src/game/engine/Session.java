@@ -285,6 +285,9 @@ public final class Session {
     }
 
     // ------------------------------------------------------------------ pause and save
+    /** False while a cutscene plays: it is watched through. Walking about and the parts the player plays can be paused. */
+    public boolean canPause() { return scene == null || scene.playable(); }
+
     /** True when Esc has something to close here (the notebook, a puzzle screen, the held item), so it must not pause. */
     public boolean usesEsc() {
         if (scene != null || controls.active()) return false;

@@ -46,7 +46,7 @@ public final class GameFlow {
     }
 
     private void updateGame(double dt, Input in) {
-        if (in.tappedKey(KeyEvent.VK_P) || in.tapBack() && !session.usesEsc()) {
+        if (session.canPause() && (in.tappedKey(KeyEvent.VK_P) || in.tapBack() && !session.usesEsc())) {
             pause = new PauseMenu();
             Sound.play("prompt_tick");
             in.dropTaps();
