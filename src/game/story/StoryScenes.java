@@ -230,15 +230,15 @@ public final class StoryScenes {
     }
 
     /**
-     * The night the father died, as the child saw it. It begins as the first memory did, in the child's bedroom, with Tatay
-     * humming by the bed. The knock; "Stay here"; and the camera follows him out to the front door, the child creeping after
-     * him. A shadow that is not the MC's rises in the doorway and turns one blue eye on him; the shot, and he falls where he stands.
+     * The night the father died. It begins as the first memory did, in the child's bedroom, with Tatay humming by the bed.
+     * The knock; "Stay here"; the child stays in the bedroom, and the camera follows him out to the front door. A shadow that
+     * is not the MC's rises in the doorway and turns one blue eye on him; the shot, and he falls where he stands.
      */
     public static Scene finalMemory() {
         Actor asleep = Figures.child(PILLOW_X, BED_FOOT), bedside = Figures.tatay(66, 52);
         asleep.sit(Figures.asleep(Figures.CHILD, 11, BED_FOOT + 11 - PILLOW_TOP));
         bedside.face(Direction.WEST);
-        Actor tatay = Figures.tatay(12, 59), child = Figures.child(40, 128), stranger = Figures.stranger(162, 181);
+        Actor tatay = Figures.tatay(12, 59), stranger = Figures.stranger(162, 181);
         stranger.setRise(0);
         return new Cutscene().startingDark(Pictures.NONE).then(ending())
             // the bedroom: Tatay humming by the child's bed
@@ -253,11 +253,10 @@ public final class StoryScenes {
             // out into the living room, to the front door
             .add(new Shot(0.6).in(LivingRoom.ID, true).cast(tatay).follow(tatay).dark(0.25))
             .add(new Shot(0.3).walk(tatay, 155, 176))
-            .add(new Shot(0.3).face(tatay, Direction.SOUTH).cast(tatay, child).walk(child, 112, 150))   // the child has crept after him
-            .add(new Shot(0.6).face(child, Direction.EAST))
+            .add(new Shot(0.9).face(tatay, Direction.SOUTH))                 // he stops at the door
             // the door opens, and he steps aside for whoever it is
             .add(new Shot(1.0).openDoor().sound("door_open").walk(tatay, 126, 176))
-            .add(new Shot(1.0).face(tatay, Direction.EAST).cast(tatay, child, stranger).rise(stranger))
+            .add(new Shot(1.0).face(tatay, Direction.EAST).cast(tatay, stranger).rise(stranger))
             .add(new Shot(0.6))
             .add(new Shot(1.8).face(stranger, Direction.WEST))               // one blue eye turns to him
             .add(new Shot(0.25).fall(tatay).sound("gunshot").flash(0.92).shake(3))

@@ -177,7 +177,7 @@ public final class BossFight {
     private void restartPhase(Player p) {
         hurt.refill(); carrying = false;
         phases[phase].reset();
-        whisper.reset();
+        whisper.hush();
         p.moveTo(START_X, START_Y);
         p.face(game.world.Direction.NORTH);
     }
@@ -221,7 +221,7 @@ public final class BossFight {
             phase++;
             Sound.play("memory_give");
             if (phase >= 3) { restX = bossX(); Sound.play("boss_shrink"); begin(DISSOLVE); }
-            else { phases[phase].reset(); whisper.reset(); Sound.play("boss_stagger"); begin(STAGGER); }
+            else { phases[phase].reset(); whisper.hush(); Sound.play("boss_stagger"); begin(STAGGER); }
             return line;
         }
         return null;
