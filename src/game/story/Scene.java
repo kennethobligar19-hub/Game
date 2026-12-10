@@ -15,6 +15,11 @@ public abstract class Scene {
     /** One tick. */
     public abstract void update(double dt, Stage stage, Input in);
     public abstract boolean done();
+    /** The part of the story this is: what a save made now starts again from. */
+    public abstract Part part();
+    /** How far into that part a save should start (the stage of the final encounter). */
+    public int checkpoint() { return 0; }
+
     /** The scene that follows this one, or null to give the player the house back. */
     public Scene next() { return null; }
 

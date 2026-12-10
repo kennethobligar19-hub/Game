@@ -15,6 +15,7 @@ import game.rooms.TangledRoom;
 import game.story.ChaseScene;
 import game.story.ControlsCard;
 import game.story.GlassScene;
+import game.story.Part;
 import game.story.Scene;
 import game.story.Stage;
 import game.story.Story;
@@ -52,6 +53,8 @@ import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.util.EnumSet;
+import java.util.List;
+import java.util.Properties;
 
 /**
  * Everything that happens while playing: walking, doors, the bag and the puzzles.
@@ -90,6 +93,7 @@ public final class Session {
     private final ControlsCard controls = new ControlsCard();   // all the controls, over the game at the start, until ENTER
     private double clock;
     private final ClueTracker clues = new ClueTracker();      // the riddles that come with new items, noted in the notebook
+    private final Progress progress;          // writes all of this into a save slot, and reads it back
     private String lastPrompt;                // the prompt shown last frame (a tick sounds when one appears)
     private final Stage stage;                // what a scene may act on
     private Story story;                      // the memories the puzzles bring (null: the puzzle house alone)
@@ -100,6 +104,7 @@ public final class Session {
     public Session(World world) {
         this.world = world;
         this.stage = new Stage(world, player, box);
+        this.progress = new Progress(world, player, inv, rules, radio, mirror, water, safe, pegs, delivery, objectives, clues);
         player.face(Direction.NORTH);                                    // the MC has just come in, facing into the room
         controls.show();
     }
@@ -266,13 +271,65 @@ public final class Session {
     private void testingJumps(Input in) {
         Scene to = in.tappedKey(KeyEvent.VK_F8) ? new GlassScene() : in.tappedKey(KeyEvent.VK_F9) ? new ChaseScene() : in.tappedKey(KeyEvent.VK_F10) ? new BossScene()
                 : in.tappedKey(KeyEvent.VK_F11) ? StoryScenes.finalMemory() : in.tappedKey(KeyEvent.VK_F12) ? StoryScenes.ending() : null;
-        if (to == null) return;
+        if (to != null) jumpTo(to);
+    }
+
+    /** Past the house: every door open, every memory seen, and this scene on. */
+    private void jumpTo(Scene to) {
         for (String id : world.roomIds()) for (Door d : world.getRoom(id).getDoors()) d.unlock();
         world.setPast(true);
         story.skipAll();
         controls.hide();
         player.setPose(null);
         scene = to;
+    }
+
+    // ------------------------------------------------------------------ pause and save
+    /** True when Esc has something to close here (the notebook, a puzzle screen, the held item), so it must not pause. */
+    public boolean usesEsc() {
+        if (scene != null || controls.active()) return false;
+        if (panel.notesOpen() || view != null) return true;
+        return inv.selected() != null && !fragmentOnTheWay() && !(talking && !box.idle());
+    }
+
+    /** Where the game is now, as the entries of a save slot (SaveSlots writes them). */
+    public Properties savePoint() {
+        Part part = scene == null ? Part.HOUSE : scene.part();
+        Properties p = new Properties();
+        p.setProperty("part", part.name());
+        p.setProperty("stage", String.valueOf(scene == null ? 0 : scene.checkpoint()));
+        progress.write(p);
+        p.setProperty("fragments.delivered", String.valueOf(part.compareTo(Part.HOUSE) > 0 ? part.fragmentsFound() : fragmentsInBag()));
+        List<String> seen = new java.util.ArrayList<>();
+        for (int i = 0; story != null && i < story.count(); i++) {
+            boolean onNow = scene != null && part == Part.HOUSE && story.latest() == i;   // saved during it: it plays again
+            if (story.played(i) && !onNow) seen.add(String.valueOf(i));
+        }
+        p.setProperty("memories", String.join(",", seen));
+        return p;
+    }
+
+    private int fragmentsInBag() {
+        int n = 0;
+        for (Item it : inv.items()) if (Fragments.indexOf(it.id) >= 0) n++;
+        return n;
+    }
+
+    /** Loads a save into this new game (the story has been started: tellStory). */
+    public void restore(Properties p) {
+        Part part = Part.valueOf(p.getProperty("part"));
+        if (part == Part.INTRO) return;                                 // a new game starts there anyway
+        if (part == Part.HOUSE) {
+            world.setPast(true);
+            controls.hide();
+            player.setPose(null);
+            scene = null;
+            progress.readHouse(p);
+            for (String i : Progress.list(p, "memories")) story.markPlayed(Integer.parseInt(i));
+        } else {
+            jumpTo(part.resume(Integer.parseInt(p.getProperty("stage", "0"))));
+            progress.readLater(p, part);
+        }
     }
 
     /** Free play with no progress: after STUCK_AFTER s the goal line shows the room's next hint, then the wait starts again. */

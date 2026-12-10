@@ -7,6 +7,13 @@ Double-click **`Tuktok.jar`**. Keep it next to the `res/` folder: the art and so
 
 To run from the code instead (Windows): `run.bat` builds the game into `out/` and starts it; `play.bat` starts it at once (run `run.bat` once after any change). After changing the code, `make-jar.bat` builds the jar again.
 
+## Menu, pause and saving
+The game opens on the main menu: **New game**, **Load game**, **Quit**.
+
+Press **Esc** or **P** while playing to pause: **Resume**, **Save game**, **Load game**, **Main menu**, **Quit game**. (If the notebook or a puzzle is open, or you are holding an item, Esc closes that first; P always pauses.)
+
+There are **three save slots**. In the house a save keeps your room, your bag and your puzzles as you left them. In a story scene, the chase or the final encounter, loading starts that part again (the final encounter from the stage you were on). The saves are `save1.txt` to `save3.txt` in the game's folder.
+
 **Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F8** the glass puzzle, **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
 
 ## The story, in order
@@ -18,12 +25,12 @@ To run from the code instead (Windows): `run.bat` builds the game into `out/` an
 6. **The chase:** the house scrambles; three rounds. Hold **Shift** to sprint.
 7. **The final encounter:** three stages, then "Reach out". A whisper near the top of the screen says what to do and warns of danger.
 8. **The glass:** drag the four fragments into the frame (or use **A / D** and **E**).
-9. **The night**, then the **ending**: find the document in Tatay's office and photograph it. ENTER starts again after the title card.
+9. **The night**, then the **ending**: find the document in Tatay's office and photograph it. After the title card, ENTER returns to the main menu.
 
 Every line of dialogue is in `res/script/script.txt`: edit it there and restart the game.
 
 ## Controls
-Arrows / WASD move, **E / Space / Enter** use or go on, **1-5** or click a bag slot to select, **Q** (or **N**) open the notebook, **Left / Right / Tab** turn its pages, **Up / Down** scroll, **Esc** put away, **B** back, **Shift** sprint in the chase.
+Arrows / WASD move, **E / Space / Enter** use or go on, **1-5** or click a bag slot to select, **Q** (or **N**) open the notebook, **Left / Right / Tab** turn its pages, **Up / Down** scroll, **Esc** put away or pause, **P** pause, **B** back, **Shift** sprint in the chase.
 
 ## Files
 ```

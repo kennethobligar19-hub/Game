@@ -113,8 +113,12 @@ public final class BossFight {
     }
 
     /** The MC has come into the boss room. */
-    public void start(Player p) {
-        reset(p);
+    public void start(Player p) { start(p, 0); }
+
+    /** The same, at stage `from` (0 first): the memories before it have already been given back. */
+    public void start(Player p, int from) {
+        phase = Math.max(0, Math.min(from, phases.length - 1));
+        restartPhase(p);
         dark = 1;
         message = Script.Line.plain("Trauma towers over you. Bring its memories back to it.");
         Sound.play("shadow_appear");
@@ -166,12 +170,6 @@ public final class BossFight {
 
     /** Is the whisper helping: while a stage is being laid out or played? */
     private boolean guiding() { return (step == APPEAR || step == FIGHT || step == STAGGER) && phase < phases.length; }
-
-    /** Back to the start of the whole fight. */
-    private void reset(Player p) {
-        phase = 0;
-        restartPhase(p);
-    }
 
     /** The current phase from its beginning, with all the hearts. */
     private void restartPhase(Player p) {

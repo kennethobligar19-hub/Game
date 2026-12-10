@@ -51,6 +51,7 @@ public final class ChaseScene extends Scene {
 
     @Override public boolean done() { return escaped; }
     @Override public Scene next() { return new BossScene(); }
+    @Override public Part part() { return Part.CHASE; }
     @Override public boolean playable() { return true; }
     @Override public boolean showsPlayer() { return !chase.blinkedOut(); }
     @Override public int darkness() { return chase.darkness(); }

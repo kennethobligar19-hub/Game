@@ -1,5 +1,6 @@
 package game;
 
+import game.engine.GameFlow;
 import game.engine.GamePanel;
 import game.engine.Session;
 import game.rooms.Bathroom;
@@ -35,7 +36,7 @@ public class Main {
     private static final class OpenWindow implements Runnable {
         @Override public void run() {
             JFrame frame = new JFrame("TUKTOK");
-            GamePanel panel = new GamePanel(newGame());
+            GamePanel panel = new GamePanel(new GameFlow());      // the main menu comes first
             frame.add(panel);
             frame.pack();
             frame.setResizable(false);

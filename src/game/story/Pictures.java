@@ -90,7 +90,7 @@ final class Pictures {
         g.drawString("THE END", (float) (W / 2.0 - g.getFontMetrics().getStringBounds("THE END", g).getWidth() / 2), 96);
         if (t > 1) {
             g.setFont(Fx.SMALL);
-            Fx.textC(g, "ENTER: play again", W / 2.0, 130, Pal.MID);
+            Fx.textC(g, "ENTER: main menu", W / 2.0, 130, Pal.MID);
         }
     }
 }

@@ -103,6 +103,7 @@ public final class LookAround extends Scene {
     /** A place on the floor next to thing number i (the tests walk there). */
     public Point standBy(int i) { return new Point(things[i].standBy); }
 
+    @Override public Part part() { return Part.INTRO; }
     @Override public boolean playable() { return true; }
     @Override public boolean done() { return done; }
     @Override public Scene next() { return StoryScenes.headache(this, endX, endY); }

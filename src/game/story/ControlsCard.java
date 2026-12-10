@@ -35,7 +35,8 @@ public final class ControlsCard {
             new Row(List.of("W", "A", "S", "D"), "or arrows: walk"),
             new Row(List.of("E"), "or Space, click: look at, use, open"),
             new Row(List.of("1-5"), "or click: hold an item from the bag"),
-            new Row(List.of("Esc"), "put the held item away"),
+            new Row(List.of("Esc"), "put the held item away, or pause"),
+            new Row(List.of("P"), "pause: save and load"),
             new Row(List.of("Q"), "open the notebook"),
             new Row(List.of("Tab"), "turn its pages"));
     private static final Color SHADE = new Color(Pal.DARK.getRed(), Pal.DARK.getGreen(), Pal.DARK.getBlue(), 225);

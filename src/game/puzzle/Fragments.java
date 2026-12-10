@@ -47,6 +47,11 @@ public final class Fragments {
     public int nextNumber() { return ++delivered; }
     /** How many fragments have been numbered (received, or on their way to the bag). */
     public int delivered() { return delivered; }
+    /** Which piece the item with this id is (an index into ITEMS), or -1 when it is not a fragment. */
+    public static int indexOf(String id) {
+        for (int i = 0; i < ITEMS.length; i++) if (ITEMS[i].id.equals(id)) return i;
+        return -1;
+    }
     /** The bag item for the piece from puzzle `idx`, named by its number: "Memory fragment 2 of 4". */
     public static Item item(int idx, int number) { return ITEMS[idx].named(label(number)); }
     /** "Memory fragment 2 of 4". */

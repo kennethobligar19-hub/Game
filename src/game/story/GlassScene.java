@@ -168,6 +168,7 @@ public final class GlassScene extends Scene {
 
     @Override public boolean done() { return wholeFor >= WHOLE_FOR; }
     @Override public Scene next() { return StoryScenes.finalMemory(); }
+    @Override public Part part() { return solved() ? Part.NIGHT : Part.GLASS; }
     @Override public boolean playable() { return true; }
     @Override public boolean showsPlayer() { return false; }
     @Override public boolean fragmentUsed(int k) { return pieces[k].in; }      // piece k is fragment k: they were cut from one pane

@@ -114,6 +114,9 @@ public final class Objectives {
         return o != null && announced.add(roomId) ? o : null;
     }
 
+    /** The rooms the MC has been in (those with an objective). */
+    public Set<String> visited() { return new HashSet<>(announced); }
+
     /** What is true in the game now. The facts reached only ever add up. True if anything new was reached (progress). */
     public boolean learn(Set<Fact> now) { return reached.addAll(now); }
     public boolean reached(Fact f) { return reached.contains(f); }

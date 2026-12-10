@@ -49,6 +49,7 @@ public final class FindDocument extends Scene {
         }
     }
 
+    @Override public Part part() { return Part.DOCUMENT; }
     @Override public boolean playable() { return true; }
     @Override public boolean done() { return done; }
     @Override public Scene next() { return StoryScenes.document(endX, endY); }

@@ -57,7 +57,11 @@ final class FragmentDelivery {
     }
 
     /** A piece a scene gives (the story's own, or a puzzle's coming out of its memory): it flies like the others, and only once. */
-    void give(int piece) { fragments.claim(piece); queue.add(piece); }
+    void give(int piece) {
+        if (fragments.earned(piece)) return;                  // a loaded game already has it
+        fragments.claim(piece);
+        queue.add(piece);
+    }
 
     /** A fragment is waiting to fly or its animation is still playing (the landing flash too). */
     boolean onTheWay() { return !queue.isEmpty() || fx != null; }

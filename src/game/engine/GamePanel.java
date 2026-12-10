@@ -1,6 +1,5 @@
 package game.engine;
 
-import game.Main;
 import game.entity.Player;
 import game.ui.Input;
 import game.ui.Screen;
@@ -26,8 +25,9 @@ import javax.swing.Timer;
 
 /**
  * Runs the game loop and draws ONLY the current room. The window is fixed: the play area (320x192, the Living Room) at 3x,
- * plus the inventory tab (32 wide) on the right. Everything that happens while playing is in Session.
- * Arrows/WASD move, E uses what you are next to, 1-5 or a click picks an item, Q (or N) opens the notebook, B goes back, T changes the route target.
+ * plus the inventory tab (32 wide) on the right. GameFlow says what is up: the main menu or the game, and the pause menu
+ * or the save slots over it. Everything that happens while playing is in Session.
+ * Arrows/WASD move, E uses what you are next to, 1-5 or a click picks an item, Q (or N) opens the notebook, B goes back, T changes the route target, Esc or P pauses.
  */
 @SuppressWarnings({"serial", "this-escape"})
 public class GamePanel extends JPanel {
@@ -36,15 +36,18 @@ public class GamePanel extends JPanel {
     public static final int VIEW_W = Screen.VIEW_W, VIEW_H = Screen.VIEW_H;
 
     private final BufferedImage frame = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);
-    private Session session;                                                                // the game (a new one after "play again")
+    private final GameFlow flow;                                                            // the main menu, the game, the pause menu
     private final NightmareFx fx = new NightmareFx(VIEW_W, VIEW_H);                          // the picture warping like a bad dream
     private final Haze haze = new Haze(VIEW_W, VIEW_H);                                      // eyes that will not focus (a cutscene's blur)
     private final Shatter glass = new Shatter(VIEW_W, VIEW_H);                               // a memory breaking like a mirror
     private final BufferedImage close = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);   // the camera moved in
     private final Input input = new Input();
 
-    public GamePanel(Session session) {
-        this.session = session;
+    /** Straight into this game, with no main menu first. */
+    public GamePanel(Session session) { this(new GameFlow(session)); }
+
+    public GamePanel(GameFlow flow) {
+        this.flow = flow;
         setFocusable(true);
         setFocusTraversalKeysEnabled(false);
         setPreferredSize(new Dimension(Screen.TOTAL_W * SCALE, VIEW_H * SCALE));
@@ -72,8 +75,8 @@ public class GamePanel extends JPanel {
     private final class Tick implements ActionListener {
         @Override public void actionPerformed(ActionEvent e) {
             input.poll();
-            session.update(0.016, input);
-            if (session.restartWanted()) session = Main.newGame();
+            flow.update(0.016, input);
+            if (flow.quit()) System.exit(0);
             fx.tick();
             repaint();
         }
@@ -87,6 +90,15 @@ public class GamePanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         setBackground(Color.BLACK);
+        g2.scale(SCALE, SCALE);
+        if (flow.session() == null) flow.title().draw(g2);
+        else drawGame(g2, flow.session());
+        flow.drawMenus(g2);                                                     // paused, or choosing a save slot
+        g2.scale(1.0 / SCALE, 1.0 / SCALE);
+    }
+
+    /** The room, the people in it and everything on top (g2 is in screen pixels). */
+    private void drawGame(Graphics2D g2, Session session) {
         Room room = session.shownRoom();
         Player player = session.player();
         Graphics2D fg = frame.createGraphics();
@@ -104,7 +116,6 @@ public class GamePanel extends JPanel {
         session.drawThings(fg, feetY, true);                                    // a scene's people in front of the player
         session.drawWorldOverlay(fg);                                           // marker over the thing you can use
         fg.dispose();
-        g2.scale(SCALE, SCALE);
         int sx = session.shakeX(), sy = session.shakeY();                       // a hit or a shot shakes the picture (not the text on top)
         g2.translate(sx, sy);
         double blur = session.blur();
@@ -122,7 +133,6 @@ public class GamePanel extends JPanel {
         if (flash > 0) { g2.setColor(new Color(255, 255, 255, flash)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
         if (dark > 0) { g2.setColor(new Color(0, 0, 0, dark)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
         session.drawOverlay(g2, input);                                         // prompt, messages, puzzle screens, inventory tab
-        g2.scale(1.0 / SCALE, 1.0 / SCALE);
     }
 
     /** The part of the picture round (x, y), enlarged `zoom` times to fill the view; it stops at the picture's edges. */

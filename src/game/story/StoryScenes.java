@@ -31,7 +31,7 @@ public final class StoryScenes {
     public static Scene intro() {
         Actor home = Figures.mc(DOOR_X, DOOR_Y);
         home.face(Direction.NORTH);
-        return new Cutscene().startingDark(Pictures.NONE).then(new LookAround())
+        return new Cutscene().part(Part.INTRO).startingDark(Pictures.NONE).then(new LookAround())
             .add(new Shot(1.4).hidePlayer().cast(home).dark(0).sound("door_open"))
             .add(new Shot(0.3).walk(home, STOP_X, STOP_Y))
             .add(new Shot(0.8).face(home, Direction.SOUTH).line("OPEN_1"))
@@ -63,7 +63,7 @@ public final class StoryScenes {
         asleep.sit(Figures.asleep(Figures.CHILD, 11, BED_FOOT + 11 - PILLOW_TOP));
         tatay.face(Direction.WEST);
         hiding.sit(Figures.crouch(Figures.CHILD));
-        return new Cutscene().takingOver(things, things.dimness(), hurting).withControlsAfter()
+        return new Cutscene().part(Part.INTRO).takingOver(things, things.dimness(), hurting).withControlsAfter()
             .add(new Shot(1.8).sound("headache").line("OPEN_2"))
             .add(new Shot(0.3).walk(hurting, WAKE_X, WAKE_Y).stumble())
             .add(new Shot(0.7).face(hurting, Direction.SOUTH))               // stands beside the chair
@@ -189,7 +189,7 @@ public final class StoryScenes {
         Actor tatay = Figures.tatay(FindDocument.UNDER_X, FindDocument.UNDER_Y), trauma = Figures.trauma(176, 104);
         tatay.face(Direction.NORTH);
         trauma.setRise(0);
-        return new Cutscene().then(new ChaseScene())
+        return new Cutscene().part(Part.OFFICE).then(new ChaseScene())
             .add(new Shot(0.9).dark(1))
             .add(new Shot(1.8).in(FathersOffice.ID, true).hidePlayer().cast(tatay).dark(0.15))
             .add(new Shot(0.8).face(tatay, Direction.WEST))
@@ -216,7 +216,7 @@ public final class StoryScenes {
         Actor shade = new Actor(Figures.SHADE, x - 5, 87), child = Figures.child(x - 5, 87);
         shade.sit(Figures.SHADE);
         child.sit(Figures.crouch(Figures.CHILD));
-        return new Cutscene().then(new GlassScene())             // the four fragments are put back together
+        return new Cutscene().part(Part.REVEAL).then(new GlassScene())             // the four fragments are put back together
             .add(new Shot(2.0).in(TangledRoom.ID, false).cast(shade).dark(0.25).sound("breath_uneven"))
             .add(new Shot(0.5).line("REVEAL_1"))
             .add(new Shot(0.5).line("REVEAL_2"))
@@ -240,7 +240,7 @@ public final class StoryScenes {
         bedside.face(Direction.WEST);
         Actor tatay = Figures.tatay(12, 59), stranger = Figures.stranger(162, 181);
         stranger.setRise(0);
-        return new Cutscene().startingDark(Pictures.NONE).then(ending())
+        return new Cutscene().part(Part.NIGHT).startingDark(Pictures.NONE).then(ending())
             // the bedroom: Tatay humming by the child's bed
             .add(new Shot(1.8).in(MCBedroom.ID, true).hidePlayer().cast(asleep, bedside).hum(bedside).loop(HUMMED).dark(0.15))
             .add(new Shot(3.2))
@@ -273,7 +273,7 @@ public final class StoryScenes {
         Actor child = Figures.child(150, 70), me = Figures.mc(210, 70);
         child.sit(Figures.crouch(Figures.CHILD));
         me.face(Direction.WEST);
-        return new Cutscene().startingDark(Pictures.BLACK).then(new FindDocument())
+        return new Cutscene().part(Part.ENDING).startingDark(Pictures.BLACK).then(new FindDocument())
             // the child
             .add(new Shot(1.5).in(LivingRoom.ID, false).picture(Pictures.NONE).hidePlayer().cast(child, me).dark(0.25).music("music/ending"))
             .add(new Shot(1.8).sound("child_crying"))
@@ -298,7 +298,7 @@ public final class StoryScenes {
     static Scene document(int x, int y) {
         Actor atDesk = Figures.mc(x, y), atDoor = Figures.mc(155, 172);
         atDoor.face(Direction.NORTH);
-        return new Cutscene()
+        return new Cutscene().part(Part.DOCUMENT)
             .add(new Shot(1.5).in(FathersOffice.ID, false).hidePlayer().cast(atDesk).face(atDesk, Direction.NORTH).dark(0.15)
                     .sound("painting_open").music("music/ending"))
             .add(new Shot(1.8).pose(atDesk, Figures.holding(Figures.MC, Figures.PAPER)).sound("paper_read"))

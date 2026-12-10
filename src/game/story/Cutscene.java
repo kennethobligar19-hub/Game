@@ -52,6 +52,7 @@ public class Cutscene extends Scene {
     private int reflection = MirrorMemory.OFF;                       // what the bathroom mirror shows, filling the screen
     private double reflectionTime;
     private Scene next;
+    private Part part = Part.HOUSE;                                  // a memory in the house, unless StoryScenes says
 
     Cutscene add(Shot s) { shots.add(s); return this; }
     /** About `seconds` of the soft taps of someone typing. */
@@ -59,6 +60,7 @@ public class Cutscene extends Scene {
         for (double at = 0; at < seconds; at += TAP) add(new Shot(TAP).sound("prompt_tick"));
         return this;
     }
+    Cutscene part(Part p) { part = p; return this; }
     Cutscene then(Scene s) { next = s; return this; }
     Cutscene withControlsAfter() { thenControls = true; return this; }
     /** Starts in the dark, with this picture up. */
@@ -165,6 +167,7 @@ public class Cutscene extends Scene {
     }
 
     @Override public boolean done() { return done; }
+    @Override public Part part() { return part; }
     @Override public Scene next() { return next; }
     @Override public boolean thenControls() { return thenControls; }
     @Override public boolean restartWanted() { return restart; }

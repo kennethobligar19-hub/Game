@@ -18,6 +18,7 @@ public class Input extends KeyAdapter {
     private double mx = -1, my = -1;
     private boolean pendingClick, clicked, pendingRelease, released, mouseDown;
     private int pendingWheel, wheel;
+    private boolean pendingMoved, moved;
     /** Set by GamePanel: window pixels per virtual-screen pixel (the window shows the game scaled up). */
     public double scale = 1;
     private double ox, oy;
@@ -39,7 +40,7 @@ public class Input extends KeyAdapter {
             if (e.getButton() == MouseEvent.BUTTON1) synchronized (Input.this) { pendingRelease = true; mouseDown = false; }
         }
         @Override public void mouseWheelMoved(MouseWheelEvent e) { synchronized (Input.this) { pendingWheel += e.getWheelRotation(); } }
-        private void move(MouseEvent e) { double x = e.getX() / scale, y = e.getY() / scale; synchronized (Input.this) { mx = x; my = y; } }
+        private void move(MouseEvent e) { double x = e.getX() / scale, y = e.getY() / scale; synchronized (Input.this) { pendingMoved |= x != mx || y != my; mx = x; my = y; } }
     }
 
     @Override public synchronized void keyPressed(KeyEvent e) { if (down.add(e.getKeyCode())) pending.add(e.getKeyCode()); }
@@ -49,6 +50,7 @@ public class Input extends KeyAdapter {
         clicked = pendingClick; pendingClick = false;
         released = pendingRelease; pendingRelease = false;
         wheel = pendingWheel; pendingWheel = 0;
+        moved = pendingMoved; pendingMoved = false;
     }
     public synchronized void clear() { down.clear(); pending.clear(); tapped.clear(); pendingClick = clicked = pendingRelease = released = mouseDown = false; }
     /** Forgets this frame's (and the waiting) taps and clicks but not the keys still held, so a held key does not tap again. */
@@ -57,6 +59,8 @@ public class Input extends KeyAdapter {
     public synchronized boolean tapped(int k) { return tapped.contains(k); }
     public synchronized double mx() { return mx < 0 ? -1 : mx - ox; }
     public synchronized double my() { return my < 0 ? -1 : my - oy; }
+    /** True for a frame in which the pointer moved (so a menu ignores a mouse that is only lying over it). */
+    public synchronized boolean mouseMoved() { return moved; }
     /** True for the single frame in which the left mouse button was pressed. */
     public synchronized boolean clicked() { return clicked; }
     /** True while the left mouse button is held down (for dragging). */

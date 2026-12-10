@@ -31,6 +31,12 @@ public final class WaterPuzzle {
     public boolean keyTaken() { return keyTaken; }
     /** The water appears in the vessels as in the picture and the puzzle begins. */
     public void start() { started = true; System.arraycopy(START, 0, level, 0, 3); }
+    /** A loaded game: the water as it was left. (Once solved it stays solved, wherever the water is poured after.) */
+    public void setLevels(int a, int b, int c, boolean wasSolved) {
+        started = true;
+        level[0] = a; level[1] = b; level[2] = c;
+        solved = wasSolved || a == TARGET;
+    }
     public void takeKey() { if (keyAvailable()) keyTaken = true; }
 
     /** Pours `from` into `to`; returns how many units moved. */

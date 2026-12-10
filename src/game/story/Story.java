@@ -14,6 +14,7 @@ public final class Story {
     private final boolean[] played = new boolean[4];
     private int due = -1;
     private double wait;
+    private int latest = -1;                                      // the memory started last
 
     /**
      * One tick. `solved` says, for each memory, whether what brings it has happened. Returns the scene to start now, or null.
@@ -28,6 +29,7 @@ public final class Story {
         int now = due;
         due = -1;
         played[now] = true;
+        latest = now;
         switch (now) {
             case RADIO:  return StoryScenes.radio();
             case MIRROR: return StoryScenes.mirror();
@@ -38,6 +40,13 @@ public final class Story {
 
     /** A memory is about to start: the player waits, and the glass does not fly yet. */
     public boolean waiting() { return due >= 0; }
+
+    public boolean played(int i) { return played[i]; }
+    /** The memory started last, or -1. */
+    public int latest() { return latest; }
+    /** A loaded game: this memory has been seen. */
+    public void markPlayed(int i) { played[i] = true; }
+    public int count() { return played.length; }
 
     /** For the testing jumps: these memories count as seen. */
     public void skipAll() { for (int i = 0; i < played.length; i++) played[i] = true; due = -1; }

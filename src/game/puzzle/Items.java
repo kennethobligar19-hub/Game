@@ -26,6 +26,13 @@ public final class Items {
     public static final Item SHOES = new Item("shoes", "Shoes", "i_shoes", false,
         "My old black shoes. The mirror showed my feet without them.", MIRROR_WAITS);
 
+    /** The item with this id (a memory fragment too), or null: a save keeps only the ids. */
+    public static Item byId(String id) {
+        for (Item i : new Item[]{CUP, CUP_WATER, CODE_PAPER, HAIR_TIE, ID_CARD, SHOES, OFFICE_KEY}) if (i.id.equals(id)) return i;
+        int piece = Fragments.indexOf(id);
+        return piece < 0 ? null : Fragments.ITEMS[piece];
+    }
+
     public static final Item OFFICE_KEY = new Item("officekey", "Office key", "i_key", false,
         "A small brass key from the pitcher. Select it, then press E on a locked door.",
         "Tatay always kept one door locked. Where we sat together, look up the east wall.");

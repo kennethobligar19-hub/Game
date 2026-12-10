@@ -3,6 +3,7 @@ package game.story.boss;
 import game.Sound;
 import game.entity.Player;
 import game.rooms.TangledRoom;
+import game.story.Part;
 import game.story.Scene;
 import game.story.Script;
 import game.story.Stage;
@@ -20,6 +21,11 @@ public final class BossScene extends Scene {
     private final BossFight boss = new BossFight();
     private Player player;
     private boolean started;
+    private final int from;                     // the stage it starts at
+
+    public BossScene() { this(0); }
+    /** Starts at stage `from` (0 - 2): a loaded game. */
+    public BossScene(int from) { this.from = from; }
 
     @Override
     public void update(double dt, Stage st, Input in) {
@@ -28,7 +34,7 @@ public final class BossScene extends Scene {
             started = true;
             player.setPose(null);
             st.world().enterAt(TangledRoom.ID, player, BossFight.START_X, BossFight.START_Y);
-            boss.start(player);
+            boss.start(player, from);
         }
         boss.update(dt, player, st.world().getCurrent());
         say(st, boss.takeMessage());
@@ -46,6 +52,8 @@ public final class BossScene extends Scene {
 
     @Override public boolean done() { return boss.ended(); }
     @Override public Scene next() { return StoryScenes.reveal(boss.bossX()); }
+    @Override public Part part() { return boss.won() ? Part.REVEAL : Part.BOSS; }
+    @Override public int checkpoint() { return started ? Math.min(boss.phase(), MUSIC.length - 1) : from; }
     @Override public boolean playable() { return true; }
     @Override public boolean showsPlayer() { return !boss.blinkedOut(); }
     @Override public int darkness() { return boss.darkness(); }
