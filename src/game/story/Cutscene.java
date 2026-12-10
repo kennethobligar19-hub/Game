@@ -3,6 +3,7 @@ package game.story;
 import game.Sound;
 import game.entity.Actor;
 import game.ui.Input;
+import game.ui.Screen;
 import game.ui.fx.Fx;
 import game.ui.fx.Pal;
 import game.world.Room;
@@ -48,6 +49,8 @@ public class Cutscene extends Scene {
     private Actor followed;                                          // who the camera is on, or null
     private double zoom = 1;
     private static final double CLOSE = 2, ZOOM_PER_S = 1.4;         // how near the camera gets, and how fast
+    private int reflection = MirrorMemory.OFF;                       // what the bathroom mirror shows, filling the screen
+    private double reflectionTime;
     private Scene next;
 
     Cutscene add(Shot s) { shots.add(s); return this; }
@@ -78,6 +81,7 @@ public class Cutscene extends Scene {
         clock += dt;
         if (shot == null && !advance(st)) return;
         t += dt;
+        reflectionTime += dt;
         pictureTime += dt;
         flash = Math.max(0, flash - dt * 2);
         if (fallen != null) bled += dt;
@@ -154,6 +158,7 @@ public class Cutscene extends Scene {
         if (shot.doorShadow != null) { shadow = shot.doorShadow ? 0 : -1; shadowFor = Math.max(0.1, shot.hold); }
         if (shot.shatter != null) broken = shot.shatter ? 0 : -1;
         if (shot.follows) followed = shot.following;
+        if (shot.reflect >= 0 && shot.reflect != reflection) { reflection = shot.reflect; reflectionTime = 0; }
         if (shot.line != null) st.say(shot.line);
         if (shot.fragment >= 0) fragment = shot.fragment;
         return true;
@@ -299,8 +304,40 @@ public class Cutscene extends Scene {
         }
     }
 
+    private static final double CROSS = 0.45;                        // seconds the mirror takes to fade in or out
+    private int shownReflection = MirrorMemory.OFF, oldReflection;   // the beat last drawn, and the one being left
+    private double shownReflectionTime, oldReflectionTime, crossFrom = -CROSS;
+
+    /** The mirror does not cut in or out: it is cross-faded with the room. */
     @Override
     public void drawScreen(Graphics2D g) {
         Pictures.draw(g, picture, pictureTime);
+        boolean mirror = reflection != MirrorMemory.OFF;
+        if (mirror != (shownReflection != MirrorMemory.OFF)) {       // beats within the mirror are blended by MirrorMemory
+            oldReflection = shownReflection;
+            oldReflectionTime = shownReflectionTime;
+            crossFrom = clock;
+        }
+        shownReflection = reflection;
+        shownReflectionTime = reflectionTime;
+        double k = (clock - crossFrom) / CROSS;
+        if (k >= 1) MirrorMemory.draw(g, reflection, reflectionTime);
+        else if (mirror) layer(g, reflection, reflectionTime, k);
+        else layer(g, oldReflection, oldReflectionTime, 1 - k);
+    }
+
+    /** The mirror, see-through by `alpha`; drawn at the window's own resolution so the writing stays sharp. */
+    private static void layer(Graphics2D g, int beat, double beatTime, double alpha) {
+        double s = Math.max(1, g.getTransform().getScaleX());
+        BufferedImage img = new BufferedImage((int) Math.ceil(Screen.VIEW_W * s), (int) Math.ceil(Screen.VIEW_H * s), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D b = img.createGraphics();
+        b.setRenderingHints(g.getRenderingHints());
+        b.scale(s, s);
+        MirrorMemory.draw(b, beat, beatTime);
+        b.dispose();
+        Graphics2D c = (Graphics2D) g.create();
+        c.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) Math.max(0, Math.min(1, alpha))));
+        c.drawImage(img, 0, 0, Screen.VIEW_W, Screen.VIEW_H, null);
+        c.dispose();
     }
 }

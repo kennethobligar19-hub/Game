@@ -33,6 +33,7 @@ final class WindPhase extends BossPhase {
 
     private final double[] px = new double[PIECES], py = new double[PIECES], rest = new double[PIECES];
     private int held;
+    private double wrong;                       // seconds left of having just touched the wrong piece
     private double nextEvent;
     private int events;
     private int wx, wy;                         // the gust's direction (one of them is 0)
@@ -46,7 +47,7 @@ final class WindPhase extends BossPhase {
     @Override
     void reset() {
         for (int i = 0; i < PIECES; i++) { px[i] = PIECE_HOMES[i][0]; py[i] = PIECE_HOMES[i][1]; rest[i] = 0; }
-        held = 0; nextEvent = FIRST_EVENT; events = 0;
+        held = 0; wrong = 0; nextEvent = FIRST_EVENT; events = 0;
         gustT = -1; sweepT = -1; wx = 0; wy = 0; windAcc = 0;
         rnd = new Random(31);
     }
@@ -69,6 +70,7 @@ final class WindPhase extends BossPhase {
     @Override
     void update(double dt, double clock, Player p, Room room) {
         nextEvent -= dt;
+        wrong = Math.max(0, wrong - dt);
         if (nextEvent <= 0) {
             if (events % 2 == 0) startGust(); else startSweep();
             events++;
@@ -85,6 +87,18 @@ final class WindPhase extends BossPhase {
         if (sweepT >= 0) updateSweep(dt, p);
         for (int i = held; i < PIECES; i++) movePiece(i, dt, clock, p, room);
     }
+
+    @Override
+    String tip(Player p, boolean carrying) {
+        if (sweepT >= 0 && sweepT < SWEEP_WARN) return "TIP_NOW_PAPER";
+        if (gustT >= 0 && gustT < GUST_WARN) return "TIP_NOW_GUST";
+        if (wrong > 0) return "TIP_NOW_ORDER";
+        return carrying ? "TIP_PIECES_BACK" : "TIP_PIECES";
+    }
+
+    /** The arrows of a wind from above, or a paper wall whose gap is high up. */
+    @Override
+    boolean busyAtTop() { return gustT >= 0 && gustT < GUST_WARN && wy > 0 || sweepT >= 0 && sweepGap < 80; }
 
     private void startGust() {
         int d = rnd.nextInt(4);
@@ -145,6 +159,7 @@ final class WindPhase extends BossPhase {
             double ax = px[i] + PW / 2.0 - b.getCenterX(), ay = py[i] + PW / 2.0 - b.getCenterY(), a = Math.max(1, Math.hypot(ax, ay));
             for (int k = (int) FLEE; k > 0; k -= 4) if (moveTo(i, px[i] + ax / a * k, py[i] + ay / a * k, room)) break;
             rest[i] = FLEE_REST;
+            wrong = 1;
             Sound.play("boss_paper");
         }
     }

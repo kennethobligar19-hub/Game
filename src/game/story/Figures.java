@@ -52,7 +52,7 @@ final class Figures {
     }
 
     /** The child's walk sheet: every frame of the MC's, about three quarters of the height, standing on the same line. */
-    private static BufferedImage child(BufferedImage sheet) {
+    static BufferedImage child(BufferedImage sheet) {
         BufferedImage out = new BufferedImage(sheet.getWidth(), sheet.getHeight(), BufferedImage.TYPE_INT_ARGB);
         int w = 14, h = 23;
         for (int fy = 0; fy + FH <= sheet.getHeight(); fy += FH) {

@@ -47,6 +47,7 @@ final class Shot {
     Actor following;                   // the camera moves in on them and goes where they go (null with follows = the whole room again)
     boolean follows;
     Boolean shatter;                   // the picture is struck and breaks like a mirror (true), or is whole again (false); null = unchanged
+    int reflect = -1;                  // a MirrorMemory beat filling the screen (MirrorMemory.OFF = the mirror is gone), or -1 = unchanged
     Boolean door;                      // the front door stands open (true) or is shut again (false); null = unchanged
     boolean showPlayer, hidePlayer;
     Direction playerFacing;            // the way the player turns as this shot starts, or null
@@ -66,6 +67,7 @@ final class Shot {
     Shot doorShadow(boolean on) { doorShadow = on; return this; }
     Shot shatter(boolean on) { shatter = on; return this; }
     Shot follow(Actor a) { following = a; follows = true; return this; }
+    Shot reflect(int beat) { reflect = beat; return this; }
     Shot line(String id) { line = id; return this; }
     Shot prompt(String p) { prompt = p; return this; }
     Shot music(String m) { music = m; return this; }

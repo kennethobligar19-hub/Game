@@ -2,7 +2,6 @@ package game.story;
 
 import game.entity.Actor;
 import game.puzzle.Fragments;
-import game.rooms.Bathroom;
 import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
@@ -142,25 +141,30 @@ public final class StoryScenes {
             .add(new Shot(0.3).picture(Pictures.NONE).in(MCBedroom.ID, false).showPlayer().dream(0).dark(0));
     }
 
-    /** The bathroom mirror brings back another moment: the hair being tied, the phone, the father leaving. */
+    /**
+     * The bathroom mirror, once it has all three of the MC's things back: the reflection moves as the MC does, then shows another
+     * day (MirrorMemory draws it in the glass). The child's hair is tied, a message comes, the father leaves. The glass twists,
+     * gives up its piece of the memory, and keeps a riddle that points to the kitchen table.
+     */
     public static Scene mirror() {
-        Actor child = Figures.child(62, 60), tatay = Figures.tatay(77, 60);
-        child.face(Direction.NORTH);
-        tatay.face(Direction.WEST);
         return new Cutscene()
             .add(new Shot(0.9).dark(1))
-            .add(new Shot(1.8).in(Bathroom.ID, true).hidePlayer().cast(child, tatay).dark(0.1))
-            .add(new Shot(0.5).line("MIRROR_1"))
-            .add(new Shot(1.5))
-            .add(new Shot(2.6).face(tatay, Direction.SOUTH).sound("phone_ring"))
-            .add(new Shot(0.5).line("MIRROR_2").face(tatay, Direction.WEST))
-            .add(new Shot(0.5).line("MIRROR_3").face(child, Direction.EAST))
-            .add(new Shot(1.2))
+            .add(new Shot(2.6).reflect(MirrorMemory.SELF).dark(0))
+            .add(new Shot(1.2).reflect(MirrorMemory.CHANGING).sound("memory_glitch", 0.6))
+            .add(new Shot(2.0).reflect(MirrorMemory.HAIR_DOWN))                          // hair down, the tie in Tatay's hand
+            .add(new Shot(2.8).reflect(MirrorMemory.TYING).line("MIRROR_1"))
+            .add(new Shot(2.0).reflect(MirrorMemory.TIED).sound("item_pickup", 0.5))    // done, and he smiles
+            .add(new Shot(1.4).reflect(MirrorMemory.MESSAGE).sound("message_ping"))
+            .add(new Shot(2.4).reflect(MirrorMemory.TURNED))                             // turned aside, getting his phone
+            .add(new Shot(0.5).reflect(MirrorMemory.TELLING).line("MIRROR_2"))
+            .add(new Shot(0.5).line("MIRROR_3"))
+            .add(new Shot(1.2))                                                          // he hesitates
             .add(new Shot(0.5).line("MIRROR_4"))
-            .add(new Shot(0.3).walk(tatay, 12, 79))                           // out by the bathroom door
-            .add(new Shot(1.8).cast(child).face(child, Direction.WEST).sound("memory_glitch").dream(2))
-            .add(new Shot(1.0).dark(1))
-            .add(new Shot(1.0).in(Bathroom.ID, false).cast().showPlayer().dream(0).dark(0));
+            .add(new Shot(2.6).reflect(MirrorMemory.LEAVING).sound("door_close", 0.6))
+            .add(new Shot(MirrorMemory.TWIST).reflect(MirrorMemory.TWISTING).sound("memory_glitch", 0.7))
+            .add(new Shot(5.5).reflect(MirrorMemory.MISTED).fragment(Fragments.MIRROR))  // the piece comes out and flies to the bag
+            .add(new Shot(2.0).reflect(MirrorMemory.RIDDLE).prompt("Continue"))
+            .add(new Shot(0.6).reflect(MirrorMemory.OFF));
     }
 
     /** After the key: the parents argue in the kitchen, and the child watches from the doorway. */

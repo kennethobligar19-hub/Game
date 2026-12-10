@@ -83,6 +83,13 @@ final class FloorPhase extends BossPhase {
         for (int i = reached; i < SAFE_PATH.length; i++) if (SAFE_PATH[i][0] == c && SAFE_PATH[i][1] == r) reached = i;
     }
 
+    @Override
+    String tip(Player p, boolean carrying) {
+        int c = col(p), r = row(p);
+        if (inside(c, r) && crack[c][r] > 0) return "TIP_NOW_CRACK";
+        return carrying ? "TIP_PRINTS_BACK" : "TIP_PRINTS";
+    }
+
     /** A knock: the 3x3 tiles around the MC crack, and SCATTER more anywhere. The path never cracks. */
     private void knock(Player p) {
         Sound.play(KNOCK_SOUNDS[knocks % KNOCK_SOUNDS.length]);

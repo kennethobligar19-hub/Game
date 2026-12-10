@@ -1,6 +1,6 @@
 # TUKTOK: every line of dialogue, from the team's SCRIPTS document.
 # One line per row:   ID | Speaker | Line | When | Next
-#   Speaker: MC (the MC's thought: no name), Me (the MC speaking aloud), Child, Tatay, Nanay, Trauma
+#   Speaker: MC (the MC's thought: no name), Me (the MC speaking aloud), Child, Tatay, Nanay, Trauma, Whisper
 #   Next:    the ID of the line that follows on its own (empty = the beat ends here)
 
 # ---------- Introduction
@@ -25,7 +25,7 @@ RADIO_2 | MC | Tatay hummed it every night, until I fell asleep. | by the child'
 
 # ---------- Memory fragment 2: the mirror
 MIRROR_1 | Tatay | Hold still. Almost done. | tying the child's hair |
-MIRROR_2 | Tatay | I have to go for a while. | after the phone rings |
+MIRROR_2 | Tatay | I have to go for a while. | after the message arrives |
 MIRROR_3 | Child | Where are you going? | |
 MIRROR_4 | Tatay | Just stay here with your mother, okay? | before he leaves |
 
@@ -53,6 +53,19 @@ CHASE_PLEASE | MC | Please... just leave me alone. | |
 CHASE_ROUND_3 | Trauma | You wanted to remember. | round 3 | CHASE_NOT
 CHASE_NOT | Me | I don't want this! | | CHASE_WHY
 CHASE_WHY | Trauma | Then why do you keep looking? | |
+
+# ---------- The whisper in the final encounter: tips (story/boss/Whisper). The TIP_NOW_ ones are warnings.
+TIP_HIDE | Whisper | ...hide in the dark patches. Sneak to the light on the left, then press E. | stage 1 |
+TIP_NOW_SEEN | Whisper | ...it sees you! Get into the dark! | the viewfinder is on the MC |
+TIP_HIDE_BACK | Whisper | ...you have it. Stay hidden, take it to the ring at its feet and press E. | carrying |
+TIP_PRINTS | Whisper | ...walk only on the glowing prints. Follow them to the light, then press E. | stage 2 |
+TIP_NOW_CRACK | Whisper | ...the floor is breaking! Move! | a crack under the MC |
+TIP_PRINTS_BACK | Whisper | ...the prints go on. Follow them to the ring at its feet and press E. | carrying |
+TIP_PIECES | Whisper | ...it's torn in four. Walk over the blinking piece, one at a time. | stage 3 |
+TIP_NOW_ORDER | Whisper | ...not that one yet. Find the one that blinks. | the wrong piece |
+TIP_NOW_GUST | Whisper | ...wind is coming. See the arrows? Walk against it. | a gust is coming |
+TIP_NOW_PAPER | Whisper | ...paper is coming! Stand between the dotted lines. | the paper wall is coming |
+TIP_PIECES_BACK | Whisper | ...it's whole again. Take it to the ring at its feet and press E. | carrying |
 
 # ---------- After the final encounter
 REVEAL_1 | Me | Is it... over? | Trauma has shrunk |

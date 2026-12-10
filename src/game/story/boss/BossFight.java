@@ -23,8 +23,9 @@ import java.awt.image.BufferedImage;
  * The first two lights are picked up with E; with a memory over the MC's head, E at the glowing spot in front of Trauma gives
  * it back. After the third it stops raging and slowly shrinks to the size of the MC (BossScene then plays the reveal).
  * 3 hearts (ui/hud/Hurt). A hit costs one and drops what the MC carries; no hearts left: the stage starts again.
+ * All the way through, a Whisper says what to do and warns of what is coming.
  *
- * COMPOSITION: BossFight HAS a Hurt and its three BossPhases; POLYMORPHISM: it updates and draws the current one as a BossPhase.
+ * COMPOSITION: BossFight HAS a Hurt, a Whisper and its three BossPhases; POLYMORPHISM: it updates and draws the current one as a BossPhase.
  * BossScene calls start(), update() every tick, use() on E, and draws with draw() and drawHud().
  */
 public final class BossFight {
@@ -56,12 +57,14 @@ public final class BossFight {
     private double t, clock, dark;
     private int phase;
     private final Hurt hurt = new Hurt(HEARTS);    // the hearts, and the shake / flash / blink of a hit
+    private final Whisper whisper = new Whisper();
     private final CameraPhase camera = new CameraPhase(this);
     private final FloorPhase floor = new FloorPhase(this);
     private final WindPhase wind = new WindPhase(this);
     private final BossPhase[] phases = {camera, floor, wind};
     private boolean carrying;
     private int carryTick;
+    private boolean mcAtTop;                       // the MC is up where the whisper usually is
     private Script.Line message;
     private int restX = 160;                       // where it stands once it is beaten (it stops drifting)
 
@@ -83,6 +86,8 @@ public final class BossFight {
     public int giveY() { return BOSS_FEET + 16; }
 
     // test hooks (read only): the state of each phase
+    /** The ID of the tip being whispered, or null. */
+    public String whisper() { return whisper.id(); }
     /** Phase 1: how full the camera's flash is, 0 - 1. */
     public double cameraCharge() { return camera.charge(); }
     /** Phase 1: is the MC hidden in a dark patch? */
@@ -155,7 +160,12 @@ public final class BossFight {
             default:
                 break;
         }
+        mcAtTop = p.getBounds().y < 70;
+        if (guiding()) whisper.tick(dt, phases[phase].tip(p, carrying));
     }
+
+    /** Is the whisper helping: while a stage is being laid out or played? */
+    private boolean guiding() { return (step == APPEAR || step == FIGHT || step == STAGGER) && phase < phases.length; }
 
     /** Back to the start of the whole fight. */
     private void reset(Player p) {
@@ -167,6 +177,7 @@ public final class BossFight {
     private void restartPhase(Player p) {
         hurt.refill(); carrying = false;
         phases[phase].reset();
+        whisper.reset();
         p.moveTo(START_X, START_Y);
         p.face(game.world.Direction.NORTH);
     }
@@ -210,7 +221,7 @@ public final class BossFight {
             phase++;
             Sound.play("memory_give");
             if (phase >= 3) { restX = bossX(); Sound.play("boss_shrink"); begin(DISSOLVE); }
-            else { phases[phase].reset(); Sound.play("boss_stagger"); begin(STAGGER); }
+            else { phases[phase].reset(); whisper.reset(); Sound.play("boss_stagger"); begin(STAGGER); }
             return line;
         }
         return null;
@@ -303,10 +314,11 @@ public final class BossFight {
         }
     }
 
-    /** The hearts, in SCREEN coordinates (top left, under the room line). */
+    /** The hearts (top left, under the room line) and the whisper, in SCREEN coordinates. */
     public void drawHud(Graphics2D g) {
         if (!active() || step == END) return;
         hurt.drawHearts(g, 6, 14);
+        if (guiding()) whisper.draw(g, mcAtTop || phases[phase].busyAtTop());
     }
 
     /** A dotted ring on the floor (the give spot). */

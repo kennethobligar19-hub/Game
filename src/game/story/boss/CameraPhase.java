@@ -84,6 +84,12 @@ final class CameraPhase extends BossPhase {
         }
     }
 
+    @Override
+    String tip(Player p, boolean carrying) {
+        if (charge > 0.15) return "TIP_NOW_SEEN";
+        return carrying ? "TIP_HIDE_BACK" : "TIP_HIDE";
+    }
+
     private Rectangle frame() { return new Rectangle((int) Math.round(fx - FW / 2.0), (int) Math.round(fy - FH / 2.0), FW, FH); }
 
     /** The dark patches: a dense dither of the darkest colour. */

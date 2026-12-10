@@ -12,11 +12,11 @@ To run from the code instead (Windows): `run.bat` builds the game into `out/` an
 ## The story, in order
 1. **Introduction:** the MC passes out in an armchair: three knocks, blurred memories and a gunshot, then wakes in the same chair, in the past.
 2. **Radio** (bedroom): Tatay humming a lullaby. The memory breaks like a mirror and leaves a riddle.
-3. **Mirror** (bathroom): Tatay ties the child's hair, then the phone rings.
+3. **Mirror** (bathroom): seen in the glass, Tatay ties the child's hair, a message arrives and Tatay leaves. The mirror leaves a riddle.
 4. **The key** (kitchen water puzzle): Nanay and Tatay argue.
 5. **Nodes** (Tatay's office): the hidden document, and Trauma, who asks the MC to stop.
 6. **The chase:** the house scrambles; three rounds. Hold **Shift** to sprint.
-7. **The final encounter:** three stages, then "Reach out".
+7. **The final encounter:** three stages, then "Reach out". A whisper near the top of the screen says what to do and warns of danger.
 8. **The glass:** drag the four fragments into the frame (or use **A / D** and **E**).
 9. **The night**, then the **ending**: find the document in Tatay's office and photograph it. ENTER starts again after the title card.
 

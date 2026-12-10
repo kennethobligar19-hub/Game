@@ -23,6 +23,12 @@ abstract class BossPhase {
     /** One tick of the fight (FIGHT only). `clock` is the fight's running time, for wandering and blinking. */
     abstract void update(double dt, double clock, Player p, Room room);
 
+    /** What the whisper should say right now (a script ID): a warning if something is about to hurt, else what to do next. */
+    abstract String tip(Player p, boolean carrying);
+
+    /** Is something near the top of the screen that has to be seen now? The whisper then moves lower. */
+    boolean busyAtTop() { return false; }
+
     /** Drawn on the floor, under everyone (ROOM coordinates). */
     void drawUnder(Graphics2D g, double clock) { }
 
