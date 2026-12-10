@@ -126,6 +126,13 @@ public final class Session {
     public int shakeX() { return scene == null ? 0 : scene.shakeX(); }
     public int shakeY() { return scene == null ? 0 : scene.shakeY(); }
     public int dream() { return scene == null ? 0 : scene.dream(); }
+    /** How blurred the picture is, 0..1 (a cutscene's eyes that will not focus). */
+    public double blur() { return scene == null ? 0 : scene.blur(); }
+    /** Seconds since a cutscene's picture began to break like a mirror, or -1. */
+    public double shatter() { return scene == null ? -1 : scene.shatter(); }
+    /** How close a cutscene's camera is (1: the whole picture), and the place in the room it is on. */
+    public double zoom() { return scene == null ? 1 : scene.zoom(); }
+    public java.awt.Point focus() { return scene == null ? null : scene.focus(); }
     /** The room on screen is in the faded Past, so the dream atmosphere lies over it. */
     public boolean pastAura() { return shownRoom().faded(); }
 
@@ -419,8 +426,9 @@ public final class Session {
         long now = System.currentTimeMillis();
         for (Hotspot p : world.getCurrent().getHotspots()) {            // a shadow over a spot (the kitchen table) lies over its props
             Rectangle a = p.getShadow();
-            double fade = a != null && rules.hasShadow(p.getId()) ? ShadowVeil.fade(rules.shadowLiftedAt(p.getId()), now) : 0;
-            if (fade > 0) ShadowVeil.over(g, a, now / 1000.0, fade);
+            if (a == null || !rules.hasShadow(p.getId())) continue;
+            double scream = ShadowVeil.progress(rules.shadowLiftedAt(p.getId()), now);   // 0 while it holds; once driven off it screams and is gone
+            if (scream < 1) ShadowVeil.over(g, a, now / 1000.0, scream);
         }
         for (Hotspot p : world.getCurrent().getHotspots()) {
             if (!p.isPickup() || !rules.available(p.getId())) continue;

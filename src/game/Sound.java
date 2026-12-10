@@ -50,7 +50,7 @@ public final class Sound {
     private static final Map<String, Double> MIX = Map.ofEntries(
         Map.entry("music/past", 5.0), Map.entry("music/ending", 6.0),
         Map.entry("music/boss", -6.0), Map.entry("music/boss_2", -6.0), Map.entry("music/boss_3", -6.0),
-        Map.entry("gunshot", 14.0), Map.entry("front_knock", 6.0),
+        Map.entry("gunshot", 14.0), Map.entry("front_knock", 6.0), Map.entry("knock", 6.0), Map.entry("lullaby_hum", -12.0),
         Map.entry("radio_static", 12.0), Map.entry("radio_crackle", -11.0), Map.entry("radio_dial", 6.0), Map.entry("radio_music", 6.0));
     /** Sounds heard over and over have a few takes (tools/MakeSounds makes the extra ones by changing the pitch). */
     private static final String[] WALK_SOUNDS = {"step_wood", "step_wood_2", "step_wood_3"};

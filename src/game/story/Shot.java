@@ -12,11 +12,10 @@ import java.util.List;
  * ENCAPSULATION: only the story package reads or writes it; a Cutscene plays it.
  */
 final class Shot {
-    /** What the MC's own body does during a shot. */
-    static final int KEEP = 0, LIE = 1, STAND_UP = 2, UPRIGHT = 3, COLLAPSE = 4;
-
     final double hold;
     final List<String> sounds = new ArrayList<>();
+    final List<Double> volumes = new ArrayList<>();   // one per sound, 0..1
+    String[] loops;                    // the looping sounds from now on (none = silence); null = unchanged
     String line;                       // the script ID shown as the shot starts
     String prompt;                     // waits for E, with this word on screen
     String music;                      // "" = silence, null = unchanged
@@ -24,6 +23,8 @@ final class Shot {
     double dark = -1;                  // the darkness this shot fades to, 0..1, or -1 = unchanged
     int dream = -1, shake = 0;
     double flash = 0;                  // a white flash as it starts, 0..1
+    double blur = -1;                  // how blurred the eyes are, 0..1, eased to over the shot; -1 = unchanged
+    double flicker = 0;                // for this many seconds the picture keeps cutting to black, as eyes that cannot stay open
     String roomId;                     // the room shown from now on
     boolean memory;                    // ... as a memory of it (tidy, in full colour)
     Boolean house;                     // the whole house is in the Past (true) or the Present (false) from now on; null = unchanged
@@ -36,16 +37,35 @@ final class Shot {
     boolean sparkle;                   // ... with the light
     Actor rising;                      // comes up out of the floor over the shot
     Actor falling;                     // drops where they stand as the shot starts, and the blood spreads under them
+    Actor humming;                     // music notes float up from them from now on (null with hums = nobody)
+    boolean hums;
+    Actor warping;                     // seen through a bad memory: dark, smeared, its rows sliding (null with warps = nobody)
+    boolean warps;
+    Actor trembling;                   // shakes on the spot from now on (null with trembles = nobody)
+    boolean trembles;
+    Boolean doorShadow;                // a shadow falls across the bedroom doorway over the shot (true) or is gone (false); null = unchanged
+    Actor following;                   // the camera moves in on them and goes where they go (null with follows = the whole room again)
+    boolean follows;
+    Boolean shatter;                   // the picture is struck and breaks like a mirror (true), or is whole again (false); null = unchanged
     Boolean door;                      // the front door stands open (true) or is shut again (false); null = unchanged
-    int body = KEEP;
     boolean showPlayer, hidePlayer;
+    Direction playerFacing;            // the way the player turns as this shot starts, or null
     int fragment = -1;
-    String[] options, replies;         // a choice: what the buttons say, and the line each leads to
     boolean theEnd;                    // the last shot: waits for ENTER, then the game starts again
 
     Shot(double hold) { this.hold = hold; }
 
-    Shot sound(String s) { sounds.add(s); return this; }
+    Shot sound(String s) { return sound(s, 1); }
+    Shot sound(String s, double volume) { sounds.add(s); volumes.add(volume); return this; }
+    Shot loop(String... names) { loops = names; return this; }
+    Shot blur(double b) { blur = b; return this; }
+    Shot flicker(double seconds) { flicker = seconds; return this; }
+    Shot hum(Actor a) { humming = a; hums = true; return this; }
+    Shot warp(Actor a) { warping = a; warps = true; return this; }
+    Shot tremble(Actor a) { trembling = a; trembles = true; return this; }
+    Shot doorShadow(boolean on) { doorShadow = on; return this; }
+    Shot shatter(boolean on) { shatter = on; return this; }
+    Shot follow(Actor a) { following = a; follows = true; return this; }
     Shot line(String id) { line = id; return this; }
     Shot prompt(String p) { prompt = p; return this; }
     Shot music(String m) { music = m; return this; }
@@ -66,16 +86,10 @@ final class Shot {
     Shot fall(Actor a) { falling = a; return this; }
     Shot openDoor() { door = true; return this; }
     Shot shutDoor() { door = false; return this; }
-    Shot lie() { body = LIE; return this; }
-    Shot standUp() { body = STAND_UP; return this; }
-    Shot upright() { body = UPRIGHT; return this; }
-    Shot collapse() { body = COLLAPSE; return this; }
     Shot stumble() { stumbling = true; return this; }
     Shot showPlayer() { showPlayer = true; return this; }
+    Shot facePlayer(Direction d) { playerFacing = d; return this; }
     Shot hidePlayer() { hidePlayer = true; return this; }
     Shot fragment(int index) { fragment = index; return this; }
-    Shot choice(String first, String firstReply, String second, String secondReply) {
-        options = new String[]{first, second}; replies = new String[]{firstReply, secondReply}; return this;
-    }
     Shot theEnd() { theEnd = true; return this; }
 }

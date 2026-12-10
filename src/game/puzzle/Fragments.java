@@ -63,4 +63,6 @@ public final class Fragments {
         return out;
     }
     public boolean earned(int i) { return earned[i]; }
+    /** A scene hands this piece over itself, so newlyEarned() must not send it again. */
+    public void claim(int i) { earned[i] = true; }
 }

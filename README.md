@@ -1,6 +1,6 @@
 # TUKTOK (Knock Knock): Fragments of the Forgotten
 
-A pixel-art story and puzzle game in Java (Swing). The MC wakes on the floor of an old house that feels familiar, solves its puzzles, and gets back the memories of a father whose life was reduced to one accusation.
+A pixel-art story and puzzle game in Java (Swing). The MC wakes in an armchair in an old house that feels familiar, solves its puzzles, and gets back the memories of a father whose life was reduced to one accusation.
 
 ## Run
 Double-click **`Tuktok.jar`**. Keep it next to the `res/` folder: the art and sounds are loaded from there. You need Java 25 or newer.
@@ -10,15 +10,15 @@ To run from the code instead (Windows): `run.bat` builds the game into `out/` an
 **Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F8** the glass puzzle, **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
 
 ## The story, in order
-1. **Introduction:** knocks in the dark, three flashes of memory, a gunshot. The MC wakes on the living room floor.
-2. **Radio** (bedroom): a lullaby, and someone humming along.
+1. **Introduction:** the MC passes out in an armchair: three knocks, blurred memories and a gunshot, then wakes in the same chair, in the past.
+2. **Radio** (bedroom): Tatay humming a lullaby. The memory breaks like a mirror and leaves a riddle.
 3. **Mirror** (bathroom): Tatay ties the child's hair, then the phone rings.
 4. **The key** (kitchen water puzzle): Nanay and Tatay argue.
 5. **Nodes** (Tatay's office): the hidden document, and Trauma, who asks the MC to stop.
 6. **The chase:** the house scrambles; three rounds. Hold **Shift** to sprint.
 7. **The final encounter:** three stages, then "Reach out".
 8. **The glass:** drag the four fragments into the frame (or use **A / D** and **E**).
-9. **The night**, the **ending**, and the title card. ENTER starts again.
+9. **The night**, then the **ending**: find the document in Tatay's office and photograph it. ENTER starts again after the title card.
 
 Every line of dialogue is in `res/script/script.txt`: edit it there and restart the game.
 

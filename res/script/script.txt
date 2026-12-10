@@ -14,13 +14,14 @@ LOOK_RADIO_2 | MC | Someone used to hum along to it... | |
 LOOK_TIE | MC | A little blue hair tie. I think it was mine. | looking at the hair tie | LOOK_TIE_2
 LOOK_TIE_2 | MC | "Hold still," someone used to say. | |
 OPEN_2 | MC | Ngh... my head... | the headache, after the third thing |
-INTRO_1 | MC | Where... am I? | intro, memory flash 1 |
-INTRO_2 | MC | I know that voice... | intro, memory flash 2 |
-WAKE_1 | MC | That sound again... | waking on the floor |
+INTRO_1 | MC | Where... am I? | intro, after the 1st knock: standing in the Past living room |
+INTRO_2 | MC | I know that tone... | intro, memory flash 2: the lullaby |
+WAKE_1 | MC | That sound again... | waking in the armchair |
 WAKE_2 | MC | Why does this place feel so familiar? | looking around |
 
 # ---------- Memory fragment 1: the radio
 RADIO_1 | MC | Wait... I know this song. | the lullaby begins |
+RADIO_2 | MC | Tatay hummed it every night, until I fell asleep. | by the child's bed, before the glass breaks |
 
 # ---------- Memory fragment 2: the mirror
 MIRROR_1 | Tatay | Hold still. Almost done. | tying the child's hair |
@@ -42,8 +43,6 @@ VISION_1 | MC | What are you hiding, Tatay? | moving closer to the desk |
 VISION_2 | Trauma | You should stop! | the room darkens |
 VISION_3 | Trauma | Some things are better left forgotten. | |
 VISION_4 | MC | Who... who's there? | |
-CHOICE_STOP | Me | Okay... I'll stop. | choice 1 |
-CHOICE_ON | Me | No. I'm not leaving without knowing. | choice 2 |
 VISION_5 | Trauma | You don't understand what you're asking for. | the silhouette emerges |
 VISION_6 | MC | What do you want from me? | |
 

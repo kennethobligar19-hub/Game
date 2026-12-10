@@ -65,6 +65,19 @@ final class Figures {
         return out;
     }
 
+    /**
+     * Asleep in bed: the head and shoulders of the front frame, at the top of a picture `tall` high, so that whoever lies there is
+     * drawn after the bed (their feet line is at the bed's foot) while only the head shows on the pillow.
+     */
+    static BufferedImage asleep(BufferedImage sheet, int rows, int tall) {
+        BufferedImage f = sheet.getSubimage(0, 0, FW, FH);
+        int top = 0;
+        while (top < FH - 1 && blankRow(f, top)) top++;
+        BufferedImage out = new BufferedImage(FW, tall, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < rows && top + y < FH; y++) for (int x = 0; x < FW; x++) out.setRGB(x, y, f.getRGB(x, top + y));
+        return out;
+    }
+
     /** Huddled up: the front frame with the lower body folded away (head and shoulders over the feet). */
     static BufferedImage crouch(BufferedImage sheet) {
         BufferedImage f = sheet.getSubimage(0, 0, FW, FH);

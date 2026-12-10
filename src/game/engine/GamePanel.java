@@ -4,7 +4,9 @@ import game.Main;
 import game.entity.Player;
 import game.ui.Input;
 import game.ui.Screen;
+import game.ui.fx.Haze;
 import game.ui.fx.NightmareFx;
+import game.ui.fx.Shatter;
 import game.world.Room;
 import game.world.World;
 import java.awt.Color;
@@ -36,6 +38,9 @@ public class GamePanel extends JPanel {
     private final BufferedImage frame = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);
     private Session session;                                                                // the game (a new one after "play again")
     private final NightmareFx fx = new NightmareFx(VIEW_W, VIEW_H);                          // the picture warping like a bad dream
+    private final Haze haze = new Haze(VIEW_W, VIEW_H);                                      // eyes that will not focus (a cutscene's blur)
+    private final Shatter glass = new Shatter(VIEW_W, VIEW_H);                               // a memory breaking like a mirror
+    private final BufferedImage close = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);   // the camera moved in
     private final Input input = new Input();
 
     public GamePanel(Session session) {
@@ -102,16 +107,31 @@ public class GamePanel extends JPanel {
         g2.scale(SCALE, SCALE);
         int sx = session.shakeX(), sy = session.shakeY();                       // a hit or a shot shakes the picture (not the text on top)
         g2.translate(sx, sy);
+        double blur = session.blur();
+        BufferedImage seen = blur > 0 ? haze.apply(frame, blur) : frame;   // a cutscene's blurred, unsteady eyes
+        seen = glass.apply(seen, session.shatter());                        // whole unless a cutscene is breaking it
+        java.awt.Point on = session.focus();                                 // a cutscene's camera, following someone
+        if (on != null && session.zoom() > 1) seen = closeUp(seen, ox + on.x, oy + on.y, session.zoom());
         if (session.pastAura() || session.dream() > 0) {                       // the Past is seen as in a dream; so are the story's bad moments
             fx.setIntensity(session.dream());
             java.awt.Rectangle b = player.getBounds();
-            fx.apply(g2, frame, ox + b.x + b.width / 2, oy + b.y + b.height / 2);
-        } else g2.drawImage(frame, 0, 0, null);
+            fx.apply(g2, seen, ox + b.x + b.width / 2, oy + b.y + b.height / 2);
+        } else g2.drawImage(seen, 0, 0, null);
         g2.translate(-sx, -sy);
         int flash = session.flash(), dark = session.darkness();
         if (flash > 0) { g2.setColor(new Color(255, 255, 255, flash)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
         if (dark > 0) { g2.setColor(new Color(0, 0, 0, dark)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
         session.drawOverlay(g2, input);                                         // prompt, messages, puzzle screens, inventory tab
         g2.scale(1.0 / SCALE, 1.0 / SCALE);
+    }
+
+    /** The part of the picture round (x, y), enlarged `zoom` times to fill the view; it stops at the picture's edges. */
+    private BufferedImage closeUp(BufferedImage seen, int x, int y, double zoom) {
+        int w = (int) Math.round(VIEW_W / zoom), h = (int) Math.round(VIEW_H / zoom);
+        int left = Math.max(0, Math.min(VIEW_W - w, x - w / 2)), top = Math.max(0, Math.min(VIEW_H - h, y - h / 2));
+        Graphics2D g = close.createGraphics();
+        g.drawImage(seen, 0, 0, VIEW_W, VIEW_H, left, top, left + w, top + h, null);
+        g.dispose();
+        return close;
     }
 }

@@ -7,7 +7,7 @@ import java.awt.Graphics2D;
  * INHERITANCE: a ShadowDoor is a Door (a trigger zone on a wall) that is smothered by a shadow instead of locked with a key.
  * Only a memory fragment can drive the shadow off: the player selects the right piece of glass in the bag and presses E on the door.
  * POLYMORPHISM: it overrides the lock's words and rule (the fragment is NOT used up: it is needed again in the photo frame) and its
- * draw() paints the shadow over the doorway while the door is locked, then lets it dissolve once it is free.
+ * draw() paints the shadow over the doorway while the door is locked, then lets it scream and vanish once it is free.
  * It asks ui/fx/ShadowVeil (a pure drawing helper) to paint the mass.
  * ENCAPSULATION: when it was freed is private; the room only calls draw().
  */
@@ -37,7 +37,7 @@ public class ShadowDoor extends Door {
     @Override
     public void draw(Graphics2D g) {
         long now = System.currentTimeMillis();
-        double fade = isLocked() ? 1 : freedAt < 0 ? 0 : ShadowVeil.fade(freedAt, now);     // a door that was never covered stays bare
-        if (fade > 0) ShadowVeil.door(g, getBounds(), getSide(), now / 1000.0, fade);
+        double p = ShadowVeil.progress(freedAt, now);
+        if (isLocked() || freedAt >= 0 && p < 1) ShadowVeil.door(g, getBounds(), getSide(), now / 1000.0, p);   // a door that was never covered stays bare
     }
 }

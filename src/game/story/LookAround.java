@@ -76,7 +76,7 @@ public final class LookAround extends Scene {
         if (seen == things.length && st.box().idle()) {              // the last one has been read: the headache starts here
             done = true;
             endX = p.getX(); endY = p.getY();
-            p.moveTo(StoryScenes.WAKE_X, StoryScenes.WAKE_Y);        // where the MC will fall (hidden until then)
+            p.moveTo(StoryScenes.WAKE_X, StoryScenes.WAKE_Y);        // where the MC will get up (hidden until then)
             p.face(Direction.SOUTH);
         }
     }
@@ -120,7 +120,12 @@ public final class LookAround extends Scene {
     public void drawOver(Graphics2D g, Stage st) {
         for (Thing t : things) if (!t.seen) Fx.glint(g, t.x, t.y, t.art.getWidth(), clock);
         if (near == null || near.seen) return;
-        int cx = near.x + near.art.getWidth() / 2, top = near.y - 7 + (int) Math.round(Math.sin(clock * 6) * 1.5);
+        marker(g, near.x + near.art.getWidth() / 2, near.y, clock);
+    }
+
+    /** A gold arrow bobbing over the thing at (cx, y) that E will act on. */
+    static void marker(Graphics2D g, int cx, int y, double clock) {
+        int top = y - 7 + (int) Math.round(Math.sin(clock * 6) * 1.5);
         g.setColor(Pal.DARK); g.fillPolygon(new int[]{cx - 4, cx + 4, cx}, new int[]{top - 1, top - 1, top + 6}, 3);
         g.setColor(Pal.GOLD); g.fillPolygon(new int[]{cx - 3, cx + 3, cx}, new int[]{top, top, top + 4}, 3);
     }

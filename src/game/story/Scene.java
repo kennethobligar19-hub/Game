@@ -42,6 +42,14 @@ public abstract class Scene {
     public int shakeY() { return 0; }
     /** How strongly the picture warps like a bad dream: 0 (not at all) to 3. */
     public int dream() { return 0; }
+    /** How blurred and unsteady the picture is: 0 (sharp) to 1 (barely a shape). */
+    public double blur() { return 0; }
+    /** Seconds since the picture was struck and began to break like a mirror (ui/fx/Shatter), or -1 while it is whole. */
+    public double shatter() { return -1; }
+    /** How close the camera is: 1 shows the whole picture, 2 half of it, twice as big. */
+    public double zoom() { return 1; }
+    /** The place in the room the camera is on while zoom() is more than 1. */
+    public java.awt.Point focus() { return null; }
     /** The music that should play (a name in res/sound/), or null for silence. */
     public String music() { return null; }
     /** Called every tick: the looping sounds that should be heard now. */
