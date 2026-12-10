@@ -17,6 +17,7 @@ public final class Shot {
     final List<Double> volumes = new ArrayList<>();   // one per sound, 0..1
     String[] loops;                    // the looping sounds from now on (none = silence); null = unchanged
     String line;                       // the script ID shown as the shot starts
+    boolean lineHigh;                  // ... near the top of the screen, so it hides nothing at the bottom
     String prompt;                     // waits for E, with this word on screen
     String music;                      // "" = silence, null = unchanged
     int picture = -1;                  // a Pictures id, or -1 = unchanged
@@ -49,6 +50,8 @@ public final class Shot {
     Boolean shatter;                   // the picture is struck and breaks like a mirror (true), or is whole again (false); null = unchanged
     int reflect = -1;                  // a MirrorMemory beat filling the screen (MirrorMemory.OFF = the mirror is gone), or -1 = unchanged
     Boolean door;                      // the front door stands open (true) or is shut again (false); null = unchanged
+    java.awt.Point gun;                // a gun is left lying on the floor here from now on; null = unchanged
+    java.awt.Point tuckFrom, tuckTo;   // over the shot something small is taken from one place and slipped away at the other
     boolean showPlayer, hidePlayer;
     Direction playerFacing;            // the way the player turns as this shot starts, or null
     int fragment = -1;
@@ -69,6 +72,7 @@ public final class Shot {
     public Shot follow(Actor a) { following = a; follows = true; return this; }
     public Shot reflect(int beat) { reflect = beat; return this; }
     public Shot line(String id) { line = id; return this; }
+    public Shot lineAbove(String id) { lineHigh = true; return line(id); }
     public Shot prompt(String p) { prompt = p; return this; }
     public Shot music(String m) { music = m; return this; }
     public Shot picture(int p) { picture = p; return this; }
@@ -87,7 +91,9 @@ public final class Shot {
     public Shot fall(Actor a) { falling = a; return this; }
     public Shot openDoor() { door = true; return this; }
     public Shot shutDoor() { door = false; return this; }
-    public Shot stumble() { stumbling = true; return this; }
+    public Shot tuck(int x, int y, int toX, int toY) { tuckFrom = new java.awt.Point(x, y); tuckTo = new java.awt.Point(toX, toY); return this; }
+    public Shot gun(int x, int y) { gun = new java.awt.Point(x, y); return this; }
+    public Shot stumble(){ stumbling = true; return this; }
     public Shot showPlayer() { showPlayer = true; return this; }
     public Shot facePlayer(Direction d) { playerFacing = d; return this; }
     public Shot hidePlayer() { hidePlayer = true; return this; }

@@ -1,13 +1,14 @@
 package game.story.art;
 
 import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.Color;
 import java.awt.Graphics2D;
 
 /**
  * The night Tatay died, what is drawn on the floor (in room coordinates, under the people): the front door of the living room
- * standing open onto the dark, the blood spreading where someone fell, and in the child's bedroom the light from the hall with a
- * shadow falling across it.
+ * standing open onto the dark, the blood spreading where someone fell, the gun left beside them, and in the child's bedroom the
+ * light from the hall with a shadow falling across it.
  * ABSTRACTION: a Cutscene asks for an open door, or for the blood so far; only this class knows their shapes.
  * DSA: the pool is an ellipse tested pixel by pixel, its edge made ragged by an ordered dither (the 4x4 Bayer matrix, Fx.BAYER).
  */
@@ -34,6 +35,41 @@ public final class NightArt {
                 g.fillRect(px, py, 1, 1);
             }
         }
+    }
+
+    /** A pistol seen from the side, barrel to the left: O its outline, H the light along the top, G the metal. */
+    private static final String[] GUN = {
+        "OOOOOOOOOOO",
+        "OHHHHHHHHHO",
+        "OGGGGGGGGGO",
+        "OOOOOOOGGGO",
+        "....O.OGGGO",
+        "....OOOGGGO",
+        "......OOOOO"};
+
+    /** A gun lying on the floor, its top left corner at (x, y). */
+    public static void gun(Graphics2D g, int x, int y) {
+        for (int row = 0; row < GUN.length; row++) {
+            for (int col = 0; col < GUN[row].length(); col++) {
+                char c = GUN[row].charAt(col);
+                if (c == '.') continue;
+                g.setColor(c == 'O' ? Pal.DARK : c == 'H' ? Pal.LIGHT : Pal.MID);
+                g.fillRect(x + col, y + row, 1, 1);
+            }
+        }
+    }
+
+    /** Something small and wrapped, never shown for what it is: its top left corner at (x, y), `shown` of its height, 0..1. */
+    public static void bundle(Graphics2D g, int x, int y, double shown) {
+        int h = (int) Math.round(5 * shown);
+        if (h <= 0) return;
+        g.setColor(Pal.DARK);
+        g.fillRect(x, y, 7, h);
+        if (h <= 2) return;
+        g.setColor(Pal.GOLD);
+        g.fillRect(x + 1, y + 1, 5, h - 2);
+        g.setColor(Pal.MID);
+        g.fillRect(x + 3, y + 1, 1, h - 2);                                // the string round it
     }
 
     /** The bedroom's door is in its east wall: x 184, from y 96 to 128. */

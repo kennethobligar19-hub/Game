@@ -33,6 +33,7 @@ public class Cutscene extends Scene {
     private static final double FOCUS_PER_S = 0.6;                   // how fast the eyes blur or clear to a shot's value
     private static final double TAP = 0.17;                         // seconds between two taps on the phone
     private static final double BLEED = 1.8;                        // seconds for the blood to spread
+    private static final int LIFT = 112;                            // how far up a line goes when it is shown high
 
     private final ArrayDeque<Shot> shots = new ArrayDeque<>();
     private Shot shot;
@@ -46,6 +47,7 @@ public class Cutscene extends Scene {
     private LookAround things;                                       // drawn in the room until the screen is black, or null
     private Actor fallen;                                            // lying in their blood, or null
     private double bled;                                             // seconds since they fell
+    private java.awt.Point gun;                                      // a gun lying on the floor, or null
     private boolean showPlayer = true, done, restart, thenControls, doorOpen;
     private double blur, flickerLeft;                                // the eyes: how blurred (0..1), and how long they keep blinking out
     private String[] loops = {};                                     // the looping sounds asked for by the shots
@@ -157,6 +159,7 @@ public class Cutscene extends Scene {
         if (shot.walker != null) shot.walker.walkTo(current, shot.walkX, shot.walkY);
         if (shot.falling != null) { shot.falling.lieDown(); fallen = shot.falling; bled = 0; }
         if (shot.door != null) doorOpen = shot.door;
+        if (shot.gun != null) gun = shot.gun;
         for (int i = 0; i < shot.sounds.size(); i++) Sound.play(shot.sounds.get(i), shot.volumes.get(i));
         if (shot.loops != null) loops = shot.loops;
         if (shot.flicker > 0) flickerLeft = shot.flicker;
@@ -207,6 +210,7 @@ public class Cutscene extends Scene {
     @Override public int shakeY() { return shake == 0 ? 0 : (((int) (clock * 23)) % 2 == 0 ? shake : -shake) / 2; }
     @Override public int dream() { return dream; }
     @Override public String music() { return music; }
+    @Override public int lineLift() { return shot != null && shot.lineHigh ? LIFT : 0; }
     @Override public String prompt(Stage st) { return shot != null && shot.prompt != null && t >= shot.hold ? "[E] " + shot.prompt : null; }
 
     @Override
@@ -223,6 +227,7 @@ public class Cutscene extends Scene {
             if (doorOpen) NightArt.doorway(g);
             if (shadow >= 0) NightArt.doorShadow(g, Math.min(1, shadow / shadowFor));
             if (fallen != null) NightArt.blood(g, fallen.getX(), fallen.getY(), Math.min(1, bled / BLEED));
+            if (gun != null) NightArt.gun(g, gun.x, gun.y);
         }
         // the things are sorted against whoever is the MC now: the player, or the figure walking in the player's place
         boolean standIn = !showPlayer && !cast.isEmpty();
@@ -245,6 +250,7 @@ public class Cutscene extends Scene {
     @Override
     public void drawOver(Graphics2D g, Stage st) {
         if (humming != null && cast.contains(humming)) drawNotes(g, humming);
+        if (shot != null && shot.tuckFrom != null) drawTuck(g);
         if (shot == null || !shot.sparkle || shot.fading == null) return;
         Rectangle b = shot.fading.getBounds();
         int cx = b.x + b.width / 2, base = b.y + b.height;
@@ -255,6 +261,15 @@ public class Cutscene extends Scene {
             g.setColor(i % 3 == 0 ? Pal.GOLD : Pal.LIGHT);
             g.fillRect(x, y, age < 0.5 ? 2 : 1, age < 0.5 ? 2 : 1);
         }
+    }
+
+    /** The thing being slipped into a pocket: it travels for the first half of the shot, rests, then slides out of sight. */
+    private void drawTuck(Graphics2D g) {
+        double u = t / Math.max(0.1, shot.hold);
+        double move = Math.min(1, u / 0.5), shown = Math.min(1, Math.max(0, (1 - u) / 0.25));
+        int x = (int) Math.round(shot.tuckFrom.x + (shot.tuckTo.x - shot.tuckFrom.x) * move);
+        int y = (int) Math.round(shot.tuckFrom.y + (shot.tuckTo.y - shot.tuckFrom.y) * move);
+        NightArt.bundle(g, x, y, shown);
     }
 
     private static final int WARP_BOX = 48;                         // room around a figure for its rows to slide

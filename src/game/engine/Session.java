@@ -525,7 +525,10 @@ public final class Session {
         vg.setFont(Fx.SMALL);
         String p = scene.prompt(stage);
         if (p != null) Fx.textWrapC(vg, p, Screen.VIEW_W / 2.0, Screen.VIEW_H - 8, Screen.VIEW_W - 16, true, Fx.PALE);
-        box.draw(vg, !scene.playable());
+        Graphics2D said = (Graphics2D) vg.create();
+        said.translate(0, -scene.lineLift());
+        box.draw(said, !scene.playable());
+        said.dispose();
         String[] goal = scene.goal();
         goalLine.draw(vg, goal == null ? null : goal[0], goal == null ? null : goal[1], false, playerOnScreen(), false);   // top right: the hearts are on the left
         vg.dispose();

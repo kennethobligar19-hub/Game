@@ -29,7 +29,7 @@ public final class Figures {
     /** The MC walking while holding their head (the opening). */
     static final BufferedImage HURTING = Images.loadOrBlank("res/images/story/mc_headache.png", 64, 128);
     /** The stranger at the door that night: the chase's shadow with blue eyes (its red core and glow swapped), so not the MC's. */
-    static final BufferedImage STRANGER = Actor.recoloured(Images.loadOrBlank("res/images/endgame/shadow.png", 64, 128),
+    public static final BufferedImage STRANGER =Actor.recoloured(Images.loadOrBlank("res/images/endgame/shadow.png", 64, 128),
             new int[]{0xdc1824, Pal.STRANGER_EYE.getRGB() & 0xffffff}, new int[]{0x560a16, Pal.STRANGER_GLOW.getRGB() & 0xffffff});
 
     public static Actor mc(int x, int y) { return new Actor(MC, x, y); }

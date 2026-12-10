@@ -59,6 +59,8 @@ public abstract class Scene {
     public String music() { return null; }
     /** Called every tick: the looping sounds that should be heard now. */
     public void loops(Stage stage) { }
+    /** How many pixels higher than usual the lines are shown, when what they are said over is at the bottom of the screen. */
+    public int lineLift() { return 0; }
     /** The goal line {main, sub}, or null for none. */
     public String[] goal() { return null; }
     /** What E does now ("Reach out"), or null. */

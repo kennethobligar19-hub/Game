@@ -244,12 +244,13 @@ public final class StoryScenes {
      * The night the father died. It begins as the first memory did, in the child's bedroom, with Tatay humming by the bed.
      * The knock; "Stay here"; the child stays in the bedroom, and the camera follows him out to the front door. A shadow that
      * is not the MC's rises in the doorway and turns one blue eye on him; the shot, and he falls where he stands.
+     * Then the shadow kneels by him, leaves a gun at his side, slips something into his pocket, phones it in, and goes.
      */
     public static Scene finalMemory() {
         Actor asleep = Figures.child(PILLOW_X, BED_FOOT), bedside = Figures.tatay(66, 52);
         asleep.sit(Figures.asleep(Figures.CHILD, 11, BED_FOOT + 11 - PILLOW_TOP));
         bedside.face(Direction.WEST);
-        Actor tatay = Figures.tatay(12, 59), stranger = Figures.stranger(162, 181);
+        Actor tatay = Figures.tatay(12, 59), stranger = Figures.stranger(162, 176);
         stranger.setRise(0);
         return new Cutscene().part(Part.NIGHT).startingDark(Pictures.NONE).then(ending())
             // the bedroom: Tatay humming by the child's bed
@@ -273,8 +274,24 @@ public final class StoryScenes {
             .add(new Shot(0.25).fall(tatay).sound("gunshot").flash(0.92).shake(3))
             .add(new Shot(0.35).sound("collapse_thud").shake(3))
             .add(new Shot(2.0))                                              // the blood spreads
+            // the shadow comes over, kneels, puts a gun by his side, and something in his pocket
+            .add(new Shot(0.3).walk(stranger, 144, 176))
+            .add(new Shot(1.2).pose(stranger, Figures.crouch(Figures.STRANGER)))
+            .add(new Shot(1.6).gun(130, 185).sound("bag_drop"))
+            .add(new Shot(2.2).tuck(144, 173, 133, 179).sound("bag_putaway"))
+            .add(new Shot(0.6).pose(stranger, null))
+            // standing over him, it phones it in
+            .add(new Shot(1.4).pose(stranger, Figures.holding(Figures.STRANGER, Figures.PHONE)).sound("safe_beep", 0.6))
+            .add(new Shot(0.5).lineAbove("CALL_1"))                        // CALL_1 -> CALL_2
+            .add(new Shot(0.8).pose(stranger, null).sound("peg_click", 0.6))
+            // it goes back the way it came, and the door shuts behind it
+            .add(new Shot(0.3).walk(stranger, 162, 176))
+            .add(new Shot(1.0).face(stranger, Direction.SOUTH).fade(stranger, false))
+            .add(new Shot(1.0).cast(tatay).shutDoor().sound("door_close", 0.6))
+            .add(new Shot(2.2))                                              // only him, and the gun that was not there before
             .add(new Shot(0.9).dark(1))
-            .add(new Shot(1.6).picture(Pictures.BLACK).cast().follow(null))
+            .add(new Shot(1.0).picture(Pictures.BLACK).cast().follow(null))
+            .add(new Shot(0.6).line("NIGHT_3"))                              // said over the black, so the words hide nothing
             .add(new Shot(0.5).line("NIGHT_2"))
             .add(new Shot(4.0).sound("child_crying"));
     }

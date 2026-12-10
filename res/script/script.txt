@@ -1,6 +1,6 @@
 # TUKTOK: every line of dialogue, from the team's SCRIPTS document.
 # One line per row:   ID | Speaker | Line | When | Next
-#   Speaker: MC (the MC's thought: no name), Me (the MC speaking aloud), Child, Tatay, Nanay, Trauma, Whisper
+#   Speaker: MC (the MC's thought: no name), Me (the MC speaking aloud), Child, Tatay, Nanay, Trauma, Stranger, Whisper
 #   Next:    the ID of the line that follows on its own (empty = the beat ends here)
 
 # ---------- Introduction
@@ -79,6 +79,9 @@ GLASS_2 | MC | It's us. All three of us. | the photo is whole again |
 
 # ---------- Final memory: the night
 NIGHT_1 | Tatay | Stay here. | three knocks |
+NIGHT_3 | MC | That gun wasn't his. Neither was what they put in his pocket. | the things left on him |
+CALL_1 | Stranger | It's done. | the shooter on the phone | CALL_2
+CALL_2 | Stranger | He had a gun. He fought back. Write it down that way. | |
 NIGHT_2 | Child | Tatay...? | after the shot |
 
 # ---------- Ending
