@@ -21,7 +21,8 @@ public final class Figures {
     public static final BufferedImage MC = Images.loadOrBlank("res/images/player/mc.png", 64, 128);
     public static final BufferedImage TATAY = Images.loadOrBlank("res/images/npc/father_walk.png", 64, 128);
     static final BufferedImage NANAY = Images.loadOrBlank("res/images/npc/mother_walk.png", 64, 128);
-    public static final BufferedImage SHADE = Images.loadOrBlank("res/images/endgame/shadow.png", 16, 32);
+    public static final BufferedImage shadow = Images.loadOrBlank("res/images/endgame/shadow.png", 16, 32);
+    public static final BufferedImage SHADE = Images.loadOrBlank("res/images/endgame/mc_shadow.png", 16, 32);
     public static final BufferedImage CHILD = child(MC);
     /** The MC walking while holding their head (the opening). */
     static final BufferedImage HURTING = Images.loadOrBlank("res/images/story/mc_headache.png", 64, 128);
