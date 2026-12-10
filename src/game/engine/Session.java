@@ -1,34 +1,32 @@
 package game.engine;
 
-import game.Sound;
 import game.entity.Player;
-import game.puzzle.Fragments;
+import game.items.Fragments;
+import game.items.Inventory;
+import game.items.Item;
+import game.media.Sound;
 import game.puzzle.Interactions;
-import game.puzzle.Inventory;
-import game.puzzle.Item;
 import game.puzzle.MirrorPuzzle;
 import game.puzzle.SafePuzzle;
 import game.puzzle.WaterPuzzle;
 import game.puzzle.dots.PegPuzzle;
 import game.puzzle.radio.Radio;
 import game.rooms.TangledRoom;
-import game.story.ChaseScene;
-import game.story.ControlsCard;
-import game.story.GlassScene;
+import game.save.Progress;
+import game.story.Objectives;
 import game.story.Part;
 import game.story.Scene;
+import game.story.Script;
 import game.story.Stage;
 import game.story.Story;
 import game.story.StoryScenes;
-import game.story.boss.BossScene;
-import game.story.Objectives;
-import game.story.Script;
 import game.ui.Icons;
 import game.ui.Input;
 import game.ui.Screen;
 import game.ui.fx.Fx;
 import game.ui.fx.Pal;
 import game.ui.fx.ShadowVeil;
+import game.ui.hud.ControlsCard;
 import game.ui.hud.DialogueBox;
 import game.ui.hud.GoalLine;
 import game.ui.hud.InventoryPanel;
@@ -67,8 +65,6 @@ import java.util.Properties;
 public final class Session {
     /** Where the MC starts: just inside the front door of the living room. */
     public static final int START_X = 155, START_Y = 174;
-    /** With no progress for STUCK_AFTER s of free play, the goal line shows one of the room's hints for HINT_SHOW s (HintTimer). */
-    public static final double STUCK_AFTER = HintTimer.STUCK_AFTER, HINT_SHOW = HintTimer.HINT_SHOW;
 
     private final World world;                // the house
     private final Objectives objectives = new Objectives();   // what to do in each room (announced once; then it is in the notebook: a bookmark per room)
@@ -82,12 +78,11 @@ public final class Session {
     private final PegPuzzle pegs = new PegPuzzle();
     private final Radio radio = new Radio();
     private final MirrorPuzzle mirror = new MirrorPuzzle();
-    private final Interactions rules = new Interactions(inv, water, safe, pegs, radio, mirror);
+    private final Interactions rules = new Interactions(inv, water, safe, pegs, mirror);
     private final InventoryPanel panel = new InventoryPanel(objectives);
     private View view, parentView;            // parentView: the screen a paper was opened over (the keypad), shown again afterwards
     private Hotspot nearUse, hoverUse;
     private Door nearDoor;                    // a LOCKED door the player is next to
-    private int targetIndex = 0;              // which room the route display points at
     private final FragmentDelivery delivery = new FragmentDelivery();   // the glass pieces earned, waiting to fly and flying to the bag
     private final DialogueBox box = new DialogueBox();   // every line on screen: the MC's thoughts and game messages
     private final ControlsCard controls = new ControlsCard();   // all the controls, over the game at the start, until ENTER
@@ -120,7 +115,6 @@ public final class Session {
     }
 
     /** The part of the story on now, or null. */
-    public Scene scene() { return scene; }
     public boolean restartWanted() { return restart; }
     /** The room on screen: the player's, unless a scene shows another. */
     public Room shownRoom() { return scene != null && scene.room() != null ? scene.room() : world.getCurrent(); }
@@ -142,9 +136,6 @@ public final class Session {
     public boolean pastAura() { return shownRoom().faded(); }
 
     public Player player() { return player; }
-    public World world() { return world; }
-    /** The controls overlay is up (the game waits behind it until ENTER). */
-    public boolean controlsUp() { return controls.active(); }
 
     /** Where the room is drawn inside the fixed play area (smaller rooms are centred). */
     public int roomX() { return (Screen.VIEW_W - shownRoom().getWidth()) / 2; }
@@ -153,8 +144,6 @@ public final class Session {
     // ------------------------------------------------------------------ rules -> screens
     /** A game message (no speaker). */
     private void say(String m) { if (m != null) box.show(Script.Line.plain(m)); }
-    /** A line of the script (the MC's thought, or another speaker's). */
-    private void say(Script.Line l) { box.show(l); }
 
     private void openView(String id) {
         parentView = null;
@@ -213,7 +202,6 @@ public final class Session {
         box.tick(dt);
         if (view == null) banner.tick(dt);                              // it only counts down while it can be seen
         updateSound();                                                  // first: the returns below must not skip it
-        if (story != null && Boolean.getBoolean("debug")) testingJumps(in);
         if (scene != null) { updateScene(dt, in); return; }
         if (controls.update(in)) { freezePlayer(); return; }              // the controls are up: the game waits for ENTER
         goalLine.tick(dt);
@@ -242,7 +230,6 @@ public final class Session {
         if (listening(in)) return;                                          // ... and while the answer to what was used is on screen
         if (in.tapBack()) { if (inv.selected() != null) Sound.play("bag_putaway"); inv.deselect(); return; }
         if (in.tappedKey(KeyEvent.VK_B)) { if (world.goBack(player)) Sound.play("door_close"); return; }                          // DSA: stack of rooms
-        if (in.tappedKey(KeyEvent.VK_T)) targetIndex = (targetIndex + 1) % world.roomIds().size();  // DSA: BFS target
         updateStuck(dt);
         updateWalking(in);
     }
@@ -265,13 +252,6 @@ public final class Session {
         boolean card = scene.thenControls();
         scene = scene.next();                                             // POLYMORPHISM: each scene knows what follows it
         if (scene == null && card) { controls.show(); lookHint = true; }
-    }
-
-    /** With -Ddebug=true: F8 the glass puzzle, F9 the chase, F10 the final encounter, F11 the final memory, F12 the ending. */
-    private void testingJumps(Input in) {
-        Scene to = in.tappedKey(KeyEvent.VK_F8) ? new GlassScene() : in.tappedKey(KeyEvent.VK_F9) ? new ChaseScene() : in.tappedKey(KeyEvent.VK_F10) ? new BossScene()
-                : in.tappedKey(KeyEvent.VK_F11) ? StoryScenes.finalMemory() : in.tappedKey(KeyEvent.VK_F12) ? StoryScenes.ending() : null;
-        if (to != null) jumpTo(to);
     }
 
     /** Past the house: every door open, every memory seen, and this scene on. */

@@ -1,7 +1,10 @@
 package game.puzzle;
 
+import game.items.Fragments;
+import game.items.Inventory;
+import game.items.Item;
+import game.items.Items;
 import game.puzzle.dots.PegPuzzle;
-import game.puzzle.radio.Radio;
 import game.world.ShadowDoor;
 
 /**
@@ -15,10 +18,10 @@ public final class Interactions {
     public static final class Result {
         /** Screens the rules can ask the scene to open. */
         public static final String WATER = "water", SAFE = "safe", PEGS = "pegs", RADIO = "radio", PAINTING = "painting", PAPER = "paper", MIRROR = "mirror";
-        public final String message, view, sound; public final boolean openPuzzle, passDoor;
+        public final String message, view, sound; public final boolean passDoor;
         Result(String message, boolean openPuzzle, boolean passDoor) { this(message, openPuzzle ? WATER : null, passDoor); }
         Result(String message, String view, boolean passDoor) { this(message, view, passDoor, null); }
-        private Result(String message, String view, boolean passDoor, String sound) { this.message = message; this.view = view; this.openPuzzle = WATER.equals(view); this.passDoor = passDoor; this.sound = sound; }
+        private Result(String message, String view, boolean passDoor, String sound) { this.message = message; this.view = view; this.passDoor = passDoor; this.sound = sound; }
         /** The same result, with a sound (a name in res/sound/, played by the scene: the rules only choose it). */
         Result withSound(String s) { return new Result(message, view, passDoor, s); }
     }
@@ -26,7 +29,6 @@ public final class Interactions {
     private final WaterPuzzle puzzle;
     private final SafePuzzle safe;
     private final PegPuzzle pegs;
-    private final Radio radio;
     private final MirrorPuzzle mirror;
     /** The memory fragment that drives the shadow off the kitchen table: the mirror's, from the bathroom. */
     public static final String TABLE_KEY = Fragments.ITEMS[Fragments.MIRROR].id;
@@ -34,10 +36,8 @@ public final class Interactions {
     private long tableFreedAt = -1;                               // when the shadow was driven off the table (ms), or -1
     private boolean cupTaken, paperTaken, pegsSeen, shoesTaken, idTaken, tieTaken, mirrorSeen;   // mirrorSeen: the mirror has been used, so its three items now lie around the house
 
-    public Interactions(Inventory inv, WaterPuzzle puzzle) { this(inv, puzzle, new SafePuzzle(), new PegPuzzle(), new Radio()); }
-    public Interactions(Inventory inv, WaterPuzzle puzzle, SafePuzzle safe, PegPuzzle pegs, Radio radio) { this(inv, puzzle, safe, pegs, radio, new MirrorPuzzle()); }
-    public Interactions(Inventory inv, WaterPuzzle puzzle, SafePuzzle safe, PegPuzzle pegs, Radio radio, MirrorPuzzle mirror) {
-        this.inv = inv; this.puzzle = puzzle; this.safe = safe; this.pegs = pegs; this.radio = radio; this.mirror = mirror;
+    public Interactions(Inventory inv, WaterPuzzle puzzle, SafePuzzle safe, PegPuzzle pegs, MirrorPuzzle mirror) {
+        this.inv = inv; this.puzzle = puzzle; this.safe = safe; this.pegs = pegs; this.mirror = mirror;
     }
     private static Result show(String m, String view) { return new Result(m, view, false); }
 

@@ -1,10 +1,10 @@
 package game.ui.hud;
 
-import game.ui.fx.Pal;
 import game.ui.fx.Fx;
-
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.util.List;
+
 
 /**
  * The "NEW OBJECTIVE" notice: a dark banner that slides in from the left edge, shows the room it is for and its short

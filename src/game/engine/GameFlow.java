@@ -1,45 +1,47 @@
 package game.engine;
 
 import game.Main;
-import game.Sound;
+import game.media.Sound;
+import game.save.SaveSlots;
 import game.ui.Input;
-import game.ui.PauseMenu;
-import game.ui.SlotMenu;
-import game.ui.TitleScreen;
+import game.ui.menu.ContentWarning;
+import game.ui.menu.PauseMenu;
+import game.ui.menu.SlotMenu;
+import game.ui.menu.TitleScreen;
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;
 import java.util.Properties;
 
 /**
- * What the window is showing: the main menu, or a game, and over either one the pause menu or the list of save slots.
+ * What the window is showing: the content warning (once, at the start), the main menu, or a game, and over either of the last
+ * two the pause menu or the list of save slots.
  * When the story ends it goes back to the main menu.
  *
  * At every change the taps of that frame are dropped (Input.dropTaps), so the key that picked something never does more.
  *
- * COMPOSITION: it HAS the title screen, the Session, the pause menu and the slot list; no Swing here, so the tests drive it directly.
+ * COMPOSITION: it HAS the content warning, the title screen, the Session, the pause menu and the slot list; no Swing in here.
  * ENCAPSULATION: which of them is up only changes through update().
  */
 public final class GameFlow {
+    private ContentWarning warning;            // up until the player has read it
     private TitleScreen title;                 // up while on the main menu
     private Session session;                   // the game being played
     private PauseMenu pause;                   // up while paused
     private SlotMenu slots;                    // the save slots, over the main menu or the pause menu
     private boolean quit;
 
-    /** Starts on the main menu. */
-    public GameFlow() { title = new TitleScreen(); }
+    /** Starts on the content warning, then the main menu. */
+    public GameFlow() { warning = new ContentWarning(); }
     /** Starts straight in this game. */
     public GameFlow(Session session) { this.session = session; }
 
-    public TitleScreen title() { return title; }
     public Session session() { return session; }
-    public PauseMenu pause() { return pause; }
-    public SlotMenu slots() { return slots; }
     public boolean quit() { return quit; }
 
     public void update(double dt, Input in) {
         in.origin(0, 0);
-        if (slots != null) updateSlots(in);
+        if (warning != null) updateWarning(dt, in);
+        else if (slots != null) updateSlots(in);
         else if (title != null) updateTitle(dt, in);
         else if (pause != null) updatePause(in);
         else updateGame(dt, in);
@@ -54,6 +56,13 @@ public final class GameFlow {
         }
         session.update(dt, in);
         if (session.restartWanted()) toMainMenu(in);                  // THE END, and ENTER
+    }
+
+    private void updateWarning(double dt, Input in) {
+        if (!warning.update(dt, in)) return;
+        warning = null;
+        title = new TitleScreen();
+        in.dropTaps();
     }
 
     private void updateTitle(double dt, Input in) {
@@ -125,6 +134,12 @@ public final class GameFlow {
         pause = null;
         slots = null;
         in.dropTaps();
+    }
+
+    /** What is shown when no game is on: the content warning or the main menu. */
+    public void drawFrontScreen(Graphics2D g) {
+        if (warning != null) warning.draw(g);
+        else title.draw(g);
     }
 
     /** The pause menu or the save slots, over whatever is behind them (SCREEN coordinates). */

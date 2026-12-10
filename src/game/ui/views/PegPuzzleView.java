@@ -1,18 +1,17 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
-import game.puzzle.Inventory;
+import game.media.Sound;
 import game.puzzle.dots.Board;
 import game.puzzle.dots.GameObject.PegColor;
 import game.puzzle.dots.PegPuzzle;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.awt.event.KeyEvent;
+
+
 
 /**
  * The dots puzzle: three hubs, each turning the ring of six pegs around it; neighbouring hubs share a centre peg.

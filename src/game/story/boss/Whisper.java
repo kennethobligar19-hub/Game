@@ -1,6 +1,6 @@
 package game.story.boss;
 
-import game.Sound;
+import game.media.Sound;
 import game.story.Script;
 import game.ui.Screen;
 import game.ui.fx.Fx;
@@ -49,9 +49,6 @@ final class Whisper {
         age = 0;
         Sound.play("shadow_whisper", 0.25);
     }
-
-    /** The ID of the line being whispered, or null. */
-    String id() { return id; }
 
     /** In SCREEN coordinates: slanted words on a dark strip, centred; near the top, or lower down if `low`. */
     void draw(Graphics2D g, boolean low) {

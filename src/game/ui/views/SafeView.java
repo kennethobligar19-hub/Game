@@ -1,19 +1,19 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
-import game.puzzle.Inventory;
-import game.puzzle.Items;
+import game.items.Inventory;
+import game.items.Items;
+import game.media.Sound;
 import game.puzzle.SafePuzzle;
 import game.puzzle.dots.ClueCase;
 import game.puzzle.dots.Dot;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.awt.event.KeyEvent;
+
+
 
 /**
  * The office safe. Locked: a steel door with a keypad (click the buttons or type the digits, Backspace deletes,

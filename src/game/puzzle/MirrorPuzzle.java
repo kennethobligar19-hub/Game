@@ -1,5 +1,8 @@
 package game.puzzle;
 
+import game.items.Item;
+import game.items.Items;
+
 /**
  * The bathroom mirror. Its reflection is only a SHADOW of the MC with red eyes. Three things of the MC are lying around the house;
  * dragged from the bag onto the glass, each one reveals the real sprite of one part of the MC: the hair tie the head, the ID the body,

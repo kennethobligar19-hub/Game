@@ -1,7 +1,7 @@
 package game.rooms;
 
 import game.entity.Remnant;
-import game.puzzle.Fragments;
+import game.items.Fragments;
 import game.world.Direction;
 import game.world.Door;
 import game.world.Hotspot;

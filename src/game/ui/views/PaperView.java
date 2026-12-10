@@ -1,14 +1,14 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
 import game.puzzle.SafePuzzle;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.awt.geom.AffineTransform;
+
+
 
 /** The crumpled paper from the grey cabinet, close up: the safe's code is written on it by hand. */
 public final class PaperView implements View {

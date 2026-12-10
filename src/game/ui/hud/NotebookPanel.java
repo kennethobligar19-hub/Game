@@ -1,16 +1,16 @@
 package game.ui.hud;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
+import game.media.Sound;
 import game.story.Objectives;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+
+
 
 /**
  * The notebook: a card drawn over the play area with the objectives. In the Past it has one bookmark per room (a tick on it once

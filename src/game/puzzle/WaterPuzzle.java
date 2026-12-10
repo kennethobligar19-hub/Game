@@ -24,7 +24,6 @@ public final class WaterPuzzle {
     private boolean started, solved, keyTaken;
 
     public int level(int i) { return level[i]; }
-    public int cap(int i) { return CAP[i]; }
     public boolean started() { return started; }
     public boolean solved() { return solved; }
     public boolean keyAvailable() { return solved && !keyTaken; }

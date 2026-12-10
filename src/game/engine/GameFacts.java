@@ -1,11 +1,10 @@
 package game.engine;
 
+import game.items.Inventory;
+import game.items.Item;
+import game.items.Items;
 import game.puzzle.Interactions;
-import game.puzzle.Inventory;
-import game.puzzle.Item;
-import game.puzzle.Items;
 import game.puzzle.MirrorPuzzle;
-
 import game.puzzle.SafePuzzle;
 import game.puzzle.WaterPuzzle;
 import game.puzzle.dots.PegPuzzle;
@@ -18,6 +17,7 @@ import game.story.Objectives;
 import game.world.Door;
 import game.world.World;
 import java.util.EnumSet;
+
 
 /**
  * What is true in the Past now, for the objectives' steps (Objectives.learn keeps them once reached): each puzzle is asked its own question.

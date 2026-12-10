@@ -1,13 +1,13 @@
 package game.ui.views;
 
 import game.ui.Screen;
-import game.ui.fx.Pal;
 import game.ui.fx.Fx;
-
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
+
 
 /**
  * The backgrounds of the puzzle screens. Each one shows what you would see where the puzzle is, drawn from the room art's own

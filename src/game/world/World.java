@@ -38,12 +38,7 @@ public class World {
     /** The whole house goes back to the Past, or comes forward to the Present again. */
     public void setPast(boolean on) { for (Room r : rooms.values()) r.setPast(on); }
 
-    /** Every room's remnants begin to vanish (they never come back). */
-    public void dismissRemnants() { for (Room r : rooms.values()) r.dismissRemnants(); }
-
     public Room getCurrent() { return current; }
-
-    public Deque<String> getHistory() { return new ArrayDeque<>(history); }
 
     /** Go through a door: push where we were, then appear at the matching door of the next room. */
     public void travel(Door door, Player player) {

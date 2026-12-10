@@ -1,10 +1,10 @@
 package game.ui.views;
 
+import game.items.Item;
 import game.ui.Input;
-
-import game.puzzle.Item;
-
 import java.awt.Graphics2D;
+
+
 
 /** A full-screen puzzle or clue drawn over the play area (the water puzzle, the safe, the peg board, the radio, the painting, the mirror). */
 public interface View {

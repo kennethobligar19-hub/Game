@@ -1,6 +1,6 @@
 package game.entity;
 
-import game.Sound;
+import game.media.Sound;
 import java.awt.AlphaComposite;
 import java.awt.Composite;
 import java.awt.Graphics2D;

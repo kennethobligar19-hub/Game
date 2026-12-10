@@ -1,13 +1,13 @@
 package game.ui.fx;
 
+import game.media.Sound;
 import game.ui.Icons;
-import game.ui.hud.InventoryPanel;
 import game.ui.Screen;
-
-import game.Sound;
+import game.ui.hud.InventoryPanel;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
+
 
 /**
  * The animation of a memory fragment going to the player. A burst of light at the middle of the play area where the fragment
@@ -25,15 +25,15 @@ public final class FragmentFx {
     private static final int CX = Screen.VIEW_W / 2, CY = Screen.VIEW_H / 2 - 6;
     private static BufferedImage dense, sparse;
 
-    private final int index, number, total;
+    private final int number, total;
     private final String name, source, icon;
     private final double tx, ty;                       // where it lands: the middle of its slot in the bag
     private double t;
     private final ArrayDeque<int[]> trail = new ArrayDeque<>();
 
     /** `number` of `total`: how many fragments the player has once this one lands (1 for the first they get, whichever puzzle it came from). */
-    public FragmentFx(int index, int number, int total, String icon, String source, int slot) {
-        this.index = index; this.number = number; this.total = total; this.icon = icon; this.source = source;
+    public FragmentFx(int number, int total, String icon, String source, int slot) {
+        this.number = number; this.total = total; this.icon = icon; this.source = source;
         this.name = "Memory fragment " + number + " of " + total;
         Point c = InventoryPanel.slotCenter(slot); tx = c.x; ty = c.y;
         if (dense == null) {

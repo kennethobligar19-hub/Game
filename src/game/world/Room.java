@@ -126,16 +126,6 @@ public abstract class Room implements Drawable {
         }
     }
     protected void addHotspot(Hotspot h) { hotspots.add(h); }
-    protected void removeHotspot(String id) {
-        for (int i = hotspots.size() - 1; i >= 0; i--) if (hotspots.get(i).getId().equals(id)) hotspots.remove(i);
-    }
-    /** Removes the spot with this id that starts at (x, y) (several spots can share an id, like the locked doorways). */
-    protected void removeHotspotAt(String id, int x, int y) {
-        for (int i = hotspots.size() - 1; i >= 0; i--) {
-            Hotspot h = hotspots.get(i);
-            if (h.getId().equals(id) && h.getArea().x == x && h.getArea().y == y) hotspots.remove(i);
-        }
-    }
     /** A faint memory of a parent (see Remnant). Back to front by sort line, so furniture in front of one hides it correctly. */
     protected void addRemnant(Remnant r) {
         remnants.add(r);
@@ -147,8 +137,6 @@ public abstract class Room implements Drawable {
         dropGoneRemnants();
     }
     /** Every remnant in this room starts to vanish (the 3rd fragment). */
-    public int remnantCount() { return remnants.size(); }
-    public void dismissRemnants() { for (Remnant r : remnants) r.vanish(); }
     private void dropGoneRemnants() {
         for (int i = remnants.size() - 1; i >= 0; i--) if (remnants.get(i).isGone()) remnants.remove(i);
     }
@@ -162,12 +150,6 @@ public abstract class Room implements Drawable {
     public int getHeight() { return present.art.getHeight(); }
     public List<Door> getDoors() { return new ArrayList<>(doors); }
     public List<Hotspot> getHotspots() { return new ArrayList<>(hotspots); }
-
-    /** The hotspot the player is close enough to use (the nearest one if several), or null. */
-    public Hotspot hotspotNear(Rectangle player) {
-        List<Hotspot> near = hotspotsNear(player);
-        return near.isEmpty() ? null : near.get(0);
-    }
 
     /** Every hotspot the player is close enough to use, nearest first (equal distances keep the room's order). */
     public List<Hotspot> hotspotsNear(Rectangle player) {

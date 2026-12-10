@@ -8,7 +8,7 @@ package game.story;
  */
 public final class Story {
     /** The memories the puzzles bring, in order. */
-    public static final int RADIO = 0, MIRROR = 1, KEY = 2, OFFICE = 3;
+    public static final int RADIO = 0, MIRROR = 1, KEY = 2;
     private static final double PAUSE = 1.5;                       // the puzzle is seen giving in before the memory starts
 
     private final boolean[] played = new boolean[4];
@@ -48,6 +48,6 @@ public final class Story {
     public void markPlayed(int i) { played[i] = true; }
     public int count() { return played.length; }
 
-    /** For the testing jumps: these memories count as seen. */
+    /** A save from after the house: these memories count as seen. */
     public void skipAll() { for (int i = 0; i < played.length; i++) played[i] = true; due = -1; }
 }

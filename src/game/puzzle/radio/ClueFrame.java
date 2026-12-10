@@ -17,19 +17,4 @@ public class ClueFrame implements Readable {
     }
     public List<PaperItem> items() { return items; }
     @Override public List<String> lines() { List<String> l = new ArrayList<>(); for (PaperItem p : items) l.add(p.render()); return l; }
-
-    /** Positions of the X on each line, top to bottom. */
-    public List<Integer> decode() {
-        List<Integer> seq = new ArrayList<>();
-        for (PaperItem p : items) if (p.isLine()) seq.add(((TickLine) p).getXIndex());
-        return seq;
-    }
-    public Map<Integer, Integer> frequency() {
-        Map<Integer, Integer> freq = new TreeMap<>();
-        for (int x : decode()) {
-            Integer n = freq.get(x);
-            freq.put(x, n == null ? 1 : n + 1);
-        }
-        return freq;
-    }
 }

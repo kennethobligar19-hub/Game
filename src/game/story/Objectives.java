@@ -5,7 +5,6 @@ import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
-
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -14,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
 
 /**
  * What the MC has to find out in each room. The FIRST time the MC comes into a room, the screen shows the room's current step
@@ -103,8 +103,6 @@ public final class Objectives {
         private final String text;
         private final Fact until;
         Clue(String text, Fact until) { this.text = text; this.until = until; }
-        String text() { return text; }
-        Fact until() { return until; }
     }
     private final Map<String, Clue> clues = new HashMap<>();     // room id -> the last clue found there (where to go next)
 
@@ -119,7 +117,6 @@ public final class Objectives {
 
     /** What is true in the game now. The facts reached only ever add up. True if anything new was reached (progress). */
     public boolean learn(Set<Fact> now) { return reached.addAll(now); }
-    public boolean reached(Fact f) { return reached.contains(f); }
 
     /** A clue was found in this room (an item's riddle about where to go next); it counts until `until` is reached (null: always). */
     public void clue(String roomId, String text, Fact until) { clues.put(roomId, new Clue(text, until)); }
@@ -171,10 +168,6 @@ public final class Objectives {
         return out;
     }
 
-    /** Does this room have an objective at all? (used by the test) */
-    public static boolean has(String roomId) { return TABLE.containsKey(roomId); }
     /** The objective of this room, or null. */
     public static Objective of(String roomId) { return TABLE.get(roomId); }
-    /** Every objective, in order (used by the test). */
-    public static List<Objective> all() { return new ArrayList<>(TABLE.values()); }
 }

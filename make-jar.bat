@@ -1,5 +1,5 @@
 @echo off
-rem Rebuilds Tuktok.jar from src\ (the game only, no tests or art tools). Keep the jar next to the res\ folder: the art and sounds are loaded from there.
+rem Rebuilds Tuktok.jar from src\. Keep the jar next to the res\ folder: the art and sounds are loaded from there.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if exist build rmdir /s /q build
@@ -11,7 +11,6 @@ set "root=%CD%\"
     echo !p:\=/!
 )) > build\sources.txt
 javac -d build @build\sources.txt || (pause & exit /b 1)
-if exist build\game\test rmdir /s /q build\game\test
 echo Main-Class: game.Main> build\manifest.txt
 jar --create --file Tuktok.jar --manifest build\manifest.txt -C build game || (pause & exit /b 1)
 rmdir /s /q build

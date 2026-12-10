@@ -1,9 +1,9 @@
 package game.ui.views;
 
-import game.ui.fx.Pal;
 import game.ui.fx.Fx;
-
+import game.ui.fx.Pal;
 import java.awt.Graphics2D;
+
 
 /** A one-line message on a puzzle page: it shows for a few seconds, then goes. */
 final class Note {

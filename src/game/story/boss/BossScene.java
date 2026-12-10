@@ -1,7 +1,7 @@
 package game.story.boss;
 
-import game.Sound;
 import game.entity.Player;
+import game.media.Sound;
 import game.rooms.TangledRoom;
 import game.story.Part;
 import game.story.Scene;
@@ -80,7 +80,4 @@ public final class BossScene extends Scene {
 
     @Override
     public void drawScreen(Graphics2D g) { boss.drawHud(g); }
-
-    /** For the tests. */
-    public BossFight fight() { return boss; }
 }

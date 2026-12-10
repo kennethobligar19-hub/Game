@@ -7,7 +7,6 @@ import game.ui.fx.Haze;
 import game.ui.fx.NightmareFx;
 import game.ui.fx.Shatter;
 import game.world.Room;
-import game.world.World;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -27,9 +26,8 @@ import javax.swing.Timer;
  * Runs the game loop and draws ONLY the current room. The window is fixed: the play area (320x192, the Living Room) at 3x,
  * plus the inventory tab (32 wide) on the right. GameFlow says what is up: the main menu or the game, and the pause menu
  * or the save slots over it. Everything that happens while playing is in Session.
- * Arrows/WASD move, E uses what you are next to, 1-5 or a click picks an item, Q (or N) opens the notebook, B goes back, T changes the route target, Esc or P pauses.
+ * Arrows/WASD move, E uses what you are next to, 1-5 or a click picks an item, Q (or N) opens the notebook, B goes back, Esc or P pauses.
  */
-@SuppressWarnings({"serial", "this-escape"})
 public class GamePanel extends JPanel {
     private static final int SCALE = 3;
     /** Fixed play area: the biggest room (Living Room, 320x192). It never changes size. */
@@ -92,7 +90,7 @@ public class GamePanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         setBackground(Color.BLACK);
         g2.scale(SCALE, SCALE);
-        if (flow.session() == null) flow.title().draw(g2);
+        if (flow.session() == null) flow.drawFrontScreen(g2);
         else drawGame(g2, flow.session());
         flow.drawMenus(g2);                                                     // paused, or choosing a save slot
         g2.scale(1.0 / SCALE, 1.0 / SCALE);

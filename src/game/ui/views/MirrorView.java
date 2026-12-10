@@ -1,20 +1,20 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
+import game.items.Inventory;
+import game.items.Item;
+import game.media.Sound;
 import game.puzzle.Interactions;
-import game.puzzle.Inventory;
-import game.puzzle.Item;
 import game.puzzle.MirrorPuzzle;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
+
+
 
 /**
  * A close-up of the fogged bathroom mirror. Move the mouse (or use the arrow keys) to wipe the glass: the steam gives way and shows

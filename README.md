@@ -12,9 +12,7 @@ The game opens on the main menu: **New game**, **Load game**, **Quit**.
 
 Press **Esc** or **P** while playing to pause (not during cutscenes): **Resume**, **Save game**, **Load game**, **Main menu**, **Quit game**. (If the notebook or a puzzle is open, or you are holding an item, Esc closes that first; P always pauses.)
 
-There are **three save slots**. In the house a save keeps your room, your bag and your puzzles as you left them. In the chase, the glass puzzle or the final encounter, loading starts that part again (the final encounter from the stage you were on). The saves are `save1.txt` to `save3.txt` in the game's folder.
-
-**Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F8** the glass puzzle, **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
+There are **three save slots**. In the house a save keeps your room, your bag and your puzzles as you left them. In the chase, the glass puzzle or the final encounter, loading starts that part again (the final encounter from the stage you were on). The saves are kept in the `save/` folder next to the game.
 
 ## The story, in order
 1. **Introduction:** the MC passes out in an armchair: three knocks, blurred memories and a gunshot, then wakes in the same chair, in the past.
@@ -36,6 +34,13 @@ Arrows / WASD move, **E / Space / Enter** use or go on, **1-5** or click a bag s
 ```
 Tuktok.jar      the game
 res/            images/, script/script.txt, sound/ (+ music/)
-src/game/       the code: Main, Images, Sound; engine/, entity/, world/, rooms/, puzzle/, story/, ui/
+src/game/       the code. Only Main is at the top; the rest is in:
+  engine/       the game loop and what happens while playing
+  save/         the save slots
+  story/        the story; cutscene/, moments/ (the parts you play), chase/, boss/, art/
+  puzzle/, items/    the puzzle rules, and what you carry
+  world/, rooms/, entity/    the house and who is in it
+  ui/           input and screen; menu/, hud/, views/ (puzzle screens), fx/ (effects)
+  media/        loads pictures and plays sounds
 ```
 The sounds are made with ElevenLabs; on the free plan they may not be used commercially and ElevenLabs must be credited.

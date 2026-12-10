@@ -1,10 +1,10 @@
 package game.ui.hud;
 
+import game.media.Sound;
 import game.ui.fx.Pal;
-
-import game.Sound;
 import java.awt.Color;
 import java.awt.Graphics2D;
+
 
 /**
  * The MC's hearts while something can hit the MC (the chase, the boss fight), and how the screen reacts to a hit:
@@ -45,9 +45,7 @@ public final class Hurt {
         return true;
     }
 
-    public int hearts() { return hearts; }
     public boolean out() { return hearts <= 0; }
-    public boolean safe() { return safe > 0; }
     /** All the hearts back, not safe any more (a round or a phase starts again). */
     public void refill() { hearts = max; safe = 0; }
 

@@ -1,7 +1,10 @@
 package game.story;
 
-import game.puzzle.Fragments;
+import game.items.Fragments;
 import game.story.boss.BossScene;
+import game.story.chase.ChaseScene;
+import game.story.moments.FindDocument;
+import game.story.moments.GlassScene;
 
 /**
  * The parts of the story a save can be made in, in order. Loading a save starts its part from the beginning; in the house the

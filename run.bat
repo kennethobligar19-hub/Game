@@ -1,8 +1,7 @@
 @echo off
-rem Builds the game AND the art tools from src\ into out\ and starts the game. Run from anywhere: it moves to its own folder (the art is loaded from res\).
+rem Builds the game from src\ into out\ and starts the game. Run from anywhere: it moves to its own folder (the art is loaded from res\).
 rem javac on Windows cannot expand a wildcard in a folder name (src\game\*\*.java), so every .java file under src is
 rem written to out\sources.txt first (relative paths, forward slashes, so the spaces in the folder name do not matter).
-rem The debug options are off here; to use them run:  java -Ddebug=true -cp out game.Main
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not exist out mkdir out

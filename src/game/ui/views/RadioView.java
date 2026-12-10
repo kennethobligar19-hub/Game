@@ -1,17 +1,16 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
-import game.puzzle.Inventory;
+import game.media.Sound;
 import game.puzzle.radio.Control.Dial;
 import game.puzzle.radio.Radio;
-
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
 import java.util.Random;
+
+
 
 /**
  * The radio puzzle: a tuner slider with four stops and a knob on the right. Click a stop (or press Left/Right) to

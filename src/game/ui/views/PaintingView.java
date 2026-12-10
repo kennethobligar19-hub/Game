@@ -1,15 +1,15 @@
 package game.ui.views;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
 import game.puzzle.radio.ClueFrame;
-import game.puzzle.radio.PaperItem;
 import game.puzzle.radio.PaperItem.TickLine;
-
+import game.puzzle.radio.PaperItem;
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
+
+
 
 /** A close-up of the bedroom painting: a framed paper with eight lines, four ticks on each, and one tick crossed out per line. */
 public final class PaintingView implements View {

@@ -1,15 +1,15 @@
 package game.ui.hud;
 
 import game.ui.Screen;
-import game.ui.fx.Pal;
 import game.ui.fx.Fx;
-
+import game.ui.fx.Pal;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * The goal line: what to do now, as a narrow quest tracker on one SIDE of the view (it never stretches across the top):
@@ -79,12 +79,6 @@ public final class GoalLine {
         int y = titleH(title.size());
         Rectangle o = obj.isEmpty() ? null : band(widest(g, obj) + SUB_X, y, GAP + obj.size() * SUB_LINE + 3, left);
         return new Rectangle[]{t, o};
-    }
-
-    /** The screen area it takes (both bands, the fades included), given the text and the side. */
-    public static Rectangle area(Graphics2D g, String main, String sub, boolean left) {
-        Rectangle[] b = bands(g, titleLines(g, main), subLines(g, sub), left);
-        return b[0] == null ? b[1] : b[1] == null ? b[0] : b[0].union(b[1]);
     }
 
     /** A band from the screen edge: the inset, the text width, then the fade. */

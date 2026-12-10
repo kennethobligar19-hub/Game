@@ -1,6 +1,6 @@
 package game.ui;
 
-import game.Images;
+import game.media.Images;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;

@@ -1,11 +1,11 @@
 package game.ui.hud;
 
-import game.ui.fx.Pal;
+import game.items.Inventory;
 import game.ui.fx.Fx;
-
-import game.puzzle.Inventory;
+import game.ui.fx.Pal;
 import java.awt.Color;
 import java.awt.Graphics2D;
+
 
 /**
  * A small label that sits beside the inventory tab, in the play area ("In use", "Notes updated").

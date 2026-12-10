@@ -1,14 +1,14 @@
 package game.story.boss;
 
-import game.ui.fx.Fx;
-
-import game.Sound;
 import game.entity.Player;
+import game.media.Sound;
+import game.ui.fx.Fx;
 import game.ui.fx.Pal;
 import game.world.Room;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.Random;
+
 
 /**
  * INHERITANCE: phase 2 of the boss fight is a BossPhase. The slippers: the floor falls away.
@@ -20,7 +20,7 @@ import java.util.Random;
  * and on along the row in front of the boss. Only the next few footprints glow, so the path shows itself as the MC follows it.
  * DSA: the floor is a 2D grid (arrays of crack and hole timers); the knock is a 3x3 neighbourhood walk; putting the MC back is
  * a linear scan for the nearest solid tile.
- * ENCAPSULATION: the grid is private; tests ask fallen(c, r) and onPath(c, r).
+ * ENCAPSULATION: the grid is private.
  */
 final class FloorPhase extends BossPhase {
     static final int TILE = 16, COLS = 20, ROWS = 12, TOP_ROW = 2;   // rows 0 and 1 are the wall band
@@ -54,7 +54,6 @@ final class FloorPhase extends BossPhase {
     }
 
     boolean fallen(int c, int r) { return inside(c, r) && hole[c][r] > 0; }
-    static boolean onPath(int c, int r) { return inside(c, r) && SAFE[c][r]; }
     static int col(Player p) { return (int) Math.floor(p.getBounds().getCenterX() / TILE); }
     static int row(Player p) { return (int) Math.floor(p.getBounds().getCenterY() / TILE); }
     private static boolean inside(int c, int r) { return c >= 0 && c < COLS && r >= TOP_ROW && r < ROWS; }
@@ -143,7 +142,7 @@ final class FloorPhase extends BossPhase {
         double shown = Math.min(1, left);
         for (int py = 0; py < TILE; py++)
             for (int px = 0; px < TILE; px++) {
-                if (shown < 1 && game.ui.fx.Fx.BAYER[py % 4][px % 4] >= shown * 16) continue;
+                if (shown < 1 && Fx.BAYER[py % 4][px % 4] >= shown * 16) continue;
                 boolean rim = px == 0 || py == 0 || px == TILE - 1 || py == TILE - 1;
                 g.setColor(rim ? Pal.INK : Pal.DARK);
                 g.fillRect(x + px, y + py, 1, 1);

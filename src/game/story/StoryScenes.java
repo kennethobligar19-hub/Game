@@ -1,12 +1,23 @@
 package game.story;
 
 import game.entity.Actor;
-import game.puzzle.Fragments;
+import game.items.Fragments;
 import game.rooms.FathersOffice;
 import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
 import game.rooms.TangledRoom;
+import game.story.art.ChairArt;
+import game.story.art.Figures;
+import game.story.art.PhoneArt;
+import game.story.chase.ChaseScene;
+import game.story.cutscene.Cutscene;
+import game.story.cutscene.MirrorMemory;
+import game.story.cutscene.Pictures;
+import game.story.cutscene.Shot;
+import game.story.moments.FindDocument;
+import game.story.moments.GlassScene;
+import game.story.moments.LookAround;
 import game.world.Direction;
 
 /**
@@ -53,7 +64,7 @@ public final class StoryScenes {
      *   the 3rd knock, the loudest; the child hiding in the bedroom, a shadow across the doorway, silence, a creak, the shot.
      * Then the MC wakes in the same chair, in the Past, gets up, and the game begins. The things stay in the room until it is black.
      */
-    static Scene headache(LookAround things, int x, int y) {
+    public static Scene headache(LookAround things, int x, int y) {
         Actor hurting = Figures.hurting(x, y);
         Actor sitting = new Actor(Figures.MC, CHAIR_X, CHAIR_Y), slumped = new Actor(Figures.MC, CHAIR_X, CHAIR_Y);
         sitting.sit(ChairArt.awake());
@@ -295,7 +306,7 @@ public final class StoryScenes {
     }
 
     /** The MC has found it, standing at (x, y): the document, a picture of it that the player takes, the article, the door. */
-    static Scene document(int x, int y) {
+    public static Scene document(int x, int y) {
         Actor atDesk = Figures.mc(x, y), atDoor = Figures.mc(155, 172);
         atDoor.face(Direction.NORTH);
         return new Cutscene().part(Part.DOCUMENT)

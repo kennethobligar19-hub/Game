@@ -1,6 +1,6 @@
 package game.entity;
 
-import game.Images;
+import game.media.Images;
 import game.ui.fx.Pal;
 import game.world.Direction;
 import game.world.Room;

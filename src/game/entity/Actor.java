@@ -45,11 +45,9 @@ public class Actor extends Entity {
         return out;
     }
 
-    public void place(int x, int y) { setPosition(x, y); path.clear(); }
     public void face(Direction d) { facing = d; }
     public void sit(BufferedImage still) { pose = still; }
     public void lieDown() { lying = true; pose = null; path.clear(); }
-    public void hide(boolean h) { hidden = h; }
     public void setRise(double r) { rise = Math.max(0, Math.min(1, r)); }
     public boolean walking() { return !path.isEmpty(); }
     /** A foot touches the floor on this tick (for the footstep sound). */

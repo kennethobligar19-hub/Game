@@ -1,17 +1,17 @@
 package game.ui.views;
 
-import game.ui.Icons;
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
-import game.puzzle.Inventory;
-import game.puzzle.Items;
+import game.items.Inventory;
+import game.items.Items;
+import game.media.Sound;
 import game.puzzle.WaterPuzzle;
-
+import game.ui.Icons;
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.*;
+
+
 
 /**
  * The water puzzle screen: just the three kitchen vessels on the counter, filled as in the reference picture.

@@ -1,6 +1,6 @@
 package game.ui.views;
 
-import game.puzzle.Item;
+import game.items.Item;
 
 /** The thing being dragged out of the bag onto a puzzle page, and where the mouse is (in the page's coordinates). */
 final class HeldItem {

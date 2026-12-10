@@ -1,15 +1,15 @@
 package game.ui.hud;
 
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-
-import game.Sound;
+import game.media.Sound;
 import game.story.Script;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.ArrayDeque;
 import java.util.List;
+
 
 /**
  * The box at the bottom of the play area where every line is shown: it types the words out with a soft tick, holds them long
@@ -47,10 +47,6 @@ public final class DialogueBox {
     /** The box at the bottom of the play area. */
     public DialogueBox() { this(false, true, BASE_Y); }
     private DialogueBox(boolean whisper, boolean boxed, int baseY) { this.whisper = whisper; this.boxed = boxed; this.baseY = baseY; }
-    /** A whisper in the dark: the same typing and timing, drawn faint in the middle of the screen, with no box and no tick. */
-    public static DialogueBox whisper() { return new DialogueBox(true, false, BASE_Y); }
-    /** The words alone in the middle of the screen, no box: outlined in dark so they read over anything (a scene with no box). */
-    public static DialogueBox middle() { return new DialogueBox(false, false, Screen.VIEW_H / 2 + 4); }
 
     /** Show this line now (whatever was showing and waiting is dropped). null changes nothing. */
     public void show(Script.Line l) { if (l != null) show(List.of(l)); }
@@ -83,10 +79,6 @@ public final class DialogueBox {
 
     /** Nothing is showing and nothing is waiting. */
     public boolean idle() { return line == null && queue.isEmpty(); }
-    /** The whole line on screen now (even while it is still being typed), or null. */
-    public String text() { return line == null ? null : line.text(); }
-    /** Who says it (a Script speaker), or null for a game message. */
-    public String speaker() { return line == null ? null : line.speaker(); }
     /** True while the letters are still coming. */
     public boolean typing() { return line != null && typed < letters(); }
 
@@ -101,7 +93,6 @@ public final class DialogueBox {
 
     /** How long the box keeps this line on screen (typed, then held to be read): a scene that shows lines on its own clock
      *  waits this long before the next one, so no line is cut off before it can be read. */
-    public static double secondsFor(Script.Line l) { return l == null ? 0 : readTime(l.text().length(), LETTERS_PER_S); }
     private static double readTime(int letters, double speed) { return letters / speed + HOLD + HOLD_PER_LETTER * letters; }
 
     /** Drawn in screen coordinates over the play area. `scene`: E continues, so a small marker blinks at the end. */

@@ -1,8 +1,8 @@
 package game.engine;
 
-import game.Sound;
-import game.puzzle.Fragments;
-import game.puzzle.Inventory;
+import game.items.Fragments;
+import game.items.Inventory;
+import game.media.Sound;
 import game.puzzle.MirrorPuzzle;
 import game.puzzle.dots.PegPuzzle;
 import game.puzzle.radio.Radio;
@@ -17,7 +17,7 @@ import java.util.ArrayDeque;
  * ENCAPSULATION: the queue, the wait and the flight are private; Session asks onTheWay() and is told when a piece lands.
  * DSA: a FIFO ArrayDeque of the pieces earned and not yet flown (two puzzles can be solved in one frame).
  */
-final class FragmentDelivery {
+public final class FragmentDelivery {
     private static final double FRAGMENT_WAIT = 1.5;          // pause before a new glass piece flies, so the puzzle is seen giving in
 
     private final Fragments fragments = new Fragments();
@@ -27,7 +27,7 @@ final class FragmentDelivery {
     private boolean given;
     private double wait = -1;
 
-    Fragments book() { return fragments; }
+    public Fragments book() { return fragments; }
 
     /**
      * One tick. Returns the number of the piece that has just landed in the bag (1, 2, 3 ...), or 0 when none did this tick.
@@ -41,7 +41,7 @@ final class FragmentDelivery {
                 wait = -1; flyingPiece = queue.poll(); given = false; flyingNumber = fragments.nextNumber();
                 inv.ensureVisible(inv.items().size());                        // the slot it lands in must be on screen
                 int slot = Math.min(inv.items().size() - inv.scroll(), Inventory.VISIBLE - 1);
-                fx = new FragmentFx(flyingPiece, flyingNumber, Fragments.TOTAL, Fragments.ITEMS[flyingPiece].icon, Fragments.SOURCE[flyingPiece], slot);
+                fx = new FragmentFx(flyingNumber, Fragments.TOTAL, Fragments.ITEMS[flyingPiece].icon, Fragments.SOURCE[flyingPiece], slot);
             }
         }
         if (fx == null) return 0;

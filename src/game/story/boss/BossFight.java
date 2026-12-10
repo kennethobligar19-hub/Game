@@ -1,18 +1,18 @@
 package game.story.boss;
 
-import game.story.Script;
-
-import game.Images;
-import game.Sound;
 import game.entity.Player;
+import game.media.Images;
+import game.media.Sound;
+import game.story.Script;
 import game.ui.fx.Fx;
-import game.ui.hud.Hurt;
 import game.ui.fx.Pal;
+import game.ui.hud.Hurt;
 import game.world.Room;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+
 
 /**
  * The final encounter: Trauma, towering in the tangled house (TangledRoom). The memories it holds are scattered; the MC brings
@@ -75,8 +75,6 @@ public final class BossFight {
     public boolean won() { return step == DISSOLVE || step == END; }
     public boolean ended() { return step == END; }
     public int phase() { return phase; }
-    public int hearts() { return hurt.hearts(); }
-    public boolean carrying() { return carrying; }
     public int darkness() { return Fx.darkAlpha(dark); }
     public Script.Line takeMessage() { Script.Line m = message; message = null; return m; }
     /** The x of the boss (it drifts slowly from side to side). */
@@ -85,35 +83,12 @@ public final class BossFight {
     public int giveX() { return bossX(); }
     public int giveY() { return BOSS_FEET + 16; }
 
-    // test hooks (read only): the state of each phase
-    /** The ID of the tip being whispered, or null. */
-    public String whisper() { return whisper.id(); }
-    /** Phase 1: how full the camera's flash is, 0 - 1. */
-    public double cameraCharge() { return camera.charge(); }
-    /** Phase 1: is the MC hidden in a dark patch? */
-    public static boolean hidden(Player p) { return CameraPhase.hidden(p); }
-    public static int[][] darkPatches() { return CameraPhase.DARK_PATCHES; }
-    /** Phase 2: has the floor tile (col, row) fallen? Is it on the slipper path? */
-    public boolean tileFallen(int c, int r) { return floor.fallen(c, r); }
-    public static boolean onSafePath(int c, int r) { return FloorPhase.onPath(c, r); }
-    public static int[][] safePath() { return FloorPhase.SAFE_PATH; }
-    public static int tileSize() { return FloorPhase.TILE; }
-    /** Phase 3: how many pieces of the clipping the MC holds, where piece i is, and the wind blowing now. */
-    public int piecesHeld() { return wind.held(); }
-    public double pieceX(int i) { return wind.pieceX(i); }
-    public double pieceY(int i) { return wind.pieceY(i); }
-    public static int[][] pieceHomes() { return WindPhase.PIECE_HOMES; }
-    public int windX() { return wind.windX(); }
-    public int windY() { return wind.windY(); }
     /** What the MC has to do now, one short line for the corner of the screen (Session draws it with ui/hud/GoalLine), or null. */
     public String goal() {
         if ((step != FIGHT && step != STAGGER) || phase >= GOALS.length) return null;
         if (carrying) return "Give it back to Trauma";
         return phase == 2 ? GOALS[phase] + " " + wind.held() + "/" + WindPhase.PIECES : GOALS[phase];
     }
-
-    /** The MC has come into the boss room. */
-    public void start(Player p) { start(p, 0); }
 
     /** The same, at stage `from` (0 first): the memories before it have already been given back. */
     public void start(Player p, int from) {

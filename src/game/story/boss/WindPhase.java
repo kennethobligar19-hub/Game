@@ -1,7 +1,7 @@
 package game.story.boss;
 
-import game.Sound;
 import game.entity.Player;
+import game.media.Sound;
 import game.ui.fx.Pal;
 import game.world.Room;
 import java.awt.Graphics2D;
@@ -18,7 +18,7 @@ import java.util.Random;
  *  - the paper sweep: a wall of paper crosses the room with one gap, shown before it comes.
  * A hit drops the last piece the MC picked up: it blows back to its home.
  * DSA: the pieces are an array taken in order by one index (held); a piece moves only onto free floor (a box test per step).
- * ENCAPSULATION: pieces, wind and sweep are private; tests read held(), pieceX/Y() and windX/Y().
+ * ENCAPSULATION: pieces, wind and sweep are private.
  */
 final class WindPhase extends BossPhase {
     /** Where the 4 pieces start and drift around: x, y (room px, the top left of a 10x10 box). */
@@ -53,11 +53,7 @@ final class WindPhase extends BossPhase {
     }
 
     int held() { return held; }
-    double pieceX(int i) { return px[i]; }
-    double pieceY(int i) { return py[i]; }
     /** The wind blowing now (0, 0 when calm or still warning). */
-    int windX() { return blowing() ? wx : 0; }
-    int windY() { return blowing() ? wy : 0; }
     private boolean blowing() { return gustT >= GUST_WARN && gustT < GUST_WARN + GUST_TIME; }
 
     @Override

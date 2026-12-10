@@ -1,9 +1,9 @@
 package game.engine;
 
-import game.puzzle.Fragments;
-import game.puzzle.Inventory;
-import game.puzzle.Item;
-import game.puzzle.Items;
+import game.items.Fragments;
+import game.items.Inventory;
+import game.items.Item;
+import game.items.Items;
 import game.story.Objectives;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,7 +17,7 @@ import java.util.Map;
  * DSA: a LinkedHashMap from each item already clued (once each) to the room it was found in, in the order they were found
  * (a save keeps it); and a Map from an item to the fact that makes its clue old news.
  */
-final class ClueTracker {
+public final class ClueTracker {
     /** What each item's clue points to: once that fact is reached the clue is old news (Objectives.clue). */
     private static final Map<String, Objectives.Fact> ENDS = Map.of(
         Items.CUP.id, Objectives.Fact.GLASS_FULL, Items.CUP_WATER.id, Objectives.Fact.WATER_SOLVED,
@@ -37,14 +37,14 @@ final class ClueTracker {
     }
 
     /** For a save: "item:room" for each item seen, in order, separated by commas. */
-    String saved() {
+    public String saved() {
         List<String> out = new ArrayList<>();
         for (Map.Entry<String, String> e : clued.entrySet()) out.add(e.getKey() + ":" + e.getValue());
         return String.join(",", out);
     }
 
     /** A loaded game: the same clues in the same rooms. */
-    void restore(String saved, Objectives objectives) {
+    public void restore(String saved, Objectives objectives) {
         for (String entry : saved.split(",")) {
             String[] pair = entry.split(":");
             Item it = pair.length == 2 ? Items.byId(pair[0]) : null;

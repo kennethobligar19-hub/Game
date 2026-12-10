@@ -1,22 +1,22 @@
 package game.ui.hud;
 
-import game.ui.Icons;
-import game.ui.Screen;
-import game.ui.fx.Pal;
-import game.ui.fx.Fx;
-import game.ui.Input;
-
-import game.Sound;
-import game.puzzle.Inventory;
-import game.puzzle.Item;
+import game.items.Inventory;
+import game.items.Item;
+import game.media.Sound;
 import game.story.Objectives;
+import game.ui.Icons;
+import game.ui.Input;
+import game.ui.Screen;
+import game.ui.fx.Fx;
+import game.ui.fx.Pal;
 import game.ui.hud.Tag.InUseTag;
 import game.ui.hud.Tag.NotesTag;
-
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+
+
 
 /**
  * The inventory tab down the right-hand side: the notebook button on top, then slots for the items the player carries.
@@ -107,12 +107,6 @@ public final class InventoryPanel {
             else select(inv, pressIdx);                 // a plain click selects (again = put away)
             pressIdx = -1; dragging = false;
         } else if (!in.mouseHeld() && !in.clicked()) { pressIdx = -1; dragging = false; }   // the release was missed (window lost focus)
-    }
-
-    /** The tab with nothing in it: during a cutscene the bag, the book and the tags are not shown. */
-    public void renderHidden(Graphics2D g) {
-        g.setColor(BG); g.fillRect(X, 0, Screen.PANEL_W, Screen.VIEW_H);
-        g.setColor(Pal.c(0x2a2438)); g.fillRect(X, 0, 1, Screen.VIEW_H);
     }
 
     /** `showName` is false while a puzzle screen is open (it has its own text in that corner). */

@@ -1,6 +1,6 @@
 package game.entity;
 
-import game.Images;
+import game.media.Images;
 import game.world.Direction;
 import game.world.Room;
 import java.awt.Color;
@@ -19,8 +19,8 @@ import java.awt.image.BufferedImage;
  * (north). The 4 columns are the walk cycle; standing still shows IDLE[row]. The 10x10 collision box is unchanged: the sprite is
  * drawn so its feet are on the bottom of that box, centred on it.
  *
- * STORY: the prologue can swap the walk for res/images/story/mc_headache.png (the MC holding the MC's head, same layout), or show one
- * 32x32 frame of the collapse / stand-up instead of the walk (setPose). Both are drawn the same way: feet on the box, centred.
+ * STORY: a scene can show one 32x32 frame of the collapse / stand-up instead of the walk (setPose), drawn the same way: feet on the
+ * box, centred.
  */
 public class Player extends Entity {
     public static final double SPEED = 1.75, SPRINT = 3;    // px a tick walking / sprinting (the chase), in any direction
@@ -30,9 +30,7 @@ public class Player extends Entity {
     private static final int FW = 16, FH = 32, FRAMES_PER_POSE = 7;
     private static final int[] IDLE = {0, 1, 0, 0};          // the standing frame of each row (legs together)
     private static final BufferedImage SHEET = Images.load("res/images/player/mc.png");
-    private static final BufferedImage HEADACHE = Images.load("res/images/story/mc_headache.png");
     private int walkFrames;                                  // counts frames spent walking; picks the pose in the walk cycle
-    private BufferedImage sheet = SHEET;                     // the walk being drawn: the normal one or the headache one
     private BufferedImage pose;                              // when set, this single frame is drawn instead of the walk
 
     public Player(int x, int y) {
@@ -45,13 +43,9 @@ public class Player extends Entity {
     }
 
     public void face(Direction d) { facing = d; walkFrames = 0; }
-    public Direction facing() { return facing; }
 
     /** True on the tick a foot comes down in the walk cycle (twice per cycle of 4 poses): the moment for a footstep sound. */
     public boolean footDown() { return walkFrames % (FRAMES_PER_POSE * 2) == 1; }
-
-    /** The MC walks holding the MC's head (true) or normally (false). */
-    public void setHeadache(boolean on) { sheet = on && HEADACHE != null ? HEADACHE : SHEET; }
 
     /** Show this one frame (any size, feet on the bottom row) instead of the walk; null goes back to the walk. */
     public void setPose(BufferedImage frame) { pose = frame; }
@@ -93,7 +87,7 @@ public class Player extends Entity {
             g.drawImage(pose, b.x + b.width / 2 - pose.getWidth() / 2, b.y + b.height - pose.getHeight() + 1, null);
             return;
         }
-        if (sheet == null) {                                  // no sheet found: the old placeholder square
+        if (SHEET == null) {                                  // no sheet found: the old placeholder square
             g.setColor(new Color(0x14, 0x0e, 0x0c)); g.fillRect(b.x - 1, b.y - 1, b.width + 2, b.height + 2);
             g.setColor(new Color(0xe6, 0xdc, 0xcb)); g.fillRect(b.x, b.y, b.width, b.height);
             return;
@@ -101,6 +95,6 @@ public class Player extends Entity {
         int row = facing.row();
         int col = walkFrames == 0 ? IDLE[row] : (walkFrames / FRAMES_PER_POSE) % 4;
         int dx = b.x + b.width / 2 - FW / 2, dy = b.y + b.height - FH + 1;
-        g.drawImage(sheet, dx, dy, dx + FW, dy + FH, col * FW, row * FH, col * FW + FW, row * FH + FH, null);
+        g.drawImage(SHEET, dx, dy, dx + FW, dy + FH, col * FW, row * FH, col * FW + FW, row * FH + FH, null);
     }
 }

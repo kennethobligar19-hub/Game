@@ -35,13 +35,4 @@ public class ClueCase implements Openable {
         while (!copy.isEmpty()) out.add(copy.poll());
         return out;
     }
-    /** Rows grouped by y, each [left, centre, right] holding "O", "B" or " ". */
-    public TreeMap<Integer, String[]> rows() {
-        TreeMap<Integer, String[]> rows = new TreeMap<>();
-        for (Dot d : ordered()) {
-            if (!rows.containsKey(d.getY())) rows.put(d.getY(), new String[]{" ", " ", " "});
-            rows.get(d.getY())[d.getColumn().ordinal()] = d.symbol();
-        }
-        return rows;
-    }
 }

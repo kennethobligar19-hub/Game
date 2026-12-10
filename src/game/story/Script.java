@@ -5,8 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,7 +43,6 @@ public final class Script {
         /** A game message with no speaker (not from the script). */
         public static Line plain(String text) { return new Line(null, null, text, null); }
         /** The same line with `key` (like "{n}") filled in. */
-        public Line fill(String key, Object value) { return new Line(id, speaker, text.replace(key, String.valueOf(value)), next); }
         public boolean isMc() { return MC.equals(speaker); }
         /** Someone who speaks out loud, with a name tab: everyone but the MC's thoughts and the game's messages. */
         public boolean isNamed() { return ME.equals(speaker) || CHILD.equals(speaker) || TATAY.equals(speaker) || NANAY.equals(speaker) || TRAUMA.equals(speaker); }
@@ -56,8 +53,6 @@ public final class Script {
         Line l = LINES.get(id);
         return l != null ? l : new Line(id, MC, "[" + id + "]", null);
     }
-    /** Only the words of the line called `id`. */
-    public static String text(String id) { return line(id).text(); }
 
     /** The line called `id` and every line after it by Next, in order (a loop in the file stops at the first repeat). */
     public static List<Line> beat(String id) {
@@ -66,20 +61,6 @@ public final class Script {
         for (String at = id; at != null && seen.add(at); at = LINES.containsKey(at) ? LINES.get(at).next() : null) out.add(line(at));
         return out;
     }
-
-    /** The IDs that start with `prefix`, sorted. */
-    public static List<String> ids(String prefix) {
-        List<String> out = new ArrayList<>();
-        for (String id : LINES.keySet()) if (id.startsWith(prefix)) out.add(id);
-        Collections.sort(out);
-        return out;
-    }
-
-    /** Every line, in file order (for the test). */
-    public static Collection<Line> all() { return Collections.unmodifiableCollection(LINES.values()); }
-
-    /** A row that repeats an ID is reported here (for the test), the first one wins. */
-    public static List<String> problems() { return Collections.unmodifiableList(PROBLEMS); }
 
     private static Map<String, Line> load() {
         Map<String, Line> m = new LinkedHashMap<>();

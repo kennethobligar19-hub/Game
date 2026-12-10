@@ -1,7 +1,7 @@
 package game.story.boss;
 
-import game.Sound;
 import game.entity.Player;
+import game.media.Sound;
 import game.ui.fx.Pal;
 import game.world.Room;
 import java.awt.Graphics2D;
@@ -15,7 +15,7 @@ import java.awt.Rectangle;
  * The dark patches on the floor hide the MC: the frame cannot see the MC in one, and it only searches around where it last saw the MC;
  * after LOSE_AFTER s of that it gives up and wanders back to the top of the room (it sees the MC again the moment the MC steps out).
  * The photo lies at BossFight.SPOTS[0]; the MC sneaks there from patch to patch and carries it back (slower, so it catches up).
- * ENCAPSULATION: the frame, the charge and the dazzle are private; tests read charge() only.
+ * ENCAPSULATION: the frame, the charge and the dazzle are private.
  */
 final class CameraPhase extends BossPhase {
     /** The dark patches that hide the MC: x, y, w, h (room px). */
@@ -41,9 +41,6 @@ final class CameraPhase extends BossPhase {
         seenX = BossFight.START_X; seenY = BossFight.START_Y;
         charge = 0; dazzled = 0;
     }
-
-    /** How full the flash is, 0 - 1. */
-    double charge() { return charge; }
 
     /** Is the MC standing in one of the dark patches? */
     static boolean hidden(Player p) {
