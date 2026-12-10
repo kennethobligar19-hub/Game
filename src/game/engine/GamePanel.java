@@ -36,6 +36,7 @@ public class GamePanel extends JPanel {
     public static final int VIEW_W = Screen.VIEW_W, VIEW_H = Screen.VIEW_H;
 
     private final BufferedImage frame = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_ARGB);
+    private final BufferedImage composed = new BufferedImage(VIEW_W, VIEW_H, BufferedImage.TYPE_INT_RGB);   // the room with its effects, before it is enlarged
     private final GameFlow flow;                                                            // the main menu, the game, the pause menu
     private final NightmareFx fx = new NightmareFx(VIEW_W, VIEW_H);                          // the picture warping like a bad dream
     private final Haze haze = new Haze(VIEW_W, VIEW_H);                                      // eyes that will not focus (a cutscene's blur)
@@ -116,8 +117,13 @@ public class GamePanel extends JPanel {
         session.drawThings(fg, feetY, true);                                    // a scene's people in front of the player
         session.drawWorldOverlay(fg);                                           // marker over the thing you can use
         fg.dispose();
+        // The effects are laid over each other at the picture's own size; only the finished picture is enlarged to the window, once.
+        // Enlarging every layer by itself costs nine times the pixels each time.
+        Graphics2D cg = composed.createGraphics();
+        cg.setColor(Color.BLACK);
+        cg.fillRect(0, 0, VIEW_W, VIEW_H);
         int sx = session.shakeX(), sy = session.shakeY();                       // a hit or a shot shakes the picture (not the text on top)
-        g2.translate(sx, sy);
+        cg.translate(sx, sy);
         double blur = session.blur();
         BufferedImage seen = blur > 0 ? haze.apply(frame, blur) : frame;   // a cutscene's blurred, unsteady eyes
         seen = glass.apply(seen, session.shatter());                        // whole unless a cutscene is breaking it
@@ -126,12 +132,14 @@ public class GamePanel extends JPanel {
         if (session.pastAura() || session.dream() > 0) {                       // the Past is seen as in a dream; so are the story's bad moments
             fx.setIntensity(session.dream());
             java.awt.Rectangle b = player.getBounds();
-            fx.apply(g2, seen, ox + b.x + b.width / 2, oy + b.y + b.height / 2);
-        } else g2.drawImage(seen, 0, 0, null);
-        g2.translate(-sx, -sy);
+            fx.apply(cg, seen, ox + b.x + b.width / 2, oy + b.y + b.height / 2);
+        } else cg.drawImage(seen, 0, 0, null);
+        cg.translate(-sx, -sy);
         int flash = session.flash(), dark = session.darkness();
-        if (flash > 0) { g2.setColor(new Color(255, 255, 255, flash)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
-        if (dark > 0) { g2.setColor(new Color(0, 0, 0, dark)); g2.fillRect(0, 0, VIEW_W, VIEW_H); }
+        if (flash > 0) { cg.setColor(new Color(255, 255, 255, flash)); cg.fillRect(0, 0, VIEW_W, VIEW_H); }
+        if (dark > 0) { cg.setColor(new Color(0, 0, 0, dark)); cg.fillRect(0, 0, VIEW_W, VIEW_H); }
+        cg.dispose();
+        g2.drawImage(composed, 0, 0, null);
         session.drawOverlay(g2, input);                                         // prompt, messages, puzzle screens, inventory tab
     }
 
