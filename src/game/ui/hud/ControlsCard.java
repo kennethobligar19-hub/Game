@@ -35,12 +35,11 @@ public final class ControlsCard {
             new Row(List.of("W", "A", "S", "D"), "or arrows: walk"),
             new Row(List.of("E"), "or Space, click: look at, use, open"),
             new Row(List.of("1-5"), "or click: hold an item from the bag"),
-            new Row(List.of("Mouse"), "hover over a bag item: tells what it is"),
+            new Row(List.of("Mouse Hover"), "hover over an inventory item: tells what it is"),
             new Row(List.of("Esc"), "put the held item away, or pause"),
             new Row(List.of("P"), "pause: save and load"),
             new Row(List.of("Q"), "open the notebook"),
-            new Row(List.of("Tab"), "turn its pages"),
-            new Row(List.of("Mouse Hover"), "hover over an item in the inventory slot: tells what it is"));
+            new Row(List.of("Tab"), "turn its pages"));
     private static final Color SHADE = new Color(Pal.DARK.getRed(), Pal.DARK.getGreen(), Pal.DARK.getBlue(), 225);
     private static final int ROW_H = 13, CAP_H = 9;
 

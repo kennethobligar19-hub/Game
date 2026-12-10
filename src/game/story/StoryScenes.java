@@ -180,7 +180,7 @@ public final class StoryScenes {
 
     /** After the key: the parents argue in the kitchen, and the child watches from the doorway. */
     public static Scene argument() {
-        Actor child = Figures.child(66, 132), ghost = Figures.mc(40, 128), lurker = new Actor(Figures.SHADE, 96, 130);
+        Actor child = Figures.child(66, 132), ghost = Figures.mc(40, 128), lurker = new Actor(Figures.shadow, 96, 130);
         Actor nanay = Figures.nanay(94, 62), tatay = Figures.tatay(148, 62);
         Actor fleeing = Figures.child(BEDROOM_DOOR_X, BEDROOM_DOOR_Y);
         Actor watching = Figures.mc(BEDROOM_DOOR_X + 6, BEDROOM_DOOR_Y + 5), hiding = Figures.child(PILLOW_X, BED_FOOT);
@@ -236,7 +236,7 @@ public final class StoryScenes {
     }
 
     /** The secret compartment in the right-hand drawers of the desk, where the shadow pours out from. */
-    private static final int COMPARTMENT_X = 150, COMPARTMENT_Y = 41;
+    private static final int COMPARTMENT_X = 175, COMPARTMENT_Y = 17;
 
     /**
      * After the node puzzle. Tatay hides a document in a secret desk compartment and fades away. The MC opens the drawer; the third
@@ -244,12 +244,13 @@ public final class StoryScenes {
      * the MC answers, the room returns warped, red eyes open behind them, and the final words lead into the chase.
      */
     public static Scene office() {
-        Actor tatay = Figures.tatay(145, 51), mc = Figures.mc(145, 54);
+        Actor tatay = Figures.tatay(175, 32), mc = Figures.mc(170, 80);
         tatay.face(Direction.NORTH);                // at his desk, his back to the room
         return new Cutscene().part(Part.OFFICE).then(new ChaseScene())
-            .add(new Shot(0.6).dark(1))
+            .add(new Shot(0.6).dark(100))
+            .add(new Shot(0.3).face(mc, Direction.NORTH))
             // The memory: Tatay alone at his desk, the MC watching from the player's position.
-            .add(new Shot(1.2).in(FathersOffice.ID, true).hidePlayer().cast(tatay, mc).atPlayer(mc).dark(0.15).dream(1))
+            .add(new Shot(1.2).in(FathersOffice.ID, true).hidePlayer().cast(tatay, mc).atPlayer(tatay).dark(0.15).dream(1))
             // He looks around before opening the compartment.
             .add(new Shot(0.7).face(tatay, Direction.WEST))
             .add(new Shot(0.7).face(tatay, Direction.EAST))
@@ -259,8 +260,7 @@ public final class StoryScenes {
             .add(new Shot(0.6).pose(tatay, null).sound("door_close", 0.3))
             .add(new Shot(2.4).vanish(tatay).sound("remnant_fade", 0.6))
             // The MC moves closer to the drawer.
-            .add(new Shot(0.4).cast(mc).walk(mc, 145, 54).line("VISION_1"))
-            .add(new Shot(0.3).face(mc, Direction.NORTH))
+            .add(new Shot(0.4).cast(mc).line("VISION_1"))
             // The drawer opens; the memory gives up its fragment.
             .add(new Shot(0.6).sound("painting_open", 0.45))
             .add(new Shot(4.8).fragment(Fragments.VAULT).untilQuiet())
@@ -275,7 +275,6 @@ public final class StoryScenes {
             .add(new Shot(0.9).face(mc, Direction.SOUTH).shake(0))
             .add(new Shot(0.3).line("VISION_3"))
             .add(new Shot(0.3).face(mc, Direction.EAST).line("VISION_4"))
-            .add(new Shot(0.3).choice("I'll stop.", "CHOICE_STOP", "No way. I need to know.", "CHOICE_ON"))
             // The room returns warped, and blood red eyes open just behind the MC.
             .add(new Shot(0.9).inVoid(false).in(FathersOffice.ID, false).dark(0.4).dream(3).shake(1)
                     .sound("memory_glitch", 0.8).music("music/darkening"))
@@ -389,10 +388,9 @@ public final class StoryScenes {
             // one shot: red, then black
             .add(new Shot(0.25).fall(there).sound("gunshot").flashRed(0.95).shake(3))
             .add(new Shot(0.35).sound("collapse_thud").shake(3))
-            .add(new Shot(0.9).dark(1))
             .add(new Shot(1.4))
             // the dark thins: one of them comes over, kneels, puts a gun by his side, and something in his pocket
-            .add(new Shot(1.8).warp(null).dark(0.28).dream(1))
+            .add(new Shot(1.8).warp(null))
             .add(new Shot(0.3).step(one, PLANT_X, PLANT_Y))
             .add(new Shot(0.3).face(one, Direction.WEST))
             .add(new Shot(1.2).pose(one, Figures.crouch(Figures.STRANGER)))

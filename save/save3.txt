@@ -1,0 +1,24 @@
+#TUKTOK save slot 3
+#Fri Dec 11 06:31:18 PST 2026
+bag=frag2,frag1,frag3
+clues=frag2\:MC_Bedroom,idcard\:Living_Room,hairtie\:MC_Bedroom,shoes\:Kitchen,frag1\:Bathroom,cup\:Kitchen,cup_water\:Kitchen,officekey\:Kitchen,codepaper\:Fathers_Office
+doors=Living_Room>MC_Bedroom,Living_Room>Kitchen,Living_Room>Fathers_Office,Living_Room>Bathroom,Bathroom>Living_Room,Kitchen>Living_Room,Fathers_Office>Living_Room,MC_Bedroom>Living_Room
+fragments.delivered=3
+memories=0,1,2,3
+mirror.placed=7
+mirror.seen=true
+part=BOSS
+pegs=64512
+radio=8
+room=Tangled_House
+safe.open=true
+stage=0
+table.free=true
+visited=Bathroom,Kitchen,MC_Bedroom,Living_Room,Fathers_Office
+water=8,3,0
+water.keyChair=0
+water.keyTaken=true
+water.solved=true
+when=11 Dec 2026, 06\:31
+x=152
+y=166
