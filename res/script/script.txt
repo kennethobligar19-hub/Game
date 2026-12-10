@@ -61,6 +61,10 @@ REVEAL_2 | MC | Why does it look... familiar? | |
 REVEAL_3 | Child | Please... I don't want to see it again. | the silhouette dissolves |
 REVEAL_4 | Me | ...That's me. | |
 
+# ---------- The glass is put back together (story/GlassScene)
+GLASS_1 | MC | The pieces... they fit together. | the glass puzzle starts |
+GLASS_2 | MC | It's us. All three of us. | the photo is whole again |
+
 # ---------- Final memory: the night
 NIGHT_1 | Tatay | Stay here. | three knocks |
 NIGHT_2 | Child | Tatay...? | after the shot |

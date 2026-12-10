@@ -7,7 +7,7 @@ Double-click **`Tuktok.jar`**. Keep it next to the `res/` folder: the art and so
 
 To run from the code instead (Windows): `run.bat` builds the game into `out/` and starts it; `play.bat` starts it at once (run `run.bat` once after any change). After changing the code, `make-jar.bat` builds the jar again.
 
-**Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
+**Testing jumps:** `java -Ddebug=true -cp out game.Main`, then **F8** the glass puzzle, **F9** the chase, **F10** the final encounter, **F11** the final memory, **F12** the ending.
 
 ## The story, in order
 1. **Introduction:** knocks in the dark, three flashes of memory, a gunshot. The MC wakes on the living room floor.
@@ -17,7 +17,8 @@ To run from the code instead (Windows): `run.bat` builds the game into `out/` an
 5. **Nodes** (Tatay's office): the hidden document, and Trauma, who asks the MC to stop.
 6. **The chase:** the house scrambles; three rounds. Hold **Shift** to sprint.
 7. **The final encounter:** three stages, then "Reach out".
-8. **The night**, the **ending**, and the title card. ENTER starts again.
+8. **The glass:** drag the four fragments into the frame (or use **A / D** and **E**).
+9. **The night**, the **ending**, and the title card. ENTER starts again.
 
 Every line of dialogue is in `res/script/script.txt`: edit it there and restart the game.
 

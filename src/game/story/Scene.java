@@ -26,6 +26,8 @@ public abstract class Scene {
     public boolean restartWanted() { return false; }
     /** A memory fragment to send to the bag now (its index in puzzle/Fragments), or -1. */
     public int takeFragment() { return -1; }
+    /** True once this memory fragment (its index in puzzle/Fragments) has been used up: it leaves the bag. */
+    public boolean fragmentUsed(int index) { return false; }
 
     /** A room to show instead of the one the player is in, or null. */
     public Room room() { return null; }

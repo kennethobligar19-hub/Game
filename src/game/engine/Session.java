@@ -14,6 +14,7 @@ import game.puzzle.radio.Radio;
 import game.rooms.TangledRoom;
 import game.story.ChaseScene;
 import game.story.ControlsCard;
+import game.story.GlassScene;
 import game.story.Scene;
 import game.story.Stage;
 import game.story.Story;
@@ -245,6 +246,7 @@ public final class Session {
         scene.update(dt, stage, in);
         int piece = scene.takeFragment();
         if (piece >= 0) delivery.give(piece);
+        for (int k = 0; k < Fragments.TOTAL; k++) if (scene.fragmentUsed(k)) inv.remove(Fragments.ITEMS[k].id);
         if (delivery.onTheWay()) updateFragments(dt);
         if (scene.restartWanted()) restart = true;
         if (!scene.done()) return;
@@ -253,9 +255,9 @@ public final class Session {
         if (scene == null && card) { controls.show(); lookHint = true; }
     }
 
-    /** With -Ddebug=true: F9 the chase, F10 the final encounter, F11 the final memory, F12 the ending. */
+    /** With -Ddebug=true: F8 the glass puzzle, F9 the chase, F10 the final encounter, F11 the final memory, F12 the ending. */
     private void testingJumps(Input in) {
-        Scene to = in.tappedKey(KeyEvent.VK_F9) ? new ChaseScene() : in.tappedKey(KeyEvent.VK_F10) ? new BossScene()
+        Scene to = in.tappedKey(KeyEvent.VK_F8) ? new GlassScene() : in.tappedKey(KeyEvent.VK_F9) ? new ChaseScene() : in.tappedKey(KeyEvent.VK_F10) ? new BossScene()
                 : in.tappedKey(KeyEvent.VK_F11) ? StoryScenes.finalMemory() : in.tappedKey(KeyEvent.VK_F12) ? StoryScenes.ending() : null;
         if (to == null) return;
         for (String id : world.roomIds()) for (Door d : world.getRoom(id).getDoors()) d.unlock();

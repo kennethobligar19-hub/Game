@@ -8,15 +8,16 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 
 /**
- * The full screens of the story, where no room is seen: black, eyes that will not focus, the title card and THE END. Drawn by
- * code over the 320x192 play area. Everything else in a cutscene happens in the rooms, seen from above.
+ * What is drawn over the 320x192 play area in a cutscene: the full screens where no room is seen (black, eyes that will not focus,
+ * the title card and THE END), and the phone at the side of the room while the MC types on it. Everything else in a cutscene happens
+ * in the rooms, seen from above.
  * ABSTRACTION: a shot names a picture by its number; only this class knows how it looks.
  * ENCAPSULATION: nothing is kept between frames: a picture is a function of its number and, for those that move, the seconds it has been up.
  */
 final class Pictures {
     private Pictures() { }
 
-    static final int NONE = 0, BLACK = 1, BLUR = 2, TITLE = 3, THE_END = 4;
+    static final int NONE = 0, BLACK = 1, BLUR = 2, TITLE = 3, THE_END = 4, PHONE = 5;
     private static final int W = Screen.VIEW_W, H = Screen.VIEW_H;
     public static final String TAGLINE = "Some memories are buried to protect us. Others are buried to protect the lie.";
 
@@ -29,6 +30,7 @@ final class Pictures {
             case BLUR: blur(g, t); break;
             case TITLE: title(g, t); break;
             case THE_END: theEnd(g, t); break;
+            case PHONE: PhoneArt.draw(g, t); break;
             default: break;
         }
         g.dispose();

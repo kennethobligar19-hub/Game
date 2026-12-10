@@ -4,6 +4,7 @@ import game.entity.Actor;
 import game.puzzle.Fragments;
 import game.rooms.Bathroom;
 import game.rooms.FathersOffice;
+import game.rooms.Kitchen;
 import game.rooms.LivingRoom;
 import game.rooms.MCBedroom;
 import game.rooms.TangledRoom;
@@ -97,12 +98,13 @@ public final class StoryScenes {
         humming.face(Direction.WEST);
         return new Cutscene()
             .add(new Shot(2.0).sound("lullaby"))
-            .add(new Shot(2.0).in(MCBedroom.ID, true))
+            .add(new Shot(0.9).dark(1))
+            .add(new Shot(2.0).in(MCBedroom.ID, true).hidePlayer().dark(0.1))
             .add(new Shot(0.5).line("RADIO_1"))
             .add(new Shot(3.0).cast(child))
             .add(new Shot(4.0).cast(child, humming))
             .add(new Shot(1.5).dark(1))
-            .add(new Shot(0.3).in(MCBedroom.ID, false).cast().dream(0));
+            .add(new Shot(1.0).in(MCBedroom.ID, false).cast().showPlayer().dream(0).dark(0));
     }
 
     /** The bathroom mirror brings back another moment: the hair being tied, the phone, the father leaving. */
@@ -126,20 +128,21 @@ public final class StoryScenes {
             .add(new Shot(1.0).in(Bathroom.ID, false).cast().showPlayer().dream(0).dark(0));
     }
 
-    /** After the key: the parents argue in the living room, and the child watches from across it. */
+    /** After the key: the parents argue in the kitchen, and the child watches from the doorway. */
     public static Scene argument() {
-        Actor nanay = Figures.nanay(128, 70), tatay = Figures.tatay(176, 70), child = Figures.child(44, 66);
+        Actor nanay = Figures.nanay(96, 62), tatay = Figures.tatay(146, 62), child = Figures.child(212, 106);
         nanay.face(Direction.EAST);
         tatay.face(Direction.WEST);
-        child.face(Direction.EAST);
+        child.face(Direction.WEST);
         return new Cutscene()
             .add(new Shot(0.9).dark(1))
-            .add(new Shot(1.8).in(LivingRoom.ID, true).hidePlayer().cast(nanay, tatay, child).dark(0.2))
+            .add(new Shot(1.8).in(Kitchen.ID, true).hidePlayer().cast(nanay, tatay, child).dark(0.1))
             .add(new Shot(0.5).line("KEY_1"))                      // the whole argument, KEY_1 -> KEY_7
             .add(new Shot(2.0))
             .add(new Shot(1.6).fade(nanay, false).dream(2).sound("memory_glitch"))
             .add(new Shot(1.6).fade(tatay, false).dream(3))
-            .add(new Shot(1.5).dark(1));
+            .add(new Shot(1.5).dark(1))
+            .add(new Shot(1.0).in(Kitchen.ID, false).cast().showPlayer().dream(0).dark(0));
     }
 
     /** After the node puzzle: the office, the hidden document, the voice, the choice; then the chase. */
@@ -175,7 +178,7 @@ public final class StoryScenes {
         Actor shade = new Actor(Figures.SHADE, x - 5, 87), child = Figures.child(x - 5, 87);
         shade.sit(Figures.SHADE);
         child.sit(Figures.crouch(Figures.CHILD));
-        return new Cutscene().then(finalMemory())
+        return new Cutscene().then(new GlassScene())             // the four fragments are put back together
             .add(new Shot(2.0).in(TangledRoom.ID, false).cast(shade).dark(0.25).sound("breath_uneven"))
             .add(new Shot(0.5).line("REVEAL_1"))
             .add(new Shot(0.5).line("REVEAL_2"))
@@ -252,9 +255,10 @@ public final class StoryScenes {
             .add(new Shot(2.0).pose(atDesk, Figures.holding(Figures.MC, Figures.PHOTO)))
             .add(new Shot(0.5).line("DESK_2"))
             .add(new Shot(1.0).pose(atDesk, null).line("DESK_3"))
-            // the article, typed on the MC's phone
-            .add(new Shot(0.8).pose(atDesk, Figures.holding(Figures.MC, Figures.PHONE)))
-            .tapping(5.0)
+            // the article, typed on the MC's phone, which comes up at the side of the screen
+            .add(new Shot(0.8).pose(atDesk, Figures.holding(Figures.MC, Figures.PHONE)).picture(Pictures.PHONE))
+            .tapping(PhoneArt.typingTime())
+            .add(new Shot(3.0))                                              // a moment to read it
             .add(new Shot(1.5).picture(Pictures.BLACK).dark(1))
             // the doorway
             .add(new Shot(2.0).in(LivingRoom.ID, false).picture(Pictures.NONE).cast(atDoor).dark(0))

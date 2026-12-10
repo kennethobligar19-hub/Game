@@ -255,6 +255,7 @@ public abstract class Room implements Drawable {
     @Override
     public void draw(Graphics2D g) {
         g.drawImage(look().art, 0, 0, null);
+        if (!faded()) return;                            // the shadows belong to the Past: none in the Present, nor in a memory
         for (Door d : doors) d.draw(g);                  // POLYMORPHISM: most doors draw nothing; a ShadowDoor paints its shadow over the doorway
     }
 
